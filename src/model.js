@@ -92,12 +92,18 @@ export function calc(p, t, mix) {
   const sale = Math.max(0, fwd / 0.075 + pv);
   c[12] += sale * 0.975 - balance;
 
+  const flows = c.map((total, y) => {                          // what each year's total is made of
+    if (total <= 0) return { put: -total, rent: 0, credit: 0, sale: 0 };
+    if (y < 3) return { put: 0, rent: 0, credit: total, sale: 0 };
+    const rent = Math.max(0, noi * G ** (y - 3) - debt), sold = y === 12 ? Math.min(total - rent, sale * 0.975 - balance) : 0;
+    return { put: 0, rent, credit: Math.max(0, total - rent - sold), sale: sold };
+  });
   const inflow = c.reduce((s, x) => s + Math.max(0, x), 0);
   const outflow = -c.reduce((s, x) => s + Math.min(0, x), 0);
   const credits = fed + ohio + lihtc;
   return {
     n, net, residential, commercial, noi, parts, cost, cra, lihtcOn, fedOn, passes, fed, ohio, lihtc,
-    loan, sale, cash: c, taxSaved: cra ? taxFull - tax : 0,
+    loan, debt, sale, cash: c, flows, putIn: outflow, received: inflow, profit: inflow - outflow, taxSaved: cra ? taxFull - tax : 0,
     equity: Math.max(0, cost - credits - loan),
     irr: irr(c), npv: npv(c, p.goal / 100), multiple: outflow ? inflow / outflow : null,
     yoc: noi / (cost - credits),

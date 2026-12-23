@@ -53,6 +53,7 @@ small{font-size:13px;color:var(--mut);font-weight:400}
 .count input{width:32px;text-align:center;border:0;background:none;padding:0;font-weight:600;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield;border-radius:8px}
 input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none;margin:0}
 .note{font-size:12px;color:var(--mut)}
+#payback{margin-top:8px}
 .note:empty{display:none}
 #presets{margin-bottom:12px}
 #mix .note{border-top:1px solid var(--line);padding-top:11px}
@@ -78,16 +79,23 @@ input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:non
 input[type=range]{width:100%;margin:12px 0 0;accent-color:var(--blue);display:block}
 output{font-weight:600;font-variant-numeric:tabular-nums}
 #rule{padding:10px 6px 0}
-.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .metrics div{background:rgba(255,255,255,.62);border-radius:16px;padding:11px 13px;box-shadow:0 0 0 .5px var(--line)}
 dt{font-size:12px;color:var(--mut)}
 dd{font-size:20px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #flow{position:relative}
 #flow svg{display:block;width:100%;height:auto;overflow:visible}
 #flow text{font-size:10px;fill:var(--mut)}
-#flow .tip{font-size:12px;color:var(--mut);min-height:18px;font-variant-numeric:tabular-nums}
-#flow g:hover .bar,#flow g:focus .bar{opacity:.65}
-#flow g:focus{outline:none}
+#flow .tip{font-size:12px;color:var(--mut);min-height:36px;color:var(--ink);font-variant-numeric:tabular-nums}
+#flow g{cursor:pointer}#flow g:focus{outline:none}
+#flow .band{fill:transparent}#flow .on .band{fill:rgba(118,118,128,.14)}#flow g:focus-visible .band{stroke:var(--blue);stroke-width:2}
+#profit{display:flex;align-items:center;justify-content:space-between;gap:4px;background:rgba(255,255,255,.62);border-radius:20px;padding:13px 14px;box-shadow:0 0 0 .5px var(--line)}
+#profit span{color:var(--mut);font-size:15px}
+#profit .gain dd{color:#157347}#profit .loss dd{color:var(--red)}
+.keys .sum{border-top:1px solid var(--line);margin-top:5px;padding-top:8px;font-weight:600}
+details{margin-top:8px;font-size:13px}summary{color:var(--link);cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+td,th{padding:5px 0;text-align:right;font-weight:400;border-top:1px solid var(--line)}th{font-weight:600}td:first-child,th:first-child{text-align:left}
 .bars{display:flex;height:14px;gap:2px;border-radius:7px;overflow:hidden}
 .bars i{min-width:2px}
 .keys{list-style:none;margin:10px 0 0;padding:0;font-size:13px}
@@ -165,7 +173,7 @@ legend{font-size:13px;font-weight:600;padding:0;margin-bottom:8px}
   #top{left:var(--gap);right:var(--gap);height:auto;padding:8px;border-radius:30px}
   #top .seg button{padding:7px 11px}
   #top,#home-bar{z-index:4;background:rgba(255,255,255,.82)}
-  .panel,#mix,#returns{position:relative;inset:auto;left:auto;top:auto;width:auto;margin:0 12px 14px;background:rgba(255,255,255,.8)}
+  .panel,#mix,#returns{position:relative;inset:auto;left:auto;top:auto;width:auto;margin:0 12px 14px;background:rgba(255,255,255,.95)}
   #mix{margin-top:12px}
   #returns{display:block}
   .scroll{overflow:visible}

@@ -29,3 +29,14 @@ test('turning off a credit, the exemption or the shops lowers the return', () =>
   const base = calc(DEFAULTS, T, areas).irr;
   for (const off of [{ cra: false }, { ohio: false }, { fed: false, ohio: false }, { retail: false }]) assert.ok(calc(DEFAULTS, { ...T, ...off }, areas).irr < base);
 });
+
+test('money put in, received and profit add up year by year', () => {
+  for (const t of [T, { ...T, lihtc: true }, { ...T, fed: false, ohio: false, cra: false, retail: false }]) for (const hard of [60, 120.89, 260]) for (const ltv of [0, 12.5, 60]) {
+    const r = calc({ ...DEFAULTS, aff: 40, hard, ltv }, t, areas);
+    r.flows.forEach((f, i) => {
+      assert.ok(Math.min(f.put, f.rent, f.credit, f.sale) >= 0);
+      assert.ok(Math.abs(f.rent + f.credit + f.sale - f.put - r.cash[i]) < 0.01, `${2027 + i}`);
+    });
+    assert.ok(Math.abs(r.received - r.putIn - r.profit) < 0.01);
+  }
+});

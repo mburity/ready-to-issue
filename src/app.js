@@ -186,12 +186,12 @@ function render() {
   $('rule').textContent = rules.join(' ');
 
   $('metrics').innerHTML = [
-    ['Total investment', short(r.cost)], ['Investor equity', short(r.equity)],
-    ['Net income in 2030', short(r.noi)], ['Equity multiple', r.multiple ? nf(r.multiple, 2) + '×' : 'n/a'],
-    ['Income on cost', pct(r.yoc)], ['Sale in 2039', short(r.sale)],
+    ['Project cost', short(r.cost)], ['Received per $1', r.multiple ? '$' + nf(r.multiple, 2) : 'n/a'],
+    ['Building income in 2030', short(r.noi)], ['Loan payments a year', short(r.debt)],
+    ['Income on cost', pct(r.yoc)], ['Sale price in 2039', short(r.sale)],
   ].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
-  renderFlow(r.cash);
-  const parts = [['Investor', r.equity, '#0071e3'], ['Federal historic credit', r.fed, '#5e5ce6'], ['Ohio historic credit', r.ohio, '#b8765c'], ['LIHTC', r.lihtc, '#1f8a5b'], ['Loan', r.loan, '#a1a1a8']].filter(p => p[1] > 0);
+  renderFlow(r);
+  const parts = [['Investor, once credits are paid', r.equity, '#0071e3'], ['Federal historic credit', r.fed, '#5e5ce6'], ['Ohio historic credit', r.ohio, '#b8765c'], ['LIHTC', r.lihtc, '#1f8a5b'], ['Loan', r.loan, '#a1a1a8']].filter(p => p[1] > 0);
   $('stack').innerHTML = `<div class="bars" aria-hidden="true">${parts.map(p => `<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')}</div>
     <ul class="keys">${parts.map(p => `<li><i class="dot" style="background:${p[2]}"></i><span>${p[0]}</span><span>${short(p[1])}</span></li>`).join('')}</ul>`;
   renderLegend();
@@ -199,16 +199,53 @@ function render() {
 
 const changedNote = n => `${n} ${n > 1 ? 'homes' : 'home'} changed from the project's plan.`;
 
-function renderFlow(c) {
-  const W = 320, H = 118, top = 6, hi = Math.max(0, ...c), lo = Math.min(0, ...c), k = (H - top) / (hi - lo || 1), zero = top + hi * k, bw = W / c.length;
-  $('flow').innerHTML = `<p class="tip" id="tip"></p><svg viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="Investor cash flow, 2027 to 2039">
-    ${c.map((v, i) => `<g tabindex="0" data-y="${i}"><rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>
-      <rect class="bar" x="${i * bw + 3}" width="${bw - 6}" y="${v >= 0 ? zero - v * k : zero}" height="${Math.max(1, Math.abs(v) * k)}" rx="3" fill="${v >= 0 ? '#0071e3' : '#c4c4cb'}"/></g>`).join('')}
-    <line x1="0" x2="${W}" y1="${zero}" y2="${zero}" stroke="#b9b9c0" stroke-width=".7"/>
-    ${[0, 3, 6, 9, 12].map(i => `<text x="${i * bw + bw / 2}" y="${H + 14}" text-anchor="middle">${2027 + i}</text>`).join('')}</svg>`;
-  const say = i => { $('tip').textContent = `${2027 + i}: ${short(c[i])}`; };
-  say(12);
-  for (const g of $('flow').querySelectorAll('g')) for (const ev of ['pointerenter', 'focus', 'click']) g.addEventListener(ev, () => say(+g.dataset.y));
+const FLOWS = [['put', 'Invested', '#d9602b'], ['rent', 'Yearly income, after costs and loan', '#0071e3'], ['credit', 'Tax credits', '#a77bf0'], ['sale', 'Sale, after repaying the loan', '#178a55']];
+let year = 12;                                       // the year picked in the chart
+/** What the investor puts in, receives and keeps, then the same money year by year. */
+function renderFlow(r) {
+  const sum = k => r.flows.reduce((s, f) => s + f[k], 0), kinds = FLOWS.filter(([k]) => sum(k) > 0), gain = r.profit >= 0;
+  $('profit').innerHTML = `<div><dt>Invested</dt><dd>${short(r.putIn)}</dd></div><span aria-hidden="true">→</span>
+    <div><dt>Received</dt><dd>${short(r.received)}</dd></div><span aria-hidden="true">=</span>
+    <div class="${gain ? 'gain' : 'loss'}"><dt>${gain ? 'Total profit' : 'Total loss'}</dt><dd>${short(Math.abs(r.profit))}</dd></div>`;
+  $('totals').innerHTML = kinds.map(([k, name, color]) => `<li><i class="dot" style="background:${color}"></i><span>${name}</span><span>${k === 'put' ? '−' : '+'}${short(sum(k))}</span></li>`).join('')
+    + `<li class="sum"><span>${gain ? 'Total profit' : 'Total loss'} before income tax</span><span>${short(r.profit)}</span></li>`;
+
+  let kept = 0; const back = r.cash.findIndex((x, i) => { kept += x; return i > 2 && kept >= 0; });
+  $('payback').textContent = back < 0 ? 'The money received never covers the money invested, so there is no profit.'
+    : `Yearly income is not profit yet: it first pays back what was invested. That happens in ${2027 + back}${back === 12 ? ', with the sale' : ''}. What comes after is profit.`;
+
+  const W = 324, H = 170, top = 10, left = 34, hi = Math.max(0, ...r.cash), lo = Math.min(0, ...r.cash), span = hi - lo || 1;
+  const step = [1, 2, 5].flatMap(m => [1e4, 1e5, 1e6, 1e7].map(e => m * e)).sort((a, b) => a - b).find(s => span / s <= 5) ?? span;
+  const k = (H - top) / span, zero = top + hi * k, bw = (W - left) / 13, thick = 15, ticks = [];
+  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t);
+  const tick = t => (t === 0 ? '$0' : `${t < 0 ? '−' : ''}$${step >= 1e6 ? nf(Math.abs(t) / 1e6) + 'M' : nf(Math.abs(t) / 1e3) + 'K'}`);
+  const column = (f, i) => {
+    let at = zero; const x = left + i * bw + (bw - thick) / 2, live = FLOWS.filter(([key]) => f[key] > 0);
+    return live.map(([key, , color], j) => {
+      const h = Math.max(1, f[key] * k), y = key === 'put' ? zero : at - h, last = j === live.length - 1, q = last ? Math.min(4, h) : 0;
+      at -= h;
+      const gap = !last && h > 4 ? 2 : 0, b = y + h, t = y + gap;   // rounded only at the far end
+      return `<path fill="${color}" d="${key === 'put' ? `M${x} ${y}h${thick}v${h - q}q0 ${q} ${-q} ${q}h${2 * q - thick}q${-q} 0 ${-q} ${-q}z`
+        : `M${x} ${b}v${-(b - t - q)}q0 ${-q} ${q} ${-q}h${thick - 2 * q}q${q} 0 ${q} ${q}v${b - t - q}z`}"/>`;
+    }).join('');
+  };
+  $('flow').innerHTML = `<p class="tip" id="tip" role="status"></p><svg viewBox="0 0 ${W} ${H + 20}" role="group" aria-label="Money in and out by year, 2027 to 2039">
+    ${ticks.map(t => `<line x1="${left}" x2="${W}" y1="${zero - t * k}" y2="${zero - t * k}" stroke="${t ? '#e6e6ea' : '#8e8e96'}"/><text x="${left - 5}" y="${zero - t * k + 3.5}" text-anchor="end">${tick(t)}</text>`).join('')}
+    ${r.flows.map((f, i) => `<g tabindex="0" role="button" data-y="${i}" aria-label="${sayYear(r, i)}"><rect class="band" x="${left + i * bw}" y="0" width="${bw}" height="${H + 20}" rx="6"/>${column(f, i)}</g>`).join('')}
+    ${[0, 3, 6, 9, 12].map(i => `<text x="${left + i * bw + bw / 2}" y="${H + 14}" text-anchor="middle">${2027 + i}</text>`).join('')}</svg>`;
+  const pick = i => {
+    year = i; $('tip').textContent = sayYear(r, i);
+    for (const g of $('flow').querySelectorAll('g')) g.classList.toggle('on', +g.dataset.y === i);
+  };
+  pick(year);
+  for (const g of $('flow').querySelectorAll('g')) for (const ev of ['pointerenter', 'focus', 'click']) g.addEventListener(ev, () => pick(+g.dataset.y));
+  $('years').innerHTML = `<tr><th>Year</th><th>Invested</th><th>Received</th></tr>${r.flows.map((f, i) => `<tr><td>${2027 + i}</td><td>${f.put ? short(f.put) : ''}</td><td>${f.put ? '' : short(r.cash[i])}</td></tr>`).join('')}
+    <tr><th>Total</th><th>${short(r.putIn)}</th><th>${short(r.received)}</th></tr>`;
+}
+function sayYear(r, i) {
+  const f = r.flows[i], from = [['rent', 'yearly income'], ['credit', 'tax credits'], ['sale', 'the sale']].filter(([k]) => f[k] > 0);
+  if (f.put) return `${2027 + i}: ${short(f.put)} invested.`;
+  return `${2027 + i}: ${short(r.cash[i])} received${from.length > 1 ? `: ${from.map(([k, n]) => `${short(f[k])} from ${n}`).join(', ')}` : from.length ? ` from ${from[0][1]}` : ''}.`;
 }
 
 function renderLegend() {
