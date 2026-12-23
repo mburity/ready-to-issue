@@ -138,8 +138,10 @@ legend{font-size:13px;font-weight:600;padding:0;margin-bottom:8px}
 #area{position:absolute;z-index:2;top:calc(var(--gap) + 8px);right:var(--gap);border-radius:22px;padding:4px}
 .maplibregl-ctrl-attrib{font-size:10px!important;color:var(--mut);background:rgba(255,255,255,.7)!important}
 #area .seg{background:none;padding:0}#area [aria-pressed=true]{background:var(--fill);box-shadow:none}
-#feature{position:absolute;left:var(--gap);bottom:var(--gap);width:330px;border-radius:28px;padding:10px;z-index:2}
-#feature h2{padding:6px 10px 8px}
+#feature{position:absolute;left:var(--gap);bottom:var(--gap);width:340px;height:min(420px,calc(100% - var(--gap)*2 - 76px));display:flex;flex-direction:column;border-radius:28px;padding:10px 4px 10px 10px;z-index:2}
+#feature h2{padding:6px 10px 8px;flex:none}
+#picks{flex:1;min-height:0;overflow-y:scroll;overscroll-behavior:contain;padding-right:4px;border-radius:18px}
+#picks::-webkit-scrollbar{width:8px}#picks::-webkit-scrollbar-thumb{background:rgba(0,0,0,.26);border-radius:4px}#picks::-webkit-scrollbar-track{background:rgba(0,0,0,.05);border-radius:4px}
 .pick{display:flex;align-items:center;gap:14px;padding:7px;border-radius:20px;color:var(--ink);text-decoration:none;transition:background .2s}
 .pick:hover{background:rgba(255,255,255,.85)}.pick img{width:92px;height:69px;object-fit:cover;border-radius:14px;flex:none}
 .pick b{display:block;font-weight:600;line-height:1.25}.pick small{display:block;line-height:1.35;margin-top:3px}
@@ -176,7 +178,7 @@ legend{font-size:13px;font-weight:600;padding:0;margin-bottom:8px}
 @media (max-width:900px){
   body[data-page=building]{overflow:auto}
   #home-bar{right:var(--gap);gap:12px}
-  #feature{right:var(--gap);width:auto;max-height:min(270px,42vh);overflow:auto;border-radius:24px;padding:8px}.pick{padding:5px}.pick img{width:64px;height:48px;border-radius:11px}#feature h2{padding:4px 8px 4px;font-size:15px}
+  #feature{right:var(--gap);width:auto;height:min(270px,42svh);border-radius:24px;padding:8px 4px 8px 8px}.pick{padding:5px}.pick img{width:64px;height:48px;border-radius:11px}#feature h2{padding:4px 8px 4px;font-size:15px}
   #area{top:84px;right:auto;left:var(--gap)}
   .maplibregl-ctrl-bottom-right{bottom:var(--feature,230px)!important}
   .pin.live{width:42px;height:42px}.pin:not(.live){width:34px;height:34px}
@@ -201,3 +203,4 @@ legend{font-size:13px;font-weight:600;padding:0;margin-bottom:8px}
 @media (max-height:620px) and (min-width:901px){#mix{max-height:calc(100vh - 150px);overflow:auto}}
 @media (prefers-reduced-transparency:reduce){.glass{background:#fff}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-height:680px) and (min-width:901px){.pin.live{width:42px;height:42px}.pin:not(.live){width:34px;height:34px}}
