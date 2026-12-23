@@ -1,5 +1,6 @@
 import { calc, controlledRent, marketRent, DEFAULTS, MIN_CRA, MIN_LIHTC } from './model.js';
 import { mixAreas, unitArea, unitId, allowedTypes, isHome, TYPES, HOMES as KEYS, WORK } from './layout.js';
+import { layouts } from './furniture.js';
 import superior from './superior.js';
 import rockefeller from './rockefeller.js';
 import warnerSwasey from './warner-swasey.js';
@@ -21,12 +22,13 @@ const solve = (mix, use) => site.layout.solve(mix, use);
 const defaults = () => ({ ...DEFAULTS, ...site.finance.inputs, ...site.start.p });
 const fresh = () => ({
   use: 'mix',
-  mix: { mix: { ...site.layout.projectMix }, res: { ...site.residentialMix } },
+  mix: { mix: { ...site.layout.projectMix }, res: { ...site.layout.projectMix, ...site.residentialMix } },
   t: { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true, ...site.start.t },
   p: defaults(), affBefore: null,
   changed: { mix: {}, res: {}, com: {} },     // units whose type was changed one by one: { '3-W1': 'of' }
+  plans: { mix: {}, res: {}, com: {} },       // interior layout picked for a unit: { '3-W1': 2 }
 });
-const store = () => `ready-to-issue:${site.id}:3`;
+const store = () => `ready-to-issue:${site.id}:4`;
 let state, view = 0, scene = null, solution, result, selected = null;
 
 function load() {
@@ -38,7 +40,7 @@ function load() {
       use: USES.includes(s.use) ? s.use : 'mix', affBefore: s.affBefore ?? null,
       mix: { mix: { ...base.mix.mix, ...s.mix?.mix }, res: { ...base.mix.res, ...s.mix?.res } },
       t: { ...base.t, ...s.t }, p: { ...base.p, ...s.p },
-      changed: Object.fromEntries(USES.map(k => [k, { ...s.changed?.[k] }])),
+      changed: Object.fromEntries(USES.map(k => [k, { ...s.changed?.[k] }])), plans: Object.fromEntries(USES.map(k => [k, { ...s.plans?.[k] }])),
     };
     return ['mix', 'res'].every(k => solve(merged.mix[k], k)) ? merged : base;
   } catch { return base; }
@@ -49,8 +51,8 @@ const residentialOnly = (s = state) => s.use === 'res';
 const flags = s => ({ ...s.t, retail: s.t.retail && !residentialOnly(s), retailSpace: !residentialOnly(s) });
 /** Floor layout for the current mix, with the one-by-one changes applied on top. */
 function arrange(s) {
-  const base = solve(s.mix[s.use], s.use), changed = s.changed[s.use];
-  return { ...base, units: base.units.map(x => { const t = changed[unitId(x)]; return t && allowedTypes(x).includes(t) ? { ...x, was: x.type, type: t } : x; }) };
+  const base = solve(s.mix[s.use], s.use), changed = s.changed[s.use], plans = s.plans[s.use];
+  return { ...base, units: base.units.map(x => { const id = unitId(x), t = changed[id], y = { ...x, plan: plans[id] ?? 0 }; return t && allowedTypes(x).includes(t) ? { ...y, was: x.type, type: t } : y; }) };
 }
 const evaluate = s => calc(s.p, flags(s), mixAreas(arrange(s).units), site.finance);
 
@@ -73,8 +75,8 @@ const SWITCHES = [
   ['ohio', 'Ohio historic credit', r => short(r.ohio)],
 ];
 const INPUTS = [
-  ['Market rent, $/SF per month', [['rst', 'Studio', 0.01], ['rb1', '1-bedroom', 0.01], ['rb2', '2-bedroom', 0.01]]],
-  ['Controlled rent, $ per month', [['ast', 'Studio', 1], ['ab1', '1-bedroom', 1], ['ab2', '2-bedroom', 1]]],
+  ['Market rent, $/SF per month', [['rst', 'Studio', 0.01], ['rb1', '1-bedroom', 0.01], ['rb2', '2-bedroom', 0.01], ['rb3', '3-bedroom', 0.01]]],
+  ['Controlled rent, $ per month', [['ast', 'Studio', 1], ['ab1', '1-bedroom', 1], ['ab2', '2-bedroom', 1], ['ab3', '3-bedroom', 1]]],
   ['Costs', [['price', 'Building purchase ($)', 1000], ['hard', 'Construction ($/SF)', 0.01]]],
   ['Market and target', [['cr', 'Shops ($/SF per year)', 0.01], ['vac', 'Vacancy (%)', 1, 100], ['ltv', 'Loan to value (%)', 0.5, 80],
     ['lihtcPrice', 'LIHTC price ($ per $1)', 0.001, 1.5], ['grant', 'Grants ($)', 100000], ['goal', 'Target return (%)', 0.5, 50]]],
@@ -95,8 +97,8 @@ function buildControls() {
 
   $('steppers').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) setMix(b.dataset.k, current()[b.dataset.k] + +b.dataset.d); });
   $('steppers').addEventListener('change', e => { if (e.target.matches('input')) setMix(e.target.dataset.k, Math.max(0, Math.floor(+e.target.value) || 0)); });
-  $('mix-reset').addEventListener('click', () => { if (state.use !== 'com') state.mix[state.use] = fresh().mix[state.use]; state.changed[state.use] = {}; update(true); });
-  $('card').addEventListener('click', e => { if (e.target.dataset.type && selected) setType(selected, e.target.dataset.type); });
+  $('mix-reset').addEventListener('click', () => { if (state.use !== 'com') state.mix[state.use] = fresh().mix[state.use]; state.changed[state.use] = {}; state.plans[state.use] = {}; update(true); });
+  $('card').addEventListener('click', e => { if (!selected) return; const { type, plan, all } = e.target.dataset; if (type) setType(selected, type); else if (plan) setPlan(selected, +plan); else if (all) setPlan(selected, selected.plan, true); });
   $('switches').addEventListener('change', e => { if (e.target.dataset.s) { state = toggled(state, e.target.dataset.s, e.target.checked); update(e.target.dataset.s === 'retail'); } });
   $('rate').addEventListener('click', e => {
     if (!e.target.dataset.rate) return;
@@ -132,11 +134,19 @@ const current = () => Object.fromEntries(KEYS.map(k => [k, solution.units.filter
 const same = (a, b) => KEYS.every(k => a[k] === b[k]);
 
 function setMix(k, n) {
-  const next = { ...current(), [k]: Math.max(0, n) };
-  let limited = false;
+  const now = current(), next = { ...now, [k]: Math.max(0, n) };
+  let limited = false, traded = null;
+  if (n === now[k] + 1 && !solve(next, state.use)) {   // one more: make room by taking out as few other homes as possible
+    const others = KEYS.filter(x => x !== k && now[x]).sort((a, b) => now[b] - now[a]);
+    for (let out = 1; out <= 8 && !traded; out++) for (const x of others) {
+      if (now[x] < out || !solve({ ...next, [x]: now[x] - out }, state.use)) continue;
+      next[x] -= out; traded = [out, x]; break;
+    }
+  }
   while (next[k] > 0 && !solve(next, state.use)) { next[k]--; limited = true; }
-  if (solve(next, state.use)) { state.mix[state.use] = next; state.changed[state.use] = {}; }
+  if (solve(next, state.use)) { state.mix[state.use] = next; state.changed[state.use] = {}; state.plans[state.use] = {}; }
   update(true);
+  if (traded) $('mix-note').textContent = `Made room by removing ${['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][traded[0] - 1]} ${TYPES[traded[1]].name.toLowerCase()}${traded[0] > 1 ? 's' : ''}.`;
   if (limited) $('mix-note').textContent = 'No more room. Reduce another type to make space.';
 }
 
@@ -178,13 +188,13 @@ function render() {
     if (document.activeElement !== $('n-' + k) || +$('n-' + k).value !== mix[k]) $('n-' + k).value = mix[k];
     $('sf-' + k).textContent = mix[k] ? `${nf(areas[k].sf)} SF average` : 'none';
     const [minus, plus] = document.querySelectorAll(`#steppers [data-k="${k}"][data-d]`);
-    minus.disabled = !mix[k]; plus.disabled = com || !solve({ ...mix, [k]: mix[k] + 1 }, state.use);
+    minus.disabled = !mix[k]; plus.disabled = com;
   }
   const free = solution.free.reduce((s, f) => s + unitArea(f), 0);
   const changes = solution.units.filter(x => x.was).length;
   const plan = com ? 'One open suite on each side of the floor.' : solution.project ? site.planNote : `Floors redrawn to fit${free > 60 ? `, with ${nf(free)} SF left free` : ''}.`;
-  $('mix-note').textContent = `${plan} ${changes ? `${changes} ${changes > 1 ? 'units' : 'unit'} changed by you.` : com ? 'Click one to make it an office or a shop.' : 'Click a home to change its type or make it an office or a shop.'}`;
-  $('mix-reset').hidden = !changes && (com || same(state.mix[state.use], fresh().mix[state.use]));
+  $('mix-note').textContent = `${plan} ${changes ? `${changes} ${changes > 1 ? 'units' : 'unit'} changed by you.` : com ? 'Click one to change its use or its layout.' : 'Click a home to change its type or its layout.'}`;
+  $('mix-reset').hidden = !changes && !solution.units.some(x => x.plan) && (com || same(state.mix[state.use], fresh().mix[state.use]));
 
   $('irr').textContent = r.irr === null ? 'No return' : pct(r.irr);
   $('irr').style.fontSize = r.irr === null ? '34px' : '';
@@ -297,10 +307,13 @@ function unitCard() {
   const unit = selected, a = unitArea(unit), t = unit.type, ok = allowedTypes(unit), w = site.sideWindows?.(unit) ?? null, home = isHome(unit);
   const warn = home && t !== 'st' && w !== null && unit.floor > 1 && w < 2
     ? `<p>${w ? 'It has one window' : 'It has no window'}, so a separate bedroom would need another one.</p>` : '';
+  const plans = layouts(unit), now = Math.min(unit.plan, plans.length - 1), others = solution.units.filter(x => x.type === t && x !== unit && layouts(x).some(l => l.name === plans[now].name));
   const button = k => `<button type="button" data-type="${k}" aria-pressed="${k === t}" ${ok.includes(k) || k === t ? '' : 'disabled title="The size does not fit"'}>${TYPES[k].name}</button>`;
   showCard(`<b>${home ? 'Home' : TYPES[t].name} ${unit.tag}, ${floorName(unit.floor)}</b>
     <div class="seg full" role="group" aria-label="Type">${KEYS.map(button).join('')}</div>
     <div class="seg full" role="group" aria-label="Commercial">${WORK.map(button).join('')}</div>
+    ${plans.length > 1 ? `<div class="plans"><span>Layout</span><div class="seg" role="group" aria-label="Interior layout">${plans.map((l, i) => `<button type="button" data-plan="${i}" aria-pressed="${i === now}" aria-label="${l.name}" title="${l.name}">${i + 1}</button>`).join('')}</div></div>
+    <p class="plan">${plans[now].name}.${others.length ? ` <button type="button" class="link" data-all="1">Use in every ${TYPES[t].name.toLowerCase()} it fits</button>` : ''}</p>` : ''}
     <div><span>Area</span><span>${nf(a)} SF, ${nf(a * 0.092903)} m²</span></div>
     ${home ? `<div><span>Market rent</span><span>${money(marketRent(state.p, t, a))} a month</span></div>
     <div><span>Controlled rent</span><span>${money(controlledRent(state.p, flags(state), t, a))} a month</span></div>${warn}`
@@ -311,11 +324,26 @@ function unitCard() {
 function setType(unit, type) {
   const id = unitId(unit), changed = { ...state.changed[state.use] }, base = solve(state.mix[state.use], state.use).units.find(x => unitId(x) === id);
   if (base.type === type) delete changed[id]; else changed[id] = type;
+  const plans = { ...state.plans[state.use] }; delete plans[id]; state.plans[state.use] = plans;
   state.changed[state.use] = changed;
   update(true, true);
   selected = solution.units.find(x => unitId(x) === id);
   scene.select(selected); unitCard();
   $('card').querySelector(`[data-type="${type}"]`).focus({ preventScroll: true });
+}
+
+/** Picks an interior layout for one unit, or for every unit of its type that has it. */
+function setPlan(unit, plan, everywhere) {
+  const id = unitId(unit), name = layouts(unit)[plan].name, plans = { ...state.plans[state.use] };
+  for (const x of everywhere ? solution.units.filter(y => y.type === unit.type) : [unit]) {
+    const i = layouts(x).findIndex(l => l.name === name);
+    if (i > 0) plans[unitId(x)] = i; else if (i === 0) delete plans[unitId(x)];
+  }
+  state.plans[state.use] = plans;
+  update(true, true);
+  selected = solution.units.find(x => unitId(x) === id);
+  scene.select(selected); unitCard();
+  $('card').querySelector(`[data-plan="${plan}"]`)?.focus({ preventScroll: true });
 }
 
 function onPick(h, x, y) {

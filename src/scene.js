@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
-import { furnish, toBuilding, unitSize } from './furniture.js';
+import { layouts, toBuilding, unitSize } from './furniture.js';
+import { table } from './fittings.js';
 import { merge } from './boxes.js';
 import * as textures from './textures.js';
 import { daylight } from './daylight.js';
@@ -243,7 +244,7 @@ export function createScene(canvas, handlers) {
     for (const f of units.free.filter(f => f.floor === view)) { plate('free', rect(f), 0.06, { free: f }); outlineWalls(f, wall); }
 
     for (const unit of here) {
-      const [w, d] = unitSize(unit), local = furnish(unit.type, w, d, unit.corner && unit.floor > 1);
+      const [w, d] = unitSize(unit), plans = layouts(unit), local = plans[unit.plan] ?? plans[0];
       const map = (u0, v0, u1, v1) => toBuilding(unit, u0, v0, u1, v1);
       plate(unit.type, rect(unit), 0.08, { unit });
       const door = [w - 4.3, w - 1.3];
@@ -258,7 +259,7 @@ export function createScene(canvas, handlers) {
         plate(unit.type, rect(e), 0.08, { unit });
         wall(e.x0 - 0.2, e.y0, e.x0 + 0.2, e.y1); wall(e.x0, e.y1 - 0.2, e.x1, e.y1 + 0.2);
         add('rug', e.x0 + 5, e.y0 + 4, e.x1 - 5, e.y1 - 4, 0.1, 0.15);
-        add('wood', e.x0 + 8, e.y0 + 6, e.x1 - 8, e.y1 - 7, 2.2, 2.5, 0.1);
+        table(e.x0 + 7, e.y0 + 6, e.x1 - 7, e.y0 + 9, 3).forEach(fit);
         add('cabinet', e.x0 + 1, e.y1 - 2, e.x1 - 2, e.y1 - 0.5, 0.08, 4, 0.1);
       }
     }

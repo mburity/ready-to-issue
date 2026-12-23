@@ -3,13 +3,15 @@ export const TYPES = {
   st: { name: 'Studio', min: 380, max: 650, width: 12 },
   b1: { name: '1-bedroom', min: 560, max: 900, width: 17 },
   b2: { name: '2-bedroom', min: 760, max: 1250, width: 26 },
+  b3: { name: '3-bedroom', min: 1000, max: 1700, width: 37 },
   of: { name: 'Office' },
   sh: { name: 'Shop' },
 };
-export const HOMES = ['st', 'b1', 'b2'];
+export const HOMES = ['st', 'b1', 'b2', 'b3'];
+const NONE = { st: 0, b1: 0, b2: 0, b3: 0 };
 export const WORK = ['of', 'sh'];
 export const isHome = unit => HOMES.includes(unit.type);
-const ORDER = ['b2', 'b1', 'st'];
+const ORDER = ['b3', 'b2', 'b1', 'st'];
 
 const rectArea = r => (r.x1 - r.x0) * (r.y1 - r.y0);
 export const unitArea = r => rectArea(r) + (r.extra ? rectArea(r.extra) : 0);
@@ -17,7 +19,7 @@ export const alongX = r => r.side === 'N' || r.side === 'S';
 export const unitId = unit => `${unit.floor}-${unit.tag}`;
 
 // Which types a given unit can hold without moving its walls.
-const FIT = { st: [300, 12], b1: [500, 17], b2: [750, 26], of: [0, 0], sh: [0, 0] };
+const FIT = { st: [300, 12], b1: [500, 17], b2: [750, 26], b3: [980, 37], of: [0, 0], sh: [0, 0] };
 const LARGEST = 2000;                                // above this, a suite no longer works as a single home
 export function allowedTypes(unit) {
   const width = alongX(unit) ? unit.x1 - unit.x0 : unit.y1 - unit.y0;
@@ -35,13 +37,13 @@ const minWidth = (type, s) => Math.max(TYPES[type].width, TYPES[type].min / s.de
 
 function pack(mix, strips, tight) {
   for (const type of ORDER) {
-    for (let i = 0; i < mix[type]; i++) {
+    for (let i = 0; i < (mix[type] ?? 0); i++) {
       let best = null, score = -Infinity;
       for (const s of strips) {
         const w = minWidth(type, s), left = s.length - s.used;
         if (left < w - 1e-6) continue;
-        // Loose: even out the strips, two-bedrooms on the long street facades first. Tight: least leftover.
-        const v = tight ? -left * s.depth : left / s.length + (type === 'b2' && alongX(s) && s.floor > 1 ? 1 : 0);
+        // Loose: even out the strips, the largest homes on the long street facades first. Tight: least leftover.
+        const v = tight ? -left * s.depth : left / s.length + ((type === 'b2' || type === 'b3') && alongX(s) && s.floor > 1 ? 1 : 0);
         if (v > score + 1e-6) { best = s; score = v; }
       }
       if (!best) return false;
@@ -97,7 +99,8 @@ export function typicalFloors(levels, strips, mix) {
  * Layout for a building. plan: { upper: [levels], strips, groundStrips, project: units, projectMix }.
  * solve(mix, use) returns { units, free, project }, or null when the mix does not fit.
  */
-export function makeLayout({ upper, strips, groundStrips, project, projectMix }) {
+export function makeLayout({ upper, strips, groundStrips, project, projectMix: given }) {
+  const projectMix = { ...NONE, ...given };
   const ground = () => groundStrips.map(s => open(s, 1));
   const all = () => upper.flatMap(f => strips.map(s => open(s, f)));
   const solve = (mix, use) => {
@@ -107,7 +110,7 @@ export function makeLayout({ upper, strips, groundStrips, project, projectMix })
         return { units, free: [], project: false };
       }
       const residential = use === 'res';
-      const rest = Object.fromEntries(HOMES.map(k => [k, mix[k] - projectMix[k]])), more = rest.st + rest.b1 + rest.b2;
+      const rest = Object.fromEntries(HOMES.map(k => [k, (mix[k] ?? 0) - projectMix[k]])), more = HOMES.reduce((s, k) => s + rest[k], 0);
       if (HOMES.every(k => rest[k] >= 0) && (more === 0 || residential)) {
         const g = residential ? attempt(rest, ground) : [];
         if (g) { const p = place(g); return { units: [...p.units, ...project], free: p.free, project: true }; }
@@ -119,7 +122,7 @@ export function makeLayout({ upper, strips, groundStrips, project, projectMix })
   return {
     projectMix,
     solve(mix, use) {
-      const key = use === 'com' ? use : [use, mix.st, mix.b1, mix.b2].join();
+      const key = use === 'com' ? use : [use, ...HOMES.map(k => mix[k])].join();
       if (!known.has(key)) { if (known.size > 200) known.clear(); known.set(key, solve(mix, use)); }
       return known.get(key);
     },

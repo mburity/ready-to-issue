@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mixAreas, allowedTypes, unitId, unitArea } from '../src/layout.js';
 import { calc, DEFAULTS } from '../src/model.js';
+import { layouts, unitSize } from '../src/furniture.js';
 import superior from '../src/superior.js';
 import rockefeller from '../src/rockefeller.js';
 import warnerSwasey from '../src/warner-swasey.js';
@@ -25,11 +26,11 @@ test('every accepted mix has the homes asked for, without overlaps', () => {
     assert.ok(solve(m, 'mix').project, id); assert.ok(solve(residentialMix, 'res').project, id);
     noOverlaps(solve(m, 'com'));
     const total = m.st + m.b1 + m.b2;
-    for (const a of [0, 0.3, 0.6, 1]) for (const b of [0, 0.3, 0.6, 1]) for (const c of [0, 0.15, 0.4]) for (const use of ['mix', 'res']) {
-      const want = [a, b, c].map(x => Math.round(x * total)), s = solve({ st: want[0], b1: want[1], b2: want[2] }, use);
+    for (const a of [0, 0.3, 0.6, 1]) for (const b of [0, 0.3, 0.6, 1]) for (const c of [0, 0.15, 0.4]) for (const e of [0, 0.1, 0.25]) for (const use of ['mix', 'res']) {
+      const want = [a, b, c, e].map(x => Math.round(x * total)), s = solve({ st: want[0], b1: want[1], b2: want[2], b3: want[3] }, use);
       if (!s) continue;
       const got = mixAreas(s.units);
-      assert.deepEqual([got.st.n, got.b1.n, got.b2.n], want);
+      assert.deepEqual([got.st.n, got.b1.n, got.b2.n, got.b3.n], want);
       noOverlaps(s);
     }
   }
@@ -88,4 +89,33 @@ test('grants lower what the investor puts in and keep the yearly totals consiste
   assert.ok(Math.abs(a.putIn - b.putIn - 2e6) < 1 && b.irr > a.irr);
   for (const f of c.flows) assert.ok(Math.min(f.put, f.rent, f.credit, f.sale) >= 0);
   assert.equal(c.equity, 0);
+});
+
+test('furniture stays inside the home, off the walls and out of the way of the doors', () => {
+  const seen = new Set();
+  for (const s of SITES) for (const mix of [s.layout.projectMix, s.residentialMix, { st: 6, b1: 8, b2: 6, b3: 3 }]) for (const use of ['mix', 'res', 'com']) for (const u of s.layout.solve(mix, use)?.units ?? []) for (const type of allowedTypes(u)) {
+    const unit = { ...u, type }, [w, d] = unitSize(unit), key = [type, w.toFixed(1), d.toFixed(1), u.corner && u.floor > 1].join();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const list = layouts(unit); assert.ok(list.length, key);
+    if (type.length === 2 && 'sb'.includes(type[0]) && type !== 'sh') assert.ok(list.length > 1, `${key} has one layout only`);
+    for (const { name, boxes, walls, doors } of list) {
+      const real = boxes.filter(b => b.mat !== 'tile' && b.mat !== 'rug');
+      for (const b of real) {
+        assert.ok(b.u0 >= 0.19 && b.v0 >= 0.19 && b.u1 <= w - 0.19 && b.v1 <= d - 0.19, `${key} ${name}: ${b.mat} leaves the home`);
+        for (const q of walls) assert.ok(!(b.u0 < q[2] - 0.03 && b.u1 > q[0] + 0.03 && b.v0 < q[3] - 0.03 && b.v1 > q[1] + 0.03), `${key} ${name}: ${b.mat} crosses a wall`);
+      }
+      // walk from the entry to every door, half a foot at a time, as a person 1.6 feet wide
+      const g = 0.25, r = 0.8, W = Math.ceil(w / g), D = Math.ceil(d / g), things = [...walls, ...real.filter(b => b.z1 > 0.4).map(b => [b.u0, b.v0, b.u1, b.v1])], block = new Uint8Array(W * D);
+      for (const [a, b, c, e] of [...things, [-9, -9, 0.2, d + 9], [w - 0.2, -9, w + 9, d + 9], [-9, d - 0.2, w + 9, d + 9]]) for (let i = Math.max(0, Math.ceil((a - r) / g - 0.5)); i < Math.min(W, (c + r) / g - 0.5); i++) for (let j = Math.max(0, Math.ceil((b - r) / g - 0.5)); j < Math.min(D, (e + r) / g - 0.5); j++) block[i + j * W] = 1;
+      const next = [Math.floor((w - 2.8) / g) + W * 4];
+      assert.ok(!block[next[0]], `${key} ${name}: entry blocked`);
+      while (next.length) {
+        const p = next.pop(), i = p % W;
+        if (p < 0 || p >= W * D || block[p]) continue;
+        block[p] = 2; if (i) next.push(p - 1); if (i < W - 1) next.push(p + 1); next.push(p - W, p + W);
+      }
+      for (const [x, y] of doors) assert.equal(block[Math.floor(x / g) + W * Math.floor(y / g)], 2, `${key} ${name}: no way to the door at ${x.toFixed(1)}, ${y.toFixed(1)}`);
+    }
+  }
 });

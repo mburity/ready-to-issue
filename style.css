@@ -1,7 +1,7 @@
 :root{
   color-scheme:light;
   --ink:#1d1d1f;--mut:#5f5f66;--line:rgba(0,0,0,.09);--fill:rgba(118,118,128,.12);--blue:#0071e3;--link:#0062c4;--green:#2fb457;--red:#c9342b;
-  --st:#bcd7ff;--b1:#bfe8d2;--b2:#d9ccff;--of:#a6dfe4;--sh:#ffd9b8;--retail:#ffd9b8;--support:#dfe3ea;--stair:#b3bdce;
+  --st:#bcd7ff;--b1:#bfe8d2;--b2:#d9ccff;--b3:#ffc9d8;--of:#a6dfe4;--sh:#ffd9b8;--retail:#ffd9b8;--support:#dfe3ea;--stair:#b3bdce;
   --glass:rgba(255,255,255,.55);--gap:18px;--left:272px;--right:364px;
 }
 *{box-sizing:border-box}
@@ -42,7 +42,7 @@ small{font-size:13px;color:var(--mut);font-weight:400}
 .link{color:var(--link);font-size:13px;padding:4px 0}
 .big{font-size:40px;font-weight:600;letter-spacing:-.035em;line-height:1.1;margin:10px 0 8px;font-variant-numeric:tabular-nums}
 .big small{letter-spacing:0;font-size:14px}
-.step{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.step{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}.step small{white-space:nowrap}
 .dot{width:14px;height:14px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);flex:none}
 .step b{white-space:nowrap;display:block;font-weight:500;line-height:1.25}
 .step small{font-size:12px}
@@ -122,9 +122,10 @@ legend{font-size:13px;font-weight:600;padding:0;margin-bottom:8px}
 #card b{display:block;font-size:15px;font-weight:600;margin-bottom:4px}
 #card div{display:flex;justify-content:space-between;gap:10px}
 #card div span:first-child{color:var(--mut)}
-#card.edit{width:300px;pointer-events:auto}
+#card.edit{width:338px;pointer-events:auto}
 #card .seg{display:flex;margin:8px 0}#card .seg+.seg{margin-top:-2px}#card .seg button{padding:6px 4px;font-size:12px}#card .seg button:disabled{opacity:.35;cursor:default}
 #card p{font-size:12px;color:var(--mut);margin-top:8px}
+#card .plans{align-items:center}#card .plans .seg{margin:0;min-width:120px}#card .plan{margin-top:3px;margin-bottom:8px}#card .link{font-size:12px;padding:0}
 #card.tiny{width:auto;padding:7px 13px;border-radius:15px}
 
 /* first page */
