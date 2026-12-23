@@ -6,7 +6,7 @@ import { calc, DEFAULTS } from '../src/model.js';
 const T = { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true, retailSpace: true };
 const areas = mixAreas(solve(PROJECT_MIX, false).units);
 
-test('toda composição aceita tem as unidades pedidas, sem sobreposição', () => {
+test('every accepted mix has the homes asked for, without overlaps', () => {
   for (let st = 0; st < 70; st += 5) for (let b1 = 0; b1 < 45; b1 += 4) for (let b2 = 0; b2 < 33; b2 += 3) for (const res of [false, true]) {
     const s = solve({ st, b1, b2 }, res);
     if (!s) continue;
@@ -18,14 +18,14 @@ test('toda composição aceita tem as unidades pedidas, sem sobreposição', () 
   }
 });
 
-test('incentivos só contam com o mínimo de aluguel controlado', () => {
+test('incentives only count with the minimum share of controlled rent', () => {
   assert.equal(calc({ ...DEFAULTS, aff: 20 }, T, areas).cra, false);
   assert.equal(calc({ ...DEFAULTS, aff: 25 }, T, areas).cra, true);
   assert.equal(calc({ ...DEFAULTS, aff: 35 }, { ...T, lihtc: true }, areas).lihtc, 0);
   assert.ok(calc({ ...DEFAULTS, aff: 40 }, { ...T, lihtc: true }, areas).lihtc > 0);
 });
 
-test('desligar crédito, isenção ou lojas reduz o retorno', () => {
+test('turning off a credit, the exemption or the shops lowers the return', () => {
   const base = calc(DEFAULTS, T, areas).irr;
   for (const off of [{ cra: false }, { ohio: false }, { fed: false, ohio: false }, { retail: false }]) assert.ok(calc(DEFAULTS, { ...T, ...off }, areas).irr < base);
 });

@@ -1,6 +1,6 @@
-"""Extrai a casca do prédio de um .3dm para data/shell.json + data/shell.bin.
-Uso: python export_rhino.py modelo.3dm pasta_de_saida
-As posições saem em centésimos de pé (int16), com Z para cima."""
+"""Extracts the building shell from a .3dm into data/shell.json + data/shell.bin.
+Usage: python export_rhino.py model.3dm output_folder
+Positions are written in hundredths of a foot (int16), Z up."""
 import json, sys, array
 import rhino3dm as r
 
@@ -18,12 +18,11 @@ GROUP = {
     'glass': ['Storefront::Glass', 'Windows_Existing::Glass', 'Windows_New_16::Glass', 'Basement_Glass_Block'],
 }
 name = {S + v: g for g, vs in GROUP.items() for v in vs}
-name['04_Interior::Core_Walls'] = 'core'
-geo = {g: ([], []) for g in [*GROUP, 'core']}
+geo = {g: ([], []) for g in GROUP}
 
 def add(brep, group, xf=None):
     pos, idx = geo[group]
-    if xf is None:  # geometria solta, fora do prédio
+    if xf is None:  # loose geometry outside the building
         b = brep.GetBoundingBox(True)
         if b.Min.X < -2 or b.Min.Y < -2 or b.Max.X > 93 or b.Max.Y > 152:
             return
@@ -56,7 +55,7 @@ def place(o, xf):
         add(g, name[layer[o.Attributes.LayerIndex]], xf)
 
 for k, o in objs.items():
-    if k not in in_def and layer[o.Attributes.LayerIndex].startswith((S, '04_Interior::Core')):
+    if k not in in_def and layer[o.Attributes.LayerIndex].startswith(S):
         place(o, None)
 
 blob, meta = b'', {}
@@ -66,6 +65,6 @@ for g, (p, i) in geo.items():
     blob += p2.tobytes(); blob += b'\0' * (-len(blob) % 4)
     meta[g]['idx'] = [len(blob), len(i2)]
     blob += i2.tobytes()
-    print(g, len(p) // 3, 'vértices', len(i) // 3, 'triângulos', [min(p[a::3]) / 100 for a in range(3)], [max(p[a::3]) / 100 for a in range(3)])
+    print(g, len(p) // 3, 'vertices', len(i) // 3, 'triangles', [min(p[a::3]) / 100 for a in range(3)], [max(p[a::3]) / 100 for a in range(3)])
 open(out + '/shell.bin', 'wb').write(blob)
 json.dump(meta, open(out + '/shell.json', 'w'))

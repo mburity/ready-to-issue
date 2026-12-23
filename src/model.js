@@ -1,16 +1,16 @@
-// Modelo anual simplificado, antes de impostos: ano 0 = 2027, venda no ano 12 = 2039.
+// Simplified yearly model, before income tax: year 0 = 2027, sale in year 12 = 2039.
 export const G = 1.03;
 export const BUILDING_SF = 62864;
 export const RETAIL_SF = 8102;
 
-// Teto bruto de aluguel a 60% da renda mediana (Cleveland, 2026), com as contas de consumo incluídas.
+// Gross rent limit at 60% of median income (Cleveland, 2026), utilities included.
 export const LIHTC_CAP = { st: 1102.5, b1: 1181.25, b2: 1417.5 };
-export const MIN_CRA = 25;    // % de unidades controladas
+export const MIN_CRA = 25;    // % of controlled homes
 export const MIN_LIHTC = 40;
 
 export const DEFAULTS = {
-  rst: 2.38, rb1: 2.01, rb2: 1.75,   // mercado, $/SF por mês
-  ast: 924, ab1: 1050, ab2: 1274,    // controlado, $/mês
+  rst: 2.38, rb1: 2.01, rb2: 1.75,   // market, $/SF per month
+  ast: 924, ab1: 1050, ab2: 1274,    // controlled, $/month
   aff: 25, cr: 16.07, vac: 7,
   price: 1092000, hard: 120.89, ltv: 12.5, goal: 8,
   lihtcPrice: 0.827,
@@ -38,8 +38,8 @@ export function controlledRent(p, t, type, sf) {
 }
 
 /**
- * p: premissas (DEFAULTS); t: chaves { cra, lihtc, lihtcRate: 4|9, fed, ohio, retail };
- * mix: { st: {n, sf}, b1: …, b2: … }, com sf = área média por unidade.
+ * p: inputs (DEFAULTS); t: switches { cra, lihtc, lihtcRate: 4|9, fed, ohio, retail };
+ * mix: { st: {n, sf}, b1: …, b2: … }, where sf is the average area per home.
  */
 export function calc(p, t, mix) {
   const sf = BUILDING_SF;
@@ -58,10 +58,10 @@ export function calc(p, t, mix) {
   const hard = p.hard * sf;
   const lihtcOn = t.lihtc && n > 0 && p.aff >= MIN_LIHTC;
   const parts = {
-    compra: p.price * 1.02, obra: hard, ambiental: 8 * sf, projeto: 0.09 * hard,
-    reserva: 0.075 * (hard + 8 * sf), outros: 14.4 * sf + 1500 * n,
+    purchase: p.price * 1.02, construction: hard, environmental: 8 * sf, design: 0.09 * hard,
+    contingency: 0.075 * (hard + 8 * sf), other: 14.4 * sf + 1500 * n,
   };
-  // Estruturação do LIHTC (advogados, agência, monitoramento): estimativa deste site.
+  // LIHTC structuring (legal, agency, monitoring): this site's estimate.
   parts.lihtc = lihtcOn ? 0.05 * Object.values(parts).reduce((a, b) => a + b, 0) : 0;
   const cost = Object.values(parts).reduce((a, b) => a + b, 0);
 
@@ -88,7 +88,7 @@ export function calc(p, t, mix) {
   c[4] += 0.2 * fed;
   const benefit = (taxFull - tax) * G ** 13;
   const fwd = noi * G ** 10 - benefit;
-  const pv = benefit / 0.05 * (1 - (G / 1.08) ** 5);           // cinco anos restantes do CRA
+  const pv = benefit / 0.05 * (1 - (G / 1.08) ** 5);           // five remaining years of the abatement
   const sale = Math.max(0, fwd / 0.075 + pv);
   c[12] += sale * 0.975 - balance;
 

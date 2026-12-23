@@ -1,32 +1,35 @@
-# Ready to Issue: Superior Lofts
+# Ready to Issue
 
-Estudo interativo de um prédio histórico em 1729 Superior Ave, Cleveland. Mostra o prédio em 3D, os andares mobiliados, a composição de apartamentos e o retorno com cada incentivo ligado ou desligado.
+A catalogue of historic buildings in Cleveland. The first page shows 16 buildings on a map or in a grid. Superior Lofts, at 1729 Superior Ave, opens as an interactive study with a 3D model, furnished floors, an editable unit mix, and returns with each tax incentive on or off. The other 15 are placeholders.
 
 **Site:** https://mburity.github.io/ready-to-issue/
 
-## Abrir no VS Code
+## Open in VS Code
 
-1. Clone o repositório e abra a pasta no VS Code.
-2. Instale a extensão recomendada, Live Server.
-3. Clique em **Go Live**, no canto inferior direito.
+1. Clone the repository and open the folder in VS Code.
+2. Install the recommended extension, Live Server.
+3. Click **Go Live** in the bottom right corner.
 
-Não há etapa de build: o site é HTML, CSS e JavaScript. O que entra no branch `main` é publicado.
+There is no build step: the site is plain HTML, CSS and JavaScript. Whatever lands on `main` is published.
 
-## Arquivos
+## Files
 
-| Caminho | O que faz |
+| Path | What it does |
 |---|---|
-| `src/model.js` | Conta financeira e premissas iniciais |
-| `src/layout.js` | Plantas do projeto e redistribuição dos apartamentos |
-| `src/furniture.js` | Divisões e móveis ilustrativos |
-| `src/scene.js` | Cena 3D (three.js) |
-| `src/app.js` | Interface |
-| `data/` | Fachada extraída do modelo Rhino |
-| `tools/export_rhino.py` | Refaz `data/` a partir do `.3dm` (`pip install rhino3dm`) |
+| `src/buildings.js` | Buildings on the first page, with photo credits |
+| `src/home.js` | Map and catalogue |
+| `src/app.js` | Superior Lofts page |
+| `src/model.js` | Financial model and starting inputs |
+| `src/layout.js` | Homes on each floor, and how a new mix is fitted |
+| `src/plan.js` | Fixed walls, stairs, elevators, support rooms and shops |
+| `src/furniture.js` | Illustrative partitions and furniture in the homes |
+| `src/scene.js` | 3D scene (three.js) |
+| `data/` | Building shell exported from the Rhino model |
+| `tools/export_rhino.py` | Rebuilds `data/` from the `.3dm` (`pip install rhino3dm`) |
 | `tests/` | `npm test` |
 
-## Limites
+## Credits
 
-Estudo acadêmico, não uma avaliação nem recomendação de investimento. As fontes e as simplificações estão na aba **Fontes** do site.
+Map: OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. Building photos: Wikimedia Commons, cropped; authors and licenses are in `src/buildings.js` and on each card, and the photos keep their own licenses. Libraries in `vendor/`: three.js (MIT) and MapLibre GL JS (BSD 3-Clause).
 
-three.js está em `vendor/`, sob licença MIT (`vendor/three.LICENSE`).
+This is an academic study, not an appraisal or investment advice. Sources and simplifications are in the site's **Sources** tab.
