@@ -45,9 +45,9 @@ const UPPER_SPACES = [
   box('support', 'Service room', 38.4, 99.6, 60.6, 115.6), box('support', 'Shared support room', 38.4, 34.8, 60.6, 61.4),
 ];
 const GROUND_SPACES = [
-  poly('retail', 'East retail', [61.5, 1.3], [61.5, 67.2], [60.9, 67.2], [60.9, 94], [55.9, 94], [55.9, 124], [73.6, 124], [73.6, 128], [89.7, 128], [89.7, 1.3]),
+  poly('retail', 'East retail', [61.5, 1.3], [61.5, 67.2], [60.9, 67.2], [60.9, 94], [52.6, 94], [52.6, 124], [73.6, 124], [73.6, 128], [89.7, 128], [89.7, 1.3]),
   poly('retail', 'West retail', [14.7, 1.3], [14.7, 56.2], [1.3, 56.2], [1.3, 91.4], [10.2, 91.4], [10.2, 115.7], [12.5, 115.7],
-    [12.5, 124], [55.9, 124], [55.9, 94], [46, 94], [46, 67], [43.5, 67], [43.5, 1.3]),
+    [12.5, 124], [46.1, 124], [46.1, 94], [46, 94], [46, 67], [43.5, 67], [43.5, 1.3]),
   poly('lobby', 'Residential lobby', [43.5, 1.3], [43.5, 67], [61.5, 67], [61.5, 1.3]),
   ...CORE,
   box('stair', 'Stair 2', 1.3, 91.7, 10, 115.6), box('support', 'Bike room', 12.5, 129.3, 31.2, 148.7),
@@ -75,9 +75,11 @@ const WALLS = {
     ...CORE_WALLS,
     [1.3, 31.1, 14.9, 31.5], [1.3, 56, 14.9, 56.4], [14.5, 1.3, 14.9, 22.3], [14.5, 25.3, 14.9, 47.2], [14.5, 50.2, 14.9, 56.4],
     [1.3, 91.2, 10.4, 91.6], [10, 91.2, 10.4, 115.9], [1.3, 115.5, 4.5, 115.9], [7.5, 115.5, 12.7, 115.9],
-    [12.3, 115.5, 12.7, 125.2], [12.3, 128.2, 12.7, 148.7], [12.3, 123.8, 73.8, 124.2],
+    [12.3, 115.5, 12.7, 125.2], [12.3, 128.2, 12.7, 148.7], [12.3, 123.8, 46.3, 124.2], [52.4, 123.8, 73.8, 124.2],
     [12.3, 129.1, 18.5, 129.5], [21.5, 129.1, 40.3, 129.5], [43.3, 129.1, 58.3, 129.5], [31, 129.1, 31.4, 148.7], [57.9, 129.1, 58.3, 148.7],
-    [73.4, 97.6, 73.8, 148.7], [73.4, 127.8, 77.7, 128.2], [80.7, 127.8, 89.7, 128.2], [55.7, 93.8, 56.1, 124.2],
+    [73.4, 97.6, 73.8, 148.7], [73.4, 127.8, 77.7, 128.2], [80.7, 127.8, 89.7, 128.2], 
+    [45.9, 93.8, 46.3, 124.2], [52.4, 93.8, 52.8, 124.2],   // corridor from the rear elevator to the back of the building
+   
     [43.3, 1.3, 43.7, 55.1], [43.3, 58.1, 43.7, 67.2], [43.3, 66.8, 46, 67.2],
     [61.3, 1.3, 61.7, 55.1], [61.3, 58.1, 61.7, 67.2], [60.5, 66.8, 61.7, 67.2],
   ],
@@ -108,14 +110,14 @@ const FITTINGS = {
     ['sofa', 46.6, 21.4, 49.3, 24, 0, 1.4], ['sofa', 46.6, 16.6, 49.3, 19.2, 0, 1.4], ['wood', 52, 18.3, 54, 22.1, 0, 1.3], ...plant(45.4, 9.6), ...plant(59.6, 9.6),
   ],
   shops: [
-    ...[17.7, 25.7, 33.8, 41.8].map(x => ['shelf', x, 102.5, x + 2.4, 118.5, 0, 3.6]), ['white', 50, 97, 52.4, 121, 0, 3.2],
+    ...[17.7, 25.7, 33.8].map(x => ['shelf', x, 102.5, x + 2.4, 118.5, 0, 3.6]), ['white', 41.4, 102.5, 43.8, 121, 0, 3.2],
     ...[87.6, 75.4, 62].flatMap(y => cafe(37.8, y)), ...cafe(21.9, 31), ...cafe(21.9, 20.5), ...[20.4, 27, 33.9].flatMap(x => cafe(x, 8.4).slice(0, 4)),
     ['rug', 17.2, 70, 29, 82, 0.03, 0.08], ['sofa', 19, 70.5, 27, 73.6, 0, 1.4], ['sofa', 19, 70.5, 27, 71.4, 1.4, 2.6], ['wood', 20.9, 75, 25.3, 77.2, 0, 1.3],
     ['sofa', 19, 79.4, 21.6, 82, 0, 1.4], ['sofa', 24.4, 79.4, 27, 82, 0, 1.4],
     ...shelves(1.5, 68, 3.3, 89, 6), ['wood', 2.5, 63.3, 11.5, 66.4, 2.3, 2.5], ['wood', 4, 64.4, 10, 65.2, 0, 2.3], ...chairs(2.5, 11.5, 63.3, 66.4, 3),
     ['wood', 17.5, 41.9, 26.5, 45, 2.3, 2.5], ['wood', 19, 43, 25, 43.9, 0, 2.3], ...chairs(17.5, 26.5, 41.9, 45, 4),
     ['wood', 34.6, 20, 37, 46, 0, 3.5], ['cabinet', 40.8, 20, 43, 46, 0, 4], ...Array.from({ length: 9 }, (_, i) => ['fabric', 32.6, 21.4 + i * 2.8, 33.8, 22.6 + i * 2.8, 0, 2.5]),
-    ...shelves(56.4, 96, 58.3, 122, 6), ['shelf', 63, 102, 65.2, 118, 0, 3.6], ['shelf', 68.5, 102, 70.7, 118, 0, 3.6], ...shelves(87.7, 5, 89.6, 123, 24),
+    ...shelves(53, 96, 54.9, 122, 6), ['shelf', 63, 102, 65.2, 118, 0, 3.6], ['shelf', 68.5, 102, 70.7, 118, 0, 3.6], ...shelves(87.7, 5, 89.6, 123, 24),
     ['rug', 76.5, 105.5, 85.5, 114.5, 0.03, 0.08], ['sofa', 77.8, 112.2, 84.2, 114.8, 0, 1.4], ['sofa', 77.6, 105.4, 80.2, 108, 0, 1.4], ['sofa', 81.8, 105.4, 84.4, 108, 0, 1.4], ['wood', 79.3, 109.1, 82.7, 110.9, 0, 1.3],
     ...[74, 84, 94].map(y => ['shelf', 77.2, y, 84, y + 2.2, 0, 3.2]), ['white', 71.5, 62, 81.6, 64.2, 0, 3.4],
     ...[10.4, 22, 33.4].flatMap(y => [['shelf', 66.8, y, 73.3, y + 3.2, 0, 2.8], ['shelf', 78, y, 84.4, y + 3.2, 0, 2.8]]),
@@ -125,6 +127,7 @@ const FITTINGS = {
 const NOTES = `
 <h3>What is real in the model</h3>
 <p>The facade and floors come from the project's Rhino model. Walls, stairs and support rooms follow its corrected level 3 and the project's ground-floor plan. Partitions and furniture inside the homes are illustrative.</p>
+<p>The ground-floor corridor from the rear elevator to the back of the building was added here. It takes 195 SF from the shops and is not in the plan under Pictures yet.</p>
 <p>In residential use, the ground-floor homes assume new windows and zoning approval. That extra cost is not included.</p>
 <h3>This building</h3>
 <p>It is on the <a href="https://npgallery.nps.gov/GetAsset/c6ff7231-ec3e-49a7-bdb8-c091a0656798">National Register</a>. The purchase uses the county value <a href="https://neo-trans.blog/?p=59662">quoted in the press</a>, because the building has no listed price. The construction cost is an academic estimate from the project, without a contractor's quote.</p>`;
@@ -143,10 +146,11 @@ export default {
   /** Windows on the long side facades; null on the north and south facades, which are glazed end to end. */
   sideWindows: unit => { const list = WINDOWS[unit.floor]?.[unit.side]; return list ? list.filter(([a, b]) => (a + b) / 2 > unit.y0 && (a + b) / 2 < unit.y1).length : null; },
   plan: level => (level === 1
-    ? { spaces: GROUND_SPACES, walls: WALLS.ground, fittings: FITTINGS.ground, shops: FITTINGS.shops, columns: COLUMNS, stairs: STAIRS, lifts: LIFTS, liftDoors: LIFT_DOORS.slice(0, 1) }
+    ? { spaces: GROUND_SPACES, walls: WALLS.ground, fittings: FITTINGS.ground, shops: FITTINGS.shops, columns: COLUMNS, stairs: STAIRS, lifts: LIFTS, liftDoors: LIFT_DOORS }
     : { spaces: UPPER_SPACES, walls: WALLS.upper, fittings: FITTINGS.upper, columns: [], stairs: STAIRS, lifts: LIFTS, liftDoors: LIFT_DOORS }),
   shell: 'data/shell',
-  finance: { sf: 62864, retail: 8102, inputs: { price: 1092000, hard: 120.89 } },
+  // The shops lose the rear corridor, 6.5 by 30 feet.
+  finance: { sf: 62864, retail: 8102 - 195, inputs: { price: 1092000, hard: 120.89 } },
   start: {},
   pictures: [
     ['assets/superior/facade-2017.jpg', 960, 638, 'Front and west side in 2017. Photo: Nyttend, public domain, Wikimedia Commons'],
@@ -154,7 +158,7 @@ export default {
     ['assets/superior/studio-concept.jpg', 838, 682, 'Studio, AI-assisted concept rendering'],
     ['assets/superior/two-bedroom-concept.jpg', 838, 682, '2-bedroom living area, AI-assisted concept rendering'],
     ['assets/superior/typical-upper-floor-plan.jpg', 1712, 2696, 'Typical upper floor, level 3'],
-    ['assets/superior/ground-floor-plan.jpg', 1712, 2696, 'Ground floor'],
+    ['assets/superior/ground-floor-plan.jpg', 1712, 2696, 'Ground floor, before the rear elevator corridor was added'],
   ],
   notes: NOTES,
 };
