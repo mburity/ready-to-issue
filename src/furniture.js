@@ -1,4 +1,5 @@
 import { alongX } from './layout.js';
+import { chair, legs, stool } from './fittings.js';
 
 // Illustrative partitions and furniture for one unit, following the project's floor plans.
 // Local coordinates: u along the facade (0..w), v from the corridor (0) to the windows (d), z from the floor.
@@ -10,6 +11,7 @@ export function furnish(type, w, d, corner) {
   const box = (mat, u0, v0, u1, v1, h, z = 0) => {
     if (u1 - u0 > 0.05 && v1 - v0 > 0.03) boxes.push({ mat, u0, v0, u1, v1, z0: z, z1: z + h });
   };
+  const place = (...sets) => { for (const [mat, u0, v0, u1, v1, z0, z1] of sets.flat()) box(mat, u0, v0, u1, v1, z1 - z0, z0); };
   const cut = (a, b, door, add) => {
     if (door === undefined) return add(a, b);
     if (door > a) add(a, door);
@@ -59,24 +61,24 @@ export function furnish(type, w, d, corner) {
     box('sofa', u0 + 0.3, v0, u0 + 3, v0 + 0.6, 1.9); box('sofa', u0 + 0.3, v0 + len - 0.6, u0 + 3, v0 + len, 1.9);
   };
   const table = (u, v, s = 2.8, seats = 4) => {
-    box('wood', u, v, u + s, v + s, 0.16, 2.3); box('wood', u + s / 2 - 0.25, v + s / 2 - 0.25, u + s / 2 + 0.25, v + s / 2 + 0.25, 2.3);
+    place(legs(u, v, u + s, v + s));
     const c = u + s / 2 - 0.7, k = v + s / 2 - 0.7;
-    if (seats === 4) for (const y of [v - 1.5, v + s + 0.1]) box('fabric', c, y, c + 1.4, y + 1.4, 1.5);
-    for (const x of [u - 1.5, u + s + 0.1]) box('fabric', x, k, x + 1.4, k + 1.4, 1.5);
+    if (seats === 4) place(chair(c, v - 1.1, [0, -1]), chair(c, v + s - 0.3, [0, 1]));
+    place(chair(u - 1.1, k, [-1, 0]), chair(u + s - 0.3, k, [1, 0]));
   };
   const plant = (u, v) => { box('wood', u, v, u + 1, v + 1, 1.2); box('plant', u - 0.4, v - 0.4, u + 1.4, v + 1.4, 1.8, 1.2); };
 
   if (type === 'of') {                                           // open office: desks by the windows, meeting room and pantry by the corridor
     const room = Math.min(13, w - 6);
     wallU(9, 0, room, room - 3.3); wallV(room, 0, 9);
-    box('wood', 2.4, 3, room - 2.4, 6, 0.2, 2.3); box('wood', 3.6, 4.2, room - 3.6, 4.8, 2.3);
-    for (let u = 3; u < room - 3.2; u += 2.6) for (const v of [1.3, 6.3]) box('fabric', u, v, u + 1.4, v + 1.4, 1.5);
+    place(legs(2.4, 3, room - 2.4, 6));
+    for (let u = 3; u < room - 3.2; u += 2.6) place(chair(u, 1.9, [0, -1]), chair(u, 5.7, [0, 1]));
     if (w > 20) { box('cabinet', room + 0.8, 0.3, w - 5, 2.3, 2.9); box('white', room + 0.7, 0.25, w - 4.9, 2.4, 0.18, 2.9); }
     for (let u = 2.4; u + 6.6 < w; u += 10.5) for (let v = 11.4; v + 5 < d; v += 9.6) {
       box('white', u, v, u + 6, v + 4.8, 0.18, 2.3); box('metal', u + 0.4, v + 2.2, u + 5.6, v + 2.6, 2.3);
       for (const a of [u + 0.7, u + 3.7]) {
         box('dark', a, v + 1.6, a + 1.6, v + 1.75, 1.1, 2.5); box('dark', a, v + 3.05, a + 1.6, v + 3.2, 1.1, 2.5);
-        box('accent', a, v - 1.5, a + 1.5, v - 0.1, 1.6); box('accent', a, v + 4.9, a + 1.5, v + 6.3, 1.6);
+        place(chair(a, v - 1, [0, -1]), chair(a, v + 4.4, [0, 1]));
       }
     }
     if (w > 14) plant(w - 1.8, d - 2);
@@ -98,7 +100,7 @@ export function furnish(type, w, d, corner) {
       box('cabinet', 0.3, 8.5, 2.3, Math.min(14, d - 8.6), 4.4);
       table(w / 2 - 1.2, 9.5, 2.8);
       box('rug', w - 7.6, d - 9.6, w - 0.6, d - 1.4, 0.05); sofaRight(w, d - 9, 7); box('wood', w - 5.8, d - 7, w - 4.4, d - 4, 1.2);
-      if (d > 28) { box('wood', 0.4, d - 13.5, 2.4, d - 9.6, 2.5); box('fabric', 2.6, d - 12.3, 4, d - 10.9, 1.5); }
+      if (d > 28) { box('wood', 0.4, d - 13.5, 2.4, d - 9.6, 2.5); place(chair(2.2, d - 12.3, [1, 0])); }
     } else { sofaLeft(0, 8.8, 4.8); table(w - 4.6, d - 7.4, 2.4, 2); plant(w - 1.8, d - 2); }
   } else if (type === 'b1') {
     const bw = Math.min(12, Math.max(9.6, w * 0.46)), bd = Math.min(13, d - 9.6);
@@ -118,7 +120,7 @@ export function furnish(type, w, d, corner) {
     const k0 = Math.max(4.8, b0 - 10.6);
     box('cabinet', k0 + 2.52, 0.3, b0 - 0.3, 2.3, 2.8); box('white', k0 + 2.52, 0.25, b0 - 0.25, 2.4, 0.18, 2.8); box('metal', k0, 0.25, k0 + 2.5, 2.5, 4.3);
     box('dark', b0 - 2.6, 0.7, b0 - 0.9, 2, 0.06, 2.98); box('metal', k0 + 4, 0.8, k0 + 5.6, 1.9, 0.06, 2.98);
-    box('white', k0 + 2.6, 5.4, k0 + 8.6, 7.7, 3); for (const i of [0, 1, 2]) box('fabric', k0 + 3.2 + i * 2, 8.1, k0 + 4.4 + i * 2, 9.3, 2.3);
+    box('white', k0 + 2.6, 5.4, k0 + 8.6, 7.7, 3); for (const i of [0, 1, 2]) place(stool(k0 + 3.2 + i * 2, 7.4));
     box('rug', 0.5, 7.4, 7.6, d - bd - 0.4, 0.05); sofaLeft(0, 8, 5.8);
     table(w - 7.6, 8.8, 2.8);
   } else {                                                       // two-bedroom with the living room between the bedrooms

@@ -114,6 +114,7 @@ function buildControls() {
   $('inputs-reset').addEventListener('click', () => { state.p = { ...defaults(), aff: state.p.aff }; update(); fillInputs(); });
   $('views').addEventListener('click', e => { if (e.target.dataset.view) setView(+e.target.dataset.view); });
   $('views').addEventListener('change', e => { if (e.target.value) setView(+e.target.value); });
+  $('legend').addEventListener('click', e => { if (e.target.id === 'by-type') { byType = !byType; scene?.repaint(); renderLegend(); $('by-type').focus(); } });
   const tabs = [...$('tabs').children];
   const open = tab => tabs.forEach(t => {
     const on = t === tab;
@@ -224,6 +225,7 @@ function render() {
 }
 
 const FLOWS = [['put', 'Invested', '#d9602b'], ['rent', 'Yearly income, after costs and loan', '#0071e3'], ['credit', 'Tax credits', '#a77bf0'], ['sale', 'Sale, after repaying the loan', '#178a55']];
+let byType = false;                                  // color the floors by type instead of showing the finishes
 let year = 12;                                       // the year picked in the chart
 /** What the investor puts in, receives and keeps, then the same money year by year. */
 function renderFlow(r) {
@@ -278,7 +280,7 @@ function renderLegend() {
   for (const k of [...KEYS, ...WORK]) { const n = here.filter(x => x.type === k).length; if (n) items.push([k, `${TYPES[k].name}: ${n}`]); }
   if (view === 1 && !residentialOnly()) items.push([state.t.retail ? 'retail' : 'support', state.t.retail ? 'Shops' : 'Empty shops']);
   items.push(['support', 'Support rooms'], ['stair', 'Stairs and elevators']);
-  $('legend').innerHTML = items.map(([c, l]) => `<span><i class="dot" style="background:var(--${c})"></i>${l}</span>`).join('') + (site.size[0] > 300 ? '<span>Zoom in to see each unit</span>' : '');
+  $('legend').innerHTML = `<button type="button" id="by-type" aria-pressed="${byType}">Colors by type</button>` + items.map(([c, l]) => `<span>${byType ? `<i class="dot" style="background:var(--${c})"></i>` : ''}${l}</span>`).join('') + (site.size[0] > 300 ? '<span>Zoom in to see each unit</span>' : '');
 }
 
 const floorName = v => (v === 1 ? 'ground floor' : `level ${v}`);
@@ -368,7 +370,7 @@ async function showScene(id) {
       let width = innerWidth;
       const made = createScene($('view'), {
         onPick, onHover, onMove: closeCard,
-        state: () => ({ residentialOnly: residentialOnly(), retail: flags(state).retail }),
+        state: () => ({ residentialOnly: residentialOnly(), retail: flags(state).retail, byType }),
       });
       new ResizeObserver(() => { if ($('building').hidden) return; made.setInset(insets(), innerWidth === width); width = innerWidth; }).observe($('stage'));
       return made;

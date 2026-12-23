@@ -1,5 +1,5 @@
 import { makeLayout, strip, box, poly } from './layout.js';
-import { chairs, shelves, cafe, plant } from './fittings.js';
+import { shelves, cafe, plant, stool, table } from './fittings.js';
 
 // Superior Lofts. Floors, homes and walls come from the project's Rhino model and ground-floor plan.
 const u = (tag, type, side, x0, y0, x1, y1, extra) => ({ tag, type, side, x0, y0, x1, y1, extra,
@@ -96,7 +96,7 @@ const COLUMNS = [15.1, 30, 45, 59.9, 74.8].flatMap(x => [24.9, 49.8, 74.5, 99.3,
 const FITTINGS = {
   upper: [
     ...shelves(38.8, 113.1, 60.3, 115.4, 7), ...shelves(29.5, 99.1, 31.7, 112, 5),
-    ...shelves(38.6, 44, 40.6, 58, 5), ['wood', 44.7, 48.9, 54.7, 53.6, 2.3, 2.5], ['wood', 46, 50.8, 53.4, 51.6, 0, 2.3], ...chairs(44.7, 54.7, 48.9, 53.6, 4),
+    ...shelves(38.6, 44, 40.6, 58, 5), ...table(44.7, 48.9, 54.7, 53.6, 4),
     ...[0, 1, 2, 3, 4].flatMap(i => [['white', 43 + i * 2.6, 35.2, 45.4 + i * 2.6, 37.6, 0, 3], ['dark', 43.7 + i * 2.6, 37.6, 44.7 + i * 2.6, 37.66, 1, 2]]), ...plant(58.6, 37),
     ['sofa', 42.9, 77.2, 45.7, 83.8, 0, 1.4], ['sofa', 44.8, 77.2, 45.7, 83.8, 1.4, 2.6], ...plant(44.7, 75), ...plant(44.7, 86.2),
   ],
@@ -111,12 +111,12 @@ const FITTINGS = {
   ],
   shops: [
     ...[17.7, 25.7, 33.8].map(x => ['shelf', x, 102.5, x + 2.4, 118.5, 0, 3.6]), ['white', 41.4, 102.5, 43.8, 121, 0, 3.2],
-    ...[87.6, 75.4, 62].flatMap(y => cafe(37.8, y)), ...cafe(21.9, 31), ...cafe(21.9, 20.5), ...[20.4, 27, 33.9].flatMap(x => cafe(x, 8.4).slice(0, 4)),
+    ...[87.6, 75.4, 62].flatMap(y => cafe(37.8, y)), ...cafe(21.9, 31), ...cafe(21.9, 20.5), ...[20.4, 27, 33.9].flatMap(x => cafe(x, 8.4).slice(0, 19)),
     ['rug', 17.2, 70, 29, 82, 0.03, 0.08], ['sofa', 19, 70.5, 27, 73.6, 0, 1.4], ['sofa', 19, 70.5, 27, 71.4, 1.4, 2.6], ['wood', 20.9, 75, 25.3, 77.2, 0, 1.3],
     ['sofa', 19, 79.4, 21.6, 82, 0, 1.4], ['sofa', 24.4, 79.4, 27, 82, 0, 1.4],
-    ...shelves(1.5, 68, 3.3, 89, 6), ['wood', 2.5, 63.3, 11.5, 66.4, 2.3, 2.5], ['wood', 4, 64.4, 10, 65.2, 0, 2.3], ...chairs(2.5, 11.5, 63.3, 66.4, 3),
-    ['wood', 17.5, 41.9, 26.5, 45, 2.3, 2.5], ['wood', 19, 43, 25, 43.9, 0, 2.3], ...chairs(17.5, 26.5, 41.9, 45, 4),
-    ['wood', 34.6, 20, 37, 46, 0, 3.5], ['cabinet', 40.8, 20, 43, 46, 0, 4], ...Array.from({ length: 9 }, (_, i) => ['fabric', 32.6, 21.4 + i * 2.8, 33.8, 22.6 + i * 2.8, 0, 2.5]),
+    ...shelves(1.5, 68, 3.3, 89, 6), ...table(4.2, 63.3, 13.2, 66.4, 3),
+    ...table(17.5, 41.9, 26.5, 45, 4),
+    ['wood', 34.6, 20, 37, 46, 0, 3.5], ['cabinet', 40.8, 20, 43, 46, 0, 4], ...Array.from({ length: 9 }, (_, i) => stool(33.1, 21.4 + i * 2.8)).flat(),
     ...shelves(53, 96, 54.9, 122, 6), ['shelf', 63, 102, 65.2, 118, 0, 3.6], ['shelf', 68.5, 102, 70.7, 118, 0, 3.6], ...shelves(87.7, 5, 89.6, 123, 24),
     ['rug', 76.5, 105.5, 85.5, 114.5, 0.03, 0.08], ['sofa', 77.8, 112.2, 84.2, 114.8, 0, 1.4], ['sofa', 77.6, 105.4, 80.2, 108, 0, 1.4], ['sofa', 81.8, 105.4, 84.4, 108, 0, 1.4], ['wood', 79.3, 109.1, 82.7, 110.9, 0, 1.3],
     ...[74, 84, 94].map(y => ['shelf', 77.2, y, 84, y + 2.2, 0, 3.2]), ['white', 71.5, 62, 81.6, 64.2, 0, 3.4],
@@ -134,7 +134,7 @@ const NOTES = `
 
 export default {
   id: 'superior-lofts', name: 'Superior Lofts', address: '1729 Superior Ave, Cleveland',
-  size: [91, 150], height: 53.5, view: [-0.5, 0.3, 0.92],
+  size: [91, 150], height: 53.5, streets: ['S'], trees: [[31, -8], [70, -8], [84, -8]], view: [-0.5, 0.3, 0.92],
   levels: [3, 15, 27, 39], top: 50,
   layout: makeLayout({
     upper: [2, 3, 4], project: PROJECT_UNITS, projectMix: { st: 35, b1: 0, b2: 12 },

@@ -116,6 +116,7 @@ legend{font-size:13px;font-weight:600;padding:0;margin-bottom:8px}
 
 #legend{position:fixed;bottom:var(--gap);left:var(--gap);border-radius:22px;padding:9px 16px;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;max-width:calc(100vw - var(--right) - var(--gap)*3)}
 #legend span{display:inline-flex;align-items:center;gap:6px}
+#by-type{border:0;background:var(--fill);border-radius:12px;padding:4px 11px;margin:-3px 0 -3px -7px;font:inherit;color:inherit;cursor:pointer}#by-type[aria-pressed=true]{background:var(--blue);color:#fff}
 #legend .dot{width:11px;height:11px;border-radius:4px}
 #card{position:fixed;z-index:5;border-radius:20px;padding:13px 16px;width:236px;font-size:13px;pointer-events:none;background:rgba(255,255,255,.78)}
 #card b{display:block;font-size:15px;font-weight:600;margin-bottom:4px}
