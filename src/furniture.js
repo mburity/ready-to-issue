@@ -46,7 +46,7 @@ export function furnish(type, w, d, corner) {
   };
   // Kitchen run on the right-hand party wall.
   const kitchen = (v0, v1) => {
-    box('cabinet', w - 2.3, v0, w - 0.3, v1, 2.8); box('white', w - 2.4, v0, w - 0.25, v1, 0.18, 2.8);
+    box('cabinet', w - 2.3, v0 + 2.62, w - 0.3, v1, 2.8); box('white', w - 2.4, v0 + 2.62, w - 0.25, v1, 0.18, 2.8);
     box('metal', w - 2.5, v0, w - 0.25, v0 + 2.6, 4.3);
     box('dark', w - 2, v1 - 2.4, w - 0.7, v1 - 0.7, 0.06, 2.98); box('metal', w - 1.9, v0 + 3.6, w - 0.8, v0 + 5.2, 0.06, 2.98);
   };
@@ -116,7 +116,7 @@ export function furnish(type, w, d, corner) {
     bed(0.3, d - 7.6); bed(w - 0.3, d - 7.6, -1);
     box('cabinet', 0.3, d - bd + 0.3, half - 4, d - bd + 2.1, 4.4); box('cabinet', half + 4, d - bd + 0.3, w - 0.3, d - bd + 2.1, 4.4);
     const k0 = Math.max(4.8, b0 - 10.6);
-    box('cabinet', k0, 0.3, b0 - 0.3, 2.3, 2.8); box('white', k0, 0.25, b0 - 0.25, 2.4, 0.18, 2.8); box('metal', k0, 0.25, k0 + 2.5, 2.5, 4.3);
+    box('cabinet', k0 + 2.52, 0.3, b0 - 0.3, 2.3, 2.8); box('white', k0 + 2.52, 0.25, b0 - 0.25, 2.4, 0.18, 2.8); box('metal', k0, 0.25, k0 + 2.5, 2.5, 4.3);
     box('dark', b0 - 2.6, 0.7, b0 - 0.9, 2, 0.06, 2.98); box('metal', k0 + 4, 0.8, k0 + 5.6, 1.9, 0.06, 2.98);
     box('white', k0 + 2.6, 5.4, k0 + 8.6, 7.7, 3); for (const i of [0, 1, 2]) box('fabric', k0 + 3.2 + i * 2, 8.1, k0 + 4.4 + i * 2, 9.3, 2.3);
     box('rug', 0.5, 7.4, 7.6, d - bd - 0.4, 0.05); sofaLeft(0, 8, 5.8);

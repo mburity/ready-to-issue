@@ -1,6 +1,6 @@
 import { makeLayout, typicalFloors, strip, box, poly, roomWalls } from './layout.js';
 import { shelves, cafe, plant, sofaSet, table, shopFloor } from './fittings.js';
-import { massing } from './massing.js';
+import { massing, entrance } from './massing.js';
 
 // Warner & Swasey, the five-story factory along Carnegie Avenue. The footprint comes from OpenStreetMap;
 // the rest is a study: core, corridors, homes and facade details are estimated.
@@ -50,7 +50,7 @@ const GROUND = {
 const factory = i => (i === 4 ? { mat: 'brick', windows: [[2.6, 7.2], [8.8, 13.4]], sill: 3, head: 9.8, stone: true }
   : { mat: 'brick', windows: [[2.8, 13.2]], sill: i ? 3 : 3.4, head: i ? 10.4 : 12.4, arch: 1.5, stone: i > 0 });
 const tower = i => ({ mat: 'brick', windows: [[3.6, 8.2]], sill: 3, head: i ? 10 : 12, stone: true });
-const bands = [{ mat: 'stone', out: 0.7, z0: 14.6, z1: 16 }, { mat: 'stone', out: 0.6, z0: 53.4, z1: 54.6 }, { mat: 'stone', out: 0.5, z0: 3, z1: 3.7 }];
+const bands = [{ mat: 'stone', out: 0.7, z0: 14.6, z1: 16 }, { mat: 'stone', out: 0.6, z0: 53.4, z1: 54.6 }, { mat: 'stone', out: 0.65, z0: 3, z1: 3.7 }];
 const cornice = [{ mat: 'stone', out: 2.2, z0: TOP - 1.4, z1: TOP + 0.6 }, { mat: 'stone', out: 0.7, z0: TOP + 0.6, z1: TOP + 2.6 }];
 const long = { bay: 16, floor: factory, parapet: 2.4, bands: [...bands, ...cornice], piers: [{ mat: 'brick', width: 3.6, out: 0.5, z0: 0, z1: 53.4 }], dentils: { mat: 'stone', step: 4, width: 1.6, out: 1.8, z0: TOP - 2.8, z1: TOP - 1.4 } };
 const end = { bay: 11.6, floor: tower, parapet: 6, bands: [...bands, cornice[0], { mat: 'stone', out: 0.8, z0: TOP + 5.4, z1: TOP + 6.4 }] };
@@ -60,6 +60,11 @@ const exterior = () => {
     faces: [{ side: 'S', at: 0, from: 0, to: TOWER, ...end }, { side: 'S', at: 0, from: TOWER, to: W, ...long }, { side: 'W', at: 0, from: 0, to: D, ...end },
       { side: 'E', at: W, from: 0, to: D, ...long }, { side: 'N', at: D, from: 0, to: W, ...long }],
   });
+  entrance(bins, 208, LEVELS[0]);
+  // elevator and equipment rooms on the roof; sizes are estimated
+  bins.brick.push([106, 34, 128, 54, TOP - 0.2, TOP + 11], [234, 34, 264, 54, TOP - 0.2, TOP + 11]);
+  bins.stone.push([105.6, 33.6, 128.4, 54.4, TOP + 11, TOP + 11.6], [233.6, 33.6, 264.4, 54.4, TOP + 11, TOP + 11.6]);
+  bins.metal = [60, 160, 190, 300, 340].map(x => [x, 24, x + 12, 32, TOP - 0.2, TOP + 5.5]);
   // rusticated brick corners of the west pavilion
   for (let z = 4.5; z < TOP - 4; z += 2.6) for (const [x0, y0, x1, y1] of [[-0.5, -0.5, 3, 0.1], [TOWER - 3, -0.5, TOWER + 0.4, 0.1], [-0.5, -0.5, 0.1, 3], [-0.5, D - 3, 0.1, D + 0.4]]) bins.brick.push([x0, y0, x1, y1, z, z + 1.9]);
   return bins;
@@ -68,7 +73,7 @@ const exterior = () => {
 const upper = [2, 3, 4, 5];
 export default {
   id: 'warner-swasey', name: 'Warner &amp; Swasey Building', address: '5701 Carnegie Ave, Cleveland',
-  size: [W, D], height: 75, view: [-0.62, 0.42, 0.9],
+  size: [W, D], height: 75, streets: ['S', 'W'], trees: Array.from({ length: 13 }, (_, i) => [18 + i * 30, -9]).filter(([x]) => Math.abs(x - 208) > 12), view: [-0.62, 0.42, 0.9],
   levels: LEVELS, top: TOP,
   layout: makeLayout({
     upper, strips, project: typicalFloors(upper, strips, projectMix), projectMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n * upper.length])),

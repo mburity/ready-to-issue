@@ -134,7 +134,7 @@ const NOTES = `
 
 export default {
   id: 'superior-lofts', name: 'Superior Lofts', address: '1729 Superior Ave, Cleveland',
-  size: [91, 150], height: 53.5, view: [-0.5, 0.3, 0.92],
+  size: [91, 150], height: 53.5, streets: ['S'], trees: [[31, -8], [70, -8], [84, -8]], view: [-0.5, 0.3, 0.92],
   levels: [3, 15, 27, 39], top: 50,
   layout: makeLayout({
     upper: [2, 3, 4], project: PROJECT_UNITS, projectMix: { st: 35, b1: 0, b2: 12 },

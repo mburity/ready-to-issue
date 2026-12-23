@@ -28,6 +28,7 @@ There is no build step: the site is plain HTML, CSS and JavaScript. Whatever lan
 | `src/model.js` | Financial model and shared starting inputs |
 | `src/layout.js` | How a unit mix is fitted on the floors |
 | `src/massing.js` | Simple exteriors for buildings without a Rhino model |
+| `src/textures.js` | Brick, stone, floorboards, street and sky, drawn in the browser |
 | `src/furniture.js`, `src/fittings.js` | Illustrative partitions and furniture |
 | `src/scene.js`, `src/boxes.js` | 3D scene (three.js) |
 | `data/` | Superior Lofts shell exported from the Rhino model |
