@@ -159,11 +159,11 @@ legend{font-size:13px;font-weight:600;padding:0;margin-bottom:8px}
 .tile:hover .soon{opacity:1;transform:none}
 .credit{font-size:11px!important;margin-top:8px!important}.credit a{color:inherit}
 .pin{width:46px;height:46px;cursor:default;color:var(--ink);text-decoration:none;font:13px/1.35 inherit;outline-offset:4px;border-radius:50%}
-.pin:hover,.pin:focus{z-index:5}
+.pin.pin:hover,.pin.pin:focus{z-index:5}
 .face{position:absolute;inset:0;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 6px 18px rgba(20,24,40,.24);transition:transform .4s cubic-bezier(.2,.9,.2,1.2),border-radius .4s;background:#eef0f3}
 .face img{width:100%;height:100%;object-fit:cover;display:block}
 .pin:hover .face,.pin:focus .face{transform:translateY(-34px) scale(2.5);border-width:1.6px;border-radius:34%}
-.pin.live{cursor:pointer;width:62px;height:62px}
+.pin.live{z-index:3;cursor:pointer;width:62px;height:62px}
 .pin.live .face{border-color:var(--blue)}
 .pin.live:hover .face,.pin.live:focus .face{transform:translateY(-34px) scale(2.1)}
 .tag{position:absolute;top:50px;left:50%;transform:translate(-50%,-6px) scale(.96);opacity:0;pointer-events:none;white-space:nowrap;text-align:center;font-size:12px;line-height:1.4;color:var(--mut);padding:9px 14px;border-radius:17px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 10px 30px rgba(20,24,40,.16);transition:opacity .25s,transform .35s}
@@ -179,6 +179,7 @@ legend{font-size:13px;font-weight:600;padding:0;margin-bottom:8px}
   #feature{right:var(--gap);width:auto;max-height:min(270px,42vh);overflow:auto;border-radius:24px;padding:8px}.pick{padding:5px}.pick img{width:64px;height:48px;border-radius:11px}#feature h2{padding:4px 8px 4px;font-size:15px}
   #area{top:84px;right:auto;left:var(--gap)}
   .maplibregl-ctrl-bottom-right{bottom:var(--feature,230px)!important}
+  .pin.live{width:42px;height:42px}.pin:not(.live){width:34px;height:34px}
   #catalogue{padding:92px 14px 30px}
   #stage{position:sticky;top:0;height:54svh}
   #top{left:var(--gap);right:var(--gap);height:auto;padding:8px;border-radius:30px}

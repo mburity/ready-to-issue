@@ -32,13 +32,13 @@ async function drawMap() {
   const lons = BUILDINGS.map(b => b.at[1]), lats = BUILDINGS.map(b => b.at[0]);
   const bounds = [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
   const phone = innerWidth <= 900;
-  // Opens on downtown, where most pins are; the switch widens the view to the outlying buildings.
+  // Opens on every building, so all the ones ready to explore are in view; the switch zooms in on downtown.
   const downtown = BUILDINGS.filter(b => b.at[1] < -81.675 && b.at[1] > -81.705);
   const box = [[Math.min(...downtown.map(b => b.at[1])), Math.min(...downtown.map(b => b.at[0]))], [Math.max(...downtown.map(b => b.at[1])), Math.max(...downtown.map(b => b.at[0]))]];
   const padding = phone ? { top: 150, bottom: 260, left: 40, right: 40 } : { top: 170, bottom: 90, left: 420, right: 90 };
   try {
     map = new lib.Map({
-      container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', bounds: box,
+      container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', bounds,
       fitBoundsOptions: { padding },
       minZoom: 10, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false,
       maxBounds: [[bounds[0][0] - 0.12, bounds[0][1] - 0.09], [bounds[1][0] + 0.12, bounds[1][1] + 0.09]],

@@ -16,7 +16,7 @@ The other 12 are placeholders.
 2. Install the recommended extension, Live Server.
 3. Click **Go Live** in the bottom right corner.
 
-There is no build step: the site is plain HTML, CSS and JavaScript. Whatever lands on `main` is published.
+There is no build step: the site is plain HTML, CSS and JavaScript. Whatever lands on `main` is published. Run `npm run version` before you push, so browsers do not keep old files.
 
 ## Files
 
@@ -36,6 +36,7 @@ There is no build step: the site is plain HTML, CSS and JavaScript. Whatever lan
 | `src/scene.js`, `src/boxes.js` | 3D scene (three.js) |
 | `data/` | Superior Lofts shell exported from the Rhino model |
 | `tools/export_rhino.py` | Rebuilds `data/` from the `.3dm` (`pip install rhino3dm`) |
+| `tools/version.mjs` | Stamps `index.html` so browsers load the new files together |
 | `tests/` | `npm test` |
 
 ## Add a building

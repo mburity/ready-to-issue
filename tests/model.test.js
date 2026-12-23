@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mixAreas, allowedTypes, unitId, unitArea } from '../src/layout.js';
+import { page, stamp } from '../tools/version.mjs';
 import { calc, DEFAULTS } from '../src/model.js';
 import { layouts, unitSize } from '../src/furniture.js';
 import superior from '../src/superior.js';
@@ -122,3 +123,5 @@ test('furniture stays inside the home, off the walls and out of the way of the d
     }
   }
 });
+
+test('the version stamp is up to date (run npm run version)', () => assert.equal(stamp(page()), page()));
