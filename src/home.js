@@ -5,7 +5,7 @@ const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&
 const live = BUILDINGS.filter(b => b.href);
 let ready = false, map = null;
 
-const credit = b => (b.credit ? `<p class="credit"><a href="${b.source}" target="_blank" rel="noopener">Photo</a>: ${esc(b.credit)}, ${b.licenseUrl ? `<a href="${b.licenseUrl}" target="_blank" rel="noopener">${esc(b.license)}</a>` : esc(b.license)}</p>` : '');
+const credit = b => (b.credit ? `<p class="credit"><a href="${b.source}" target="_blank" rel="noopener">Photo</a>: ${esc(b.credit)}, ${b.licenseUrl ? `<a href="${b.licenseUrl}" target="_blank" rel="noopener">${esc(b.license)}</a>` : esc(b.license)}</p>` : b.caption ? `<p class="credit">${esc(b.caption)}</p>` : '');
 const image = (b, size = '') => `<img src="assets/buildings/${b.id}.jpg" alt="${esc(b.alt ?? b.name)}" width="720" height="540" ${size}>`;
 
 export function openHome() {

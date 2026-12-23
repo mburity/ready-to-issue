@@ -98,6 +98,7 @@ export default {
   plan: level => (level === 1 ? GROUND : UPPER),
   exterior, colors: { brick: 0x6e4639, stone: 0x8d6b5a, pale: 0xd8d0c0 },
   finance: { sf: 304586, retail: Math.round(shopSF * 2), inputs: { price: 5130000, hard: 245 } },
+  cost: { from: 'Press, total budget', text: 'It is worked back from the reported total of about $100 million, which includes a new garage.' },
   start: {},
   pictures: [
     ['assets/rockefeller/habs-1965.jpg', 430, 554, 'Superior Avenue and West 6th Street sides in 1965. Photo: Martin Linsey, Historic American Buildings Survey, public domain, <a href="https://commons.wikimedia.org/wiki/Category:Rockefeller_Building">Wikimedia Commons</a>'],

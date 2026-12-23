@@ -1,11 +1,12 @@
 # Ready to Issue
 
-A catalogue of historic buildings in Cleveland. The first page shows 16 buildings on a map or in a grid. Three of them open as an interactive study, with a 3D model, furnished floors, an editable unit mix, homes that can become offices or shops, and returns with each tax incentive on or off:
+A catalogue of historic buildings in Cleveland. The first page shows 18 buildings on a map or in a grid. Six of them open as an interactive study, with a 3D model, furnished floors, an editable unit mix, homes that can become offices or shops, and returns with each tax incentive on or off:
 
 - **Superior Lofts**, a four-floor paper box factory, drawn from the project's Rhino model.
 - **Rockefeller Building**, a 17-floor office tower, and **Warner & Swasey**, a five-floor factory. Both are drawn from published measurements, with estimated floor plans, and already belong to other developers. The studies are independent.
+- **Richman Brothers**, the empty E-shaped factory on East 55th Street, and two buildings for sale: **2630 Payne** and the **Upson-Walton Building** on Old River Road. Floor plans are estimated.
 
-The other 13 are placeholders.
+The other 12 are placeholders.
 
 **Site:** https://mburity.github.io/ready-to-issue/
 
@@ -24,8 +25,9 @@ There is no build step: the site is plain HTML, CSS and JavaScript. Whatever lan
 | `src/buildings.js` | Buildings on the first page, with photo credits |
 | `src/home.js` | Map and catalogue |
 | `src/app.js` | Building page |
-| `src/superior.js`, `src/rockefeller.js`, `src/warner-swasey.js` | One building each: floors, homes, fixed rooms, costs, pictures and sources |
+| `src/superior.js`, `src/rockefeller.js`, `src/warner-swasey.js`, `src/richman.js`, `src/payne.js`, `src/old-river.js` | One building each: floors, homes, fixed rooms, costs, pictures and sources |
 | `src/model.js` | Financial model and shared starting inputs |
+| `src/costs.js` | Local range of conversion costs, used where a building has no published cost |
 | `src/layout.js` | How a unit mix is fitted on the floors |
 | `src/massing.js` | Simple exteriors for buildings without a Rhino model |
 | `src/textures.js` | Brick, stone, wood, fabric, street and sky, drawn in the browser |

@@ -4,8 +4,12 @@ import { layouts } from './furniture.js';
 import superior from './superior.js';
 import rockefeller from './rockefeller.js';
 import warnerSwasey from './warner-swasey.js';
+import richman from './richman.js';
+import payne from './payne.js';
+import oldRiver from './old-river.js';
+import { LOCAL_RANGE } from './costs.js';
 
-export const SITES = Object.fromEntries([superior, rockefeller, warnerSwasey].map(b => [b.id, b]));
+export const SITES = Object.fromEntries([superior, rockefeller, warnerSwasey, richman, payne, oldRiver].map(b => [b.id, b]));
 const USES = ['mix', 'res', 'com'];
 
 const $ = id => document.getElementById(id);
@@ -93,7 +97,7 @@ function buildControls() {
     <div class="side">${k === 'lihtc' ? `<div class="seg" id="rate" role="group" aria-label="LIHTC type"><button type="button" data-rate="4">4%</button><button type="button" data-rate="9">9%</button></div>` : ''}
     <input class="sw" type="checkbox" role="switch" id="s-${k}" data-s="${k}"></div></div>`).join('');
   $('inputs').innerHTML = INPUTS.map(([title, list]) => `<fieldset><legend>${title}</legend><div class="fields">${list.map(([k, l, step, max]) =>
-    `<label for="i-${k}">${l}<input id="i-${k}" data-i="${k}" type="number" inputmode="decimal" min="0" ${max ? `max="${max}"` : ''} step="any" data-step="${step}"></label>`).join('')}</div></fieldset>`).join('');
+    `<label for="i-${k}">${l}<input id="i-${k}" data-i="${k}" type="number" inputmode="decimal" min="0" ${max ? `max="${max}"` : ''} step="any" data-step="${step}"></label>`).join('')}</div>${title === 'Costs' ? '<p class="note" id="cost-note"></p>' : ''}</fieldset>`).join('');
 
   $('steppers').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) setMix(b.dataset.k, current()[b.dataset.k] + +b.dataset.d); });
   $('steppers').addEventListener('change', e => { if (e.target.matches('input')) setMix(e.target.dataset.k, Math.max(0, Math.floor(+e.target.value) || 0)); });
@@ -384,6 +388,9 @@ export function openBuilding(id) {
   state = load();
   $('name').innerHTML = site.name; $('address').textContent = site.address;
   $('notes').innerHTML = site.notes;
+  $('cost-note').innerHTML = `<b>Construction, $${site.finance.inputs.hard} per SF.</b> ${site.cost.text} Compare the six buildings under Sources.`;
+  $('cost-table').innerHTML = `<tr><th>Building</th><th>$/SF</th><th>Comes from</th></tr>${Object.values(SITES).map(s => `<tr${s === site ? ' class="on"' : ''}><td>${s.name}</td><td>${s.finance.inputs.hard}</td><td>${s.cost.from}</td></tr>`).join('')}`;
+  $('cost-range').textContent = `$${LOCAL_RANGE[0]} to $${LOCAL_RANGE[1]}`;
   $('pictures').innerHTML = site.pictures.map(([src, w, h, text]) => `<figure><a href="${src}" target="_blank" rel="noopener"><img src="${src}" ${w ? `width="${w}" height="${h}"` : ''} loading="lazy" alt="${text.replace(/<[^>]*>/g, '')}"></a><figcaption>${text}</figcaption></figure>`).join('');
   buildViews(); markView();
   update(true); fillInputs();

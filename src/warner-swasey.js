@@ -85,6 +85,7 @@ export default {
   exterior, colors: { brick: 0x7f453b, stone: 0xcfc0a2, pale: 0xe4e5e8 },
   context: { pts: [[238, 58.5], [238, 204], [257, 204], [351, 88], [277, 86], [277, 58.5]], height: 44 },
   finance: { sf: W * D * 5, retail: Math.round(area(west) + area(east)), inputs: { price: 2236134, hard: 274, ast: 760, ab1: 809, ab2: 967, ab3: 1071 } },
+  cost: { from: 'Developer, 2021', text: 'It comes from the developer\'s 2021 proposal to the state and is not updated for inflation.' },
   start: { t: { lihtc: true }, p: { aff: 100 } },
   pictures: [
     ['assets/warner-swasey/carnegie.jpg', 960, 640, 'The Carnegie Avenue side. Photo: Tim Evanson, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>, <a href="https://commons.wikimedia.org/wiki/File:South_side_-_south_office_structure_-_Warner_and_Swasey_Building.jpg">Wikimedia Commons</a>'],

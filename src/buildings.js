@@ -21,7 +21,11 @@ export const BUILDINGS = [
   b('halle', 'Halle Building', '1228 Euclid Ave', [41.50036, -81.68386], '1910 Euclid Ave facade - Halle Building (46478420584).jpg', 'Tim Evanson', CC('BY-SA', '2.0')),
   { ...b('warner-swasey', 'Warner & Swasey Building', '5701 Carnegie Ave', [41.50181, -81.64975], 'South side - south office structure - Warner and Swasey Building.jpg', 'Tim Evanson', CC('BY-SA', '2.0')),
     href: '#/warner-swasey', note: 'Machine-tool factory, five floors, 115,130 SF studied.' },
-  b('richman', 'Richman Brothers Factory', '1600 E 55th St', [41.51575, -81.65267], 'Richman Brothers abandoned factory.jpg', 'Nyttend', { license: 'public domain' }),
+  { ...b('richman', 'Richman Brothers Factory', '1600 E 55th St', [41.51575, -81.65267], 'Richman Brothers abandoned factory.jpg', 'Nyttend', { license: 'public domain' }),
+    href: '#/richman', note: 'Clothing factory, five floors, 186,330 SF studied.' },
+  { id: 'payne', name: '2630 Payne', address: '2630 Payne Ave', at: [41.5071, -81.6722], href: '#/payne', note: 'Garment factory for sale, four floors, 65,188 SF.', alt: '3D study of 2630 Payne', caption: '3D study, no open photo found' },
+  { ...b('old-river', 'Upson-Walton Building', '1294 Old River Rd', [41.49778, -81.7025], 'Old River Road in the Flats.jpg', 'Nyttend', { license: 'public domain' }),
+    href: '#/old-river', note: 'Riverside warehouse for sale, three floors, 22,075 SF.' },
   b('joseph-feiss', 'Joseph & Feiss Clothcraft Shops', '2149 W 53rd St', [41.47306, -81.72056], 'Cleveland - Joseph and Feiss Clothcraft Warehouse (OHPTC) - 27366139434.jpg', 'Ohio Redevelopment Projects', CC('BY', '2.0')),
   b('blanket', 'Northern Ohio Blanket Mills', '3160 W 33rd St', [41.46806, -81.70639], 'Northern Ohio Blanket Mills.JPG', 'Cricchetti', CC('BY-SA', '3.0')),
 ];

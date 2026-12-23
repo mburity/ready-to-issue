@@ -6,8 +6,11 @@ import { layouts, unitSize } from '../src/furniture.js';
 import superior from '../src/superior.js';
 import rockefeller from '../src/rockefeller.js';
 import warnerSwasey from '../src/warner-swasey.js';
+import richman from '../src/richman.js';
+import payne from '../src/payne.js';
+import oldRiver from '../src/old-river.js';
 
-const SITES = [superior, rockefeller, warnerSwasey];
+const SITES = [superior, rockefeller, warnerSwasey, richman, payne, oldRiver];
 const T = { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true, retailSpace: true };
 const P = { ...DEFAULTS, ...superior.finance.inputs };
 const project = superior.layout.solve(superior.layout.projectMix, 'mix').units;

@@ -60,9 +60,19 @@ export function massing({ blocks, levels, top, faces }) {
 }
 
 /** A recessed entrance in the south wall: stone frame, dark doors and a flat canopy. */
-export function entrance(bins, x, floor, wide = 9) {
-  const a = x - wide / 2, b = x + wide / 2, h = floor + 9;
-  bins.stone.push([a - 1.6, -1.3, a, 0.3, 0, h], [b, -1.3, b + 1.6, 0.3, 0, h], [a - 1.6, -1.3, b + 1.6, 0.3, h, h + 1.6]);
-  bins.frame.push([a, -0.35, b, -0.2, h - 0.4, h], [x - 0.15, -0.35, x + 0.15, -0.2, 0, h - 0.4], [a, -0.35, a + 0.3, -0.2, 0, h - 0.4], [b - 0.3, -0.35, b, -0.2, 0, h - 0.4], [a - 1.6, -6, b + 1.6, -1.35, h + 0.3, h + 0.9]);
-  bins.glass.push([a + 0.3, -0.3, b - 0.3, -0.25, 0, h - 0.4]);
+export function entrance(bins, x, floor, wide = 9, y = 0) {
+  const a = x - wide / 2, b = x + wide / 2, h = floor + 9, at = (x0, y0, x1, y1, z0, z1) => [x0, y + y0, x1, y + y1, z0, z1];
+  (bins.stone ??= []).push(at(a - 1.6, -1.3, a, 0.3, 0, h), at(b, -1.3, b + 1.6, 0.3, 0, h), at(a - 1.6, -1.3, b + 1.6, 0.3, h, h + 1.6));
+  bins.frame.push(at(a, -0.35, b, -0.2, h - 0.4, h), at(x - 0.15, -0.35, x + 0.15, -0.2, 0, h - 0.4), at(a, -0.35, a + 0.3, -0.2, 0, h - 0.4), at(b - 0.3, -0.35, b, -0.2, 0, h - 0.4), at(a - 1.6, -6, b + 1.6, -1.35, h + 0.3, h + 0.9));
+  bins.glass.push(at(a + 0.3, -0.3, b - 0.3, -0.25, 0, h - 0.4));
+}
+
+/** Pitched roof with its ridge along x, in thin steps, between two gable walls. */
+export function gable(bins, [w, d], top, rise, wall = 'brick') {
+  const n = 28;
+  for (let i = 0; i < n; i++) {
+    const y = d / 2 * i / n, z = top + rise * i / n, r = rise / n + 0.02;
+    bins.roof.push([1, y - 0.6, w - 1, d - y + 0.6, z + 0.35, z + 0.35 + r]);
+    bins[wall].push([0, y, 1, d - y, z, z + r + 0.5], [w - 1, y, w, d - y, z, z + r + 0.5]);
+  }
 }
