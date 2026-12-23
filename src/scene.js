@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
+import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 import { furnish, toBuilding, unitSize } from './furniture.js';
 import { merge } from './boxes.js';
-import * as textures from './textures.js';
 
 const CUT = 4.6;                         // height of the cut above the floor, in feet
 const COLORS = {
@@ -12,15 +12,15 @@ const COLORS = {
   cabinet: 0xf1efeb, metal: 0xc3c7cc, dark: 0x2c2c2e, tile: 0xdfe9ee, water: 0xbfe3f2, shelf: 0xd8b48c,
 };
 const SHELL = {
-  brick: { color: 0x9c6450, roughness: 0.92, map: 'brick' }, stone: { color: 0xe2d9c8, roughness: 0.85, map: 'stone' },
-  pale: { color: 0xe4e5e8, roughness: 0.92, map: 'brick' },
-  slab: { color: 0xf3f2ef, roughness: 0.95 }, roof: { color: 0xcfceca, roughness: 1, map: 'gravel' },
-  frame: { color: 0x34373b, roughness: 0.5 }, metal: { color: 0xb4b8bc, roughness: 0.45, metalness: 0.5 }, blind: { color: 0xe9e4d8, roughness: 0.95 },
-  glass: { color: 0x7e97a8, roughness: 0.06, metalness: 0.75, transparent: true, opacity: 0.88 },
+  brick: { color: 0x9c6450, roughness: 0.9 }, stone: { color: 0xe6dfd2, roughness: 0.85 },
+  pale: { color: 0xe4e5e8, roughness: 0.95 },
+  slab: { color: 0xf3f2ef, roughness: 0.95 }, roof: { color: 0xdcdcda, roughness: 0.95 },
+  frame: { color: 0x3a3d42, roughness: 0.6 },
+  glass: { color: 0x9fc0d6, roughness: 0.08, metalness: 0.25, transparent: true, opacity: 0.5 },
 };
 const SOLID = ['brick', 'stone', 'pale'];
 // Where two materials meet on the same plane, the one later in this list always wins, so surfaces never flicker.
-const ORDER = ['cut', 'slab', 'roof', 'glass', 'blind', 'frame', 'pale', 'brick', 'stone', 'lobby', 'support', 'stair', 'lift', 'retail', 'empty', 'free', 'st', 'b1', 'b2', 'of', 'sh',
+const ORDER = ['cut', 'slab', 'roof', 'glass', 'frame', 'pale', 'brick', 'stone', 'lobby', 'support', 'stair', 'lift', 'retail', 'empty', 'free', 'st', 'b1', 'b2', 'of', 'sh',
   'treadDown', 'tile', 'rug', 'wall', 'cabinet', 'shelf', 'fabric', 'white', 'wood', 'accent', 'sofa', 'metal', 'dark', 'water', 'plant', 'tread', 'glassWall', 'wallTop', 'outline'];
 const layer = name => ({ polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: name === 'cut' ? 40 : -3 * ORDER.indexOf(name) });
 
@@ -34,19 +34,16 @@ export function createScene(canvas, handlers) {
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(textures.sky(), 0.01, 1, 200).texture;
-  const sun = new THREE.DirectionalLight(0xffefd8, 2.7);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+  const sun = new THREE.DirectionalLight(0xfff6ea, 2.3);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(Math.min(4096, renderer.capabilities.maxTextureSize));
-  sun.shadow.radius = 2.5;
-  const fill = new THREE.HemisphereLight(0xffffff, 0xf3ece2, 0.4);
-  scene.add(sun, sun.target, fill);
-  // Outside, strong sun; over an open floor, softer shadows, so the colors of the homes match the legend.
-  const light = inside => { scene.environmentIntensity = inside ? 0.25 : 0.65; sun.intensity = inside ? 1.7 : 2.7; fill.intensity = inside ? 2.1 : 0.4; floorShadow.material.opacity = inside ? 0.12 : 0.24; };
-  const floorShadow = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.24, depthWrite: false }));
-  floorShadow.receiveShadow = true; floorShadow.position.y = -0.1; floorShadow.renderOrder = 2;
+  sun.shadow.radius = 4;
+  scene.add(sun, sun.target, new THREE.HemisphereLight(0xffffff, 0xf1ede6, 0.7));
+  const floorShadow = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.13 }));
+  floorShadow.receiveShadow = true; floorShadow.position.y = -0.05;
   scene.add(floorShadow);
-  light(false);
 
   // The model is Z up; here the building is centered on the origin, with the street at +z.
   const world = new THREE.Group();
@@ -54,14 +51,14 @@ export function createScene(canvas, handlers) {
   scene.add(world);
 
   const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 70);
-  let building = null, shell = new THREE.Group(), proxy = null, context = null, site = null, cuts = [], solids = [], high = 70, loads = 0;
+  let building = null, shell = new THREE.Group(), proxy = null, context = null, cuts = [], solids = [], high = 70, loads = 0;
 
   /** Swaps the building: a surveyed shell from a file, or a simple one drawn from its measurements. */
   async function load(next) {
     const turn = ++loads, boxes = next.shell ? null : next.exterior(), parts = boxes ? Object.entries(boxes).map(([name, list]) => [name, merge(list)]) : await readShell(next.shell);
     if (turn !== loads) return parts.forEach(([, g]) => g.dispose());
     clearInterior();
-    for (const old of [shell, proxy, context, site]) if (old) { world.remove(old); old.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); }
+    for (const old of [shell, proxy, context]) if (old) { world.remove(old); old.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); }
     building = next; high = next.height + 12; shell = new THREE.Group(); proxy = context = null; cuts = [];
     solids = boxes ? SOLID.flatMap(name => boxes[name] ?? []) : [];
     const [w, d] = next.size, reach = Math.hypot(w, d) / 2 + next.height * 0.45 + 12;
@@ -73,8 +70,8 @@ export function createScene(canvas, handlers) {
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = Math.max(0.08, texel * 1.2);
     controls.maxDistance = Math.max(620, reach * 9); controls.minDistance = 40;
     for (const [name, g] of parts) {
-      const { map, ...look } = SHELL[name], color = next.colors?.[name] ?? look.color;
-      const mesh = new THREE.Mesh(map ? textures.mapInFeet(g) : g, new THREE.MeshStandardMaterial({ ...look, color: map ? 0xffffff : color, map: map ? textures[map](color) : null, clippingPlanes: [plane], clipShadows: true, ...layer(name) }));
+      const look = SHELL[name], color = next.colors?.[name] ?? look.color;
+      const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ ...look, color, clippingPlanes: [plane], clipShadows: true, ...layer(name) }));
       mesh.castShadow = name !== 'glass'; mesh.receiveShadow = true;
       shell.add(mesh);
       if (SOLID.includes(name)) {
@@ -84,7 +81,6 @@ export function createScene(canvas, handlers) {
         cuts.push(cut); shell.add(cut);
       }
     }
-    site = surroundings(next); world.add(site);
     world.add(shell);
     proxy = new THREE.Mesh(new THREE.BoxGeometry(w, d, next.top).translate(w / 2, d / 2, next.top / 2), new THREE.MeshBasicMaterial({ visible: false }));
     world.add(proxy);
@@ -99,9 +95,7 @@ export function createScene(canvas, handlers) {
   }
 
   const materials = {};
-  const boards = textures.planks();
-  const material = name => (materials[name] ??= new THREE.MeshStandardMaterial({ color: COLORS[name], roughness: name === 'metal' ? 0.4 : 0.9, map: ['st', 'b1', 'b2'].includes(name) ? boards : null,
-    ...(name === 'glass' && { transparent: true, opacity: 0.45 }), ...layer(name === 'glass' ? 'glassWall' : name) }));
+  const material = name => (materials[name] ??= new THREE.MeshStandardMaterial({ color: COLORS[name], roughness: name === 'metal' ? 0.4 : 0.9, ...layer(name === 'glass' ? 'glassWall' : name) }));
   const camera = new THREE.PerspectiveCamera(30, 1, 8, 5000);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.09; controls.zoomToCursor = true;
@@ -175,8 +169,6 @@ export function createScene(canvas, handlers) {
       anim = { p0: camera.position.clone(), p1: p, t0: controls.target.clone(), t1: t, c0: Math.min(plane.constant, building.height + 5), c1, ms: 1100, done };
     }
     if (context) context.visible = !v;
-    site.userData.trees.visible = !v; site.userData.ground.material.opacity = v ? 0.4 : 1;
-    light(!!v);
     showCuts();
     invalidate();
   }
@@ -315,28 +307,6 @@ function stairs(add, list, upper) {
 function outlineWalls(r, wall) {
   wall(r.x0, r.y0 - 0.2, r.x1, r.y0 + 0.2); wall(r.x0, r.y1 - 0.2, r.x1, r.y1 + 0.2);
   wall(r.x0 - 0.2, r.y0, r.x0 + 0.2, r.y1); wall(r.x1 - 0.2, r.y0, r.x1 + 0.2, r.y1);
-}
-
-/** Street, sidewalk and trees around a building. */
-function surroundings({ size, streets = ['S'], trees = [] }) {
-  const group = new THREE.Group(), [w, d] = size, margin = 90;
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(w + margin * 2, d + margin * 2).translate(w / 2, d / 2, -0.15), new THREE.MeshBasicMaterial({ map: textures.ground(size, streets, margin), transparent: true, depthWrite: false, toneMapped: false }));
-  plane.renderOrder = 1; group.add(plane); group.userData.ground = plane;
-  const trunks = [], leaves = [], tree = new THREE.Group(), blob = new THREE.IcosahedronGeometry(1, 2);
-  trees.forEach(([x, y], i) => {
-    const tall = 17 + (i * 7 % 5);
-    trunks.push([x - 0.35, y - 0.35, x + 0.35, y + 0.35, -0.1, tall * 0.55]);
-    for (const [dx, dy, dz, r] of [[0, 0, 0.72, 5.2], [2.4, 1.2, 0.58, 3.8], [-2.2, 1.6, 0.62, 3.9], [0.4, -2.4, 0.56, 3.7], [0.3, 0.4, 0.95, 3.3]]) leaves.push([x + dx, y + dy, tall * dz, r * (0.9 + (i * 3 % 4) * 0.06)]);
-  });
-  if (trees.length) {
-    tree.add(new THREE.Mesh(merge(trunks), new THREE.MeshStandardMaterial({ color: 0x7d6a58, roughness: 1 })));
-    const crown = new THREE.InstancedMesh(blob, new THREE.MeshStandardMaterial({ color: 0x86a06f, roughness: 1, flatShading: true }), leaves.length), m = new THREE.Matrix4();
-    leaves.forEach(([x, y, z, r], i) => { crown.setMatrixAt(i, m.makeRotationZ(i).scale(new THREE.Vector3(r, r, r * 0.85)).setPosition(x, y, z)); crown.setColorAt(i, new THREE.Color().setHSL(0, 0, 0.86 + (i * 5 % 7) * 0.02)); });
-    tree.add(crown);
-    tree.traverse(o => { o.castShadow = o.receiveShadow = true; });
-  }
-  group.add(tree); group.userData.trees = tree;
-  return group;
 }
 
 /** Reads the shell exported from Rhino: [[material, geometry], …]. */

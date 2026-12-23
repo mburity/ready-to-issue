@@ -1,6 +1,6 @@
 import { makeLayout, typicalFloors, strip, box, poly, roomWalls } from './layout.js';
 import { chairs, shelves, cafe, plant, sofaSet, table, shopFloor } from './fittings.js';
-import { massing, entrance } from './massing.js';
+import { massing } from './massing.js';
 
 // Rockefeller Building. Overall size, floor count and E-shaped plan come from the broker's brochure;
 // the rest is a study: core, corridors, homes and facade details are estimated.
@@ -60,15 +60,14 @@ const GROUND = {
 };
 
 const street = i => (i < 3 ? { mat: 'stone', windows: [[2.2, 14.8]], sill: i ? 1.6 : 2.4, head: i ? 10.4 : 15 }
-  : { mat: 'brick', windows: [[2.3, 6.1], [6.8, 10.2], [10.9, 14.7]], sill: 2.4, head: 9.4, stone: true });
-const rear = mat => i => ({ mat: i ? mat : 'brick', windows: [[2.5, 6], [8.5, 12]], sill: 2.8, head: 8.8, stone: true });
+  : { mat: 'brick', windows: [[2.3, 6.1], [6.8, 10.2], [10.9, 14.7]], sill: 2.4, head: 9.4 });
+const rear = mat => i => ({ mat: i ? mat : 'brick', windows: [[2.5, 6], [8.5, 12]], sill: 2.8, head: 8.8 });
 const dress = {
   bay: 17, parapet: 2, floor: street,
   piers: [{ mat: 'stone', width: 4, out: 0.7, z0: 0, z1: 42.5 }, { mat: 'brick', width: 3.2, out: 0.7, z0: 42.5, z1: TOP - 2 }],
   bands: [{ mat: 'stone', out: 1.5, z0: 40.5, z1: 42.5 }, { mat: 'stone', out: 1, z0: 28.6, z1: 29.6 }, { mat: 'stone', out: 1.6, z0: TOP - 1.8, z1: TOP }, { mat: 'stone', out: 3.2, z0: TOP, z1: TOP + 2.6 }],
 };
-const exterior = () => {
-  const bins = massing({
+const exterior = () => massing({
   blocks: [[0, 0, W, FRONT], [0, FRONT, 29, D], [75, FRONT, 114, D], [160, FRONT, W, D]], levels: LEVELS, top: TOP,
   faces: [
     { side: 'S', at: 0, from: 0, to: W, ...dress }, { side: 'W', at: 0, from: 0, to: D, ...dress }, { side: 'E', at: W, from: 0, to: D, ...dress },
@@ -76,18 +75,11 @@ const exterior = () => {
     ...[[29, 75], [114, 160]].map(([from, to]) => ({ side: 'N', at: FRONT, from, to, bay: 15, floor: rear('pale') })),
     ...[[29, 'E'], [75, 'W'], [114, 'E'], [160, 'W']].map(([at, side]) => ({ side, at, from: FRONT, to: D - 1.3, bay: 14.2, floor: rear('pale') })),
   ],
-  });
-  entrance(bins, 94.5, LEVELS[0], 11);
-  // elevator and equipment rooms on the roof, as in the photos; sizes are estimated
-  bins.pale.push([80, 40, 109, 68, TOP - 0.2, TOP + 17], [83, 74, 106, 96, TOP - 0.2, TOP + 11]);
-  bins.stone.push([79.6, 39.6, 109.4, 68.4, TOP + 17, TOP + 17.8], [82.6, 73.6, 106.4, 96.4, TOP + 11, TOP + 11.6]);
-  bins.metal = [[14, 20, 26, 28, TOP - 0.2, TOP + 6], [32, 20, 44, 28, TOP - 0.2, TOP + 6], [150, 22, 166, 30, TOP - 0.2, TOP + 7], [8, 80, 20, 90, TOP - 0.2, TOP + 6], [168, 84, 180, 94, TOP - 0.2, TOP + 6]];
-  return bins;
-};
+});
 
 export default {
   id: 'rockefeller', name: 'Rockefeller Building', address: '614 W Superior Ave, Cleveland',
-  size: [W, D], height: 214, streets: ['S', 'E'], trees: [[14, -9], [40, -9], [66, -9], [124, -9], [150, -9], [176, -9], [198, 24], [198, 52], [198, 80], [198, 108]], view: [0.62, 0.22, 0.86],
+  size: [W, D], height: 214, view: [0.62, 0.22, 0.86],
   levels: LEVELS, top: TOP,
   layout: makeLayout({
     upper, strips, project: typicalFloors(upper, strips, projectMix), projectMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n * upper.length])),
