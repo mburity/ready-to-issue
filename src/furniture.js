@@ -1,3 +1,5 @@
+import { alongX } from './layout.js';
+
 // Illustrative partitions and furniture for one unit, following the project's floor plans.
 // Local coordinates: u along the facade (0..w), v from the corridor (0) to the windows (d), z from the floor.
 // The entry door is always near u = w; toBuilding mirrors units that need it on the other side.
@@ -64,7 +66,26 @@ export function furnish(type, w, d, corner) {
   };
   const plant = (u, v) => { box('wood', u, v, u + 1, v + 1, 1.2); box('plant', u - 0.4, v - 0.4, u + 1.4, v + 1.4, 1.8, 1.2); };
 
-  if (type === 'st' && w < 17 && d > 24) {                       // deep studio on the street and rear facades
+  if (type === 'of') {                                           // open office: desks by the windows, meeting room and pantry by the corridor
+    const room = Math.min(13, w - 6);
+    wallU(9, 0, room, room - 3.3); wallV(room, 0, 9);
+    box('wood', 2.4, 3, room - 2.4, 6, 0.2, 2.3); box('wood', 3.6, 4.2, room - 3.6, 4.8, 2.3);
+    for (let u = 3; u < room - 3.2; u += 2.6) for (const v of [1.3, 6.3]) box('fabric', u, v, u + 1.4, v + 1.4, 1.5);
+    if (w > 20) { box('cabinet', room + 0.8, 0.3, w - 5, 2.3, 2.9); box('white', room + 0.7, 0.25, w - 4.9, 2.4, 0.18, 2.9); }
+    for (let u = 2.4; u + 6.6 < w; u += 10.5) for (let v = 11.4; v + 5 < d; v += 9.6) {
+      box('white', u, v, u + 6, v + 4.8, 0.18, 2.3); box('metal', u + 0.4, v + 2.2, u + 5.6, v + 2.6, 2.3);
+      for (const a of [u + 0.7, u + 3.7]) {
+        box('dark', a, v + 1.6, a + 1.6, v + 1.75, 1.1, 2.5); box('dark', a, v + 3.05, a + 1.6, v + 3.2, 1.1, 2.5);
+        box('accent', a, v - 1.5, a + 1.5, v - 0.1, 1.6); box('accent', a, v + 4.9, a + 1.5, v + 6.3, 1.6);
+      }
+    }
+    if (w > 14) plant(w - 1.8, d - 2);
+  } else if (type === 'sh') {                                    // shop: shelves on the walls, tables in the middle, counter near the door
+    box('shelf', 0.3, 1, 1.8, d - 2, 4.3);
+    box('white', w - 6.8, 5, w - 4.8, Math.min(12, d - 4), 3.2); box('dark', w - 6.3, 6, w - 5.3, 7, 0.8, 3.2);
+    for (let u = 4.6; u + 4 < w - 7.4; u += 8) for (let v = 4; v + 3 < d - 2; v += 7) { box('wood', u, v, u + 4, v + 3, 2.5); box('accent', u + 0.5, v + 0.5, u + 1.8, v + 2.4, 0.5, 2.5); box('fabric', u + 2.2, v + 0.5, u + 3.5, v + 2.4, 0.4, 2.5); }
+    for (let v = 15; v + 2 < d; v += 5) box('shelf', w - 2, v, w - 0.4, v + 4, 4.3);
+  } else if (type === 'st' && w < 17 && d > 24) {                       // deep studio on the street and rear facades
     bath(0, 8.4, 6.1);
     box('cabinet', 0.3, 6.5, 7.6, 8.4, 4.4);
     box('rug', 0.8, 10, 8.4, 17.2, 0.05); sofaLeft(0, 10.4, 6); box('wood', 4.4, 12, 6, 15, 1.2);
@@ -115,13 +136,10 @@ export function furnish(type, w, d, corner) {
   return { boxes, walls };
 }
 
-const alongX = unit => unit.side === 'N' || unit.side === 'S';
-const mirrored = unit => alongX(unit) && unit.x0 + unit.x1 > 91;
-export const isCorner = unit => alongX(unit) && unit.floor > 1 && (unit.x0 < 1.5 || unit.x1 > 89.5);
 
 /** Converts a local rectangle to building coordinates. */
 export function toBuilding(unit, u0, v0, u1, v1) {
-  if (mirrored(unit)) { const w = unit.x1 - unit.x0; [u0, u1] = [w - u1, w - u0]; }
+  if (unit.flip) { const w = unit.x1 - unit.x0; [u0, u1] = [w - u1, w - u0]; }
   switch (unit.side) {
     case 'N': return [unit.x0 + u0, unit.y0 + v0, unit.x0 + u1, unit.y0 + v1];
     case 'S': return [unit.x0 + u0, unit.y1 - v1, unit.x0 + u1, unit.y1 - v0];

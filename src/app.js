@@ -1,8 +1,13 @@
 import { calc, controlledRent, marketRent, DEFAULTS, MIN_CRA, MIN_LIHTC } from './model.js';
-import { solve, mixAreas, unitArea, unitId, allowedTypes, sideWindows, TYPES, PROJECT_MIX } from './layout.js';
+import { mixAreas, unitArea, unitId, allowedTypes, isHome, TYPES, HOMES as KEYS, WORK } from './layout.js';
+import superior from './superior.js';
+import rockefeller from './rockefeller.js';
+import warnerSwasey from './warner-swasey.js';
+
+export const SITES = Object.fromEntries([superior, rockefeller, warnerSwasey].map(b => [b.id, b]));
+const USES = ['mix', 'res', 'com'];
 
 const $ = id => document.getElementById(id);
-const KEYS = ['st', 'b1', 'b2'];
 const nf = (x, d = 0) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const money = x => (x < 0 ? '−$' : '$') + nf(Math.abs(Math.round(x)));
 const short = x => {
@@ -11,41 +16,43 @@ const short = x => {
 };
 const pct = x => (x < 0 ? '−' : '') + nf(Math.abs(x * 100), 1) + '%';
 
+let site = superior;
+const solve = (mix, use) => site.layout.solve(mix, use);
+const defaults = () => ({ ...DEFAULTS, ...site.finance.inputs, ...site.start.p });
 const fresh = () => ({
   use: 'mix',
-  mix: { mix: { ...PROJECT_MIX }, res: { st: 35, b1: 4, b2: 12 } },
-  t: { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true },
-  p: { ...DEFAULTS }, affBefore: null,
-  changed: { mix: {}, res: {} },              // homes whose type was changed one by one: { '3-W1': 'b1' }
+  mix: { mix: { ...site.layout.projectMix }, res: { ...site.residentialMix } },
+  t: { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true, ...site.start.t },
+  p: defaults(), affBefore: null,
+  changed: { mix: {}, res: {}, com: {} },     // units whose type was changed one by one: { '3-W1': 'of' }
 });
-const STORE = 'ready-to-issue:superior:2';
-let state = load();
-let view = 0, scene = null, solution, result, selected = null;
+const store = () => `ready-to-issue:${site.id}:3`;
+let state, view = 0, scene = null, solution, result, selected = null;
 
 function load() {
   const base = fresh();
   try {
-    const s = JSON.parse(localStorage.getItem(STORE));
+    const s = JSON.parse(localStorage.getItem(store()));
     if (!s) return base;
     const merged = {
-      use: s.use === 'res' ? 'res' : 'mix', affBefore: s.affBefore ?? null,
+      use: USES.includes(s.use) ? s.use : 'mix', affBefore: s.affBefore ?? null,
       mix: { mix: { ...base.mix.mix, ...s.mix?.mix }, res: { ...base.mix.res, ...s.mix?.res } },
       t: { ...base.t, ...s.t }, p: { ...base.p, ...s.p },
-      changed: { mix: { ...s.changed?.mix }, res: { ...s.changed?.res } },
+      changed: Object.fromEntries(USES.map(k => [k, { ...s.changed?.[k] }])),
     };
-    return ['mix', 'res'].every(k => solve(merged.mix[k], k === 'res')) ? merged : base;
+    return ['mix', 'res'].every(k => solve(merged.mix[k], k)) ? merged : base;
   } catch { return base; }
 }
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* private browsing */ } };
+const save = () => { try { localStorage.setItem(store(), JSON.stringify(state)); } catch { /* private browsing */ } };
 
 const residentialOnly = (s = state) => s.use === 'res';
 const flags = s => ({ ...s.t, retail: s.t.retail && !residentialOnly(s), retailSpace: !residentialOnly(s) });
 /** Floor layout for the current mix, with the one-by-one changes applied on top. */
 function arrange(s) {
-  const base = solve(s.mix[s.use], residentialOnly(s)), changed = s.changed[s.use];
+  const base = solve(s.mix[s.use], s.use), changed = s.changed[s.use];
   return { ...base, units: base.units.map(x => { const t = changed[unitId(x)]; return t && allowedTypes(x).includes(t) ? { ...x, was: x.type, type: t } : x; }) };
 }
-const evaluate = s => calc(s.p, flags(s), mixAreas(arrange(s).units));
+const evaluate = s => calc(s.p, flags(s), mixAreas(arrange(s).units), site.finance);
 
 /** Turns a switch on or off in a copy of the state, keeping the minimum share of controlled homes. */
 function toggled(s, key, on) {
@@ -70,7 +77,8 @@ const INPUTS = [
   ['Controlled rent, $ per month', [['ast', 'Studio', 1], ['ab1', '1-bedroom', 1], ['ab2', '2-bedroom', 1]]],
   ['Costs', [['price', 'Building purchase ($)', 1000], ['hard', 'Construction ($/SF)', 0.01]]],
   ['Market and target', [['cr', 'Shops ($/SF per year)', 0.01], ['vac', 'Vacancy (%)', 1, 100], ['ltv', 'Loan to value (%)', 0.5, 80],
-    ['lihtcPrice', 'LIHTC price ($ per $1)', 0.001, 1.5], ['goal', 'Target return (%)', 0.5, 50]]],
+    ['lihtcPrice', 'LIHTC price ($ per $1)', 0.001, 1.5], ['grant', 'Grants ($)', 100000], ['goal', 'Target return (%)', 0.5, 50]]],
+  ['Offices', [['or', 'Rent ($/SF per year)', 0.01], ['ovac', 'Vacancy (%)', 1, 100], ['oex', 'Running costs ($/SF per year)', 0.5], ['ocap', 'Sale cap rate (%)', 0.1, 50]]],
 ];
 
 function buildControls() {
@@ -87,7 +95,7 @@ function buildControls() {
 
   $('steppers').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) setMix(b.dataset.k, current()[b.dataset.k] + +b.dataset.d); });
   $('steppers').addEventListener('change', e => { if (e.target.matches('input')) setMix(e.target.dataset.k, Math.max(0, Math.floor(+e.target.value) || 0)); });
-  $('presets').addEventListener('click', e => { if (e.target.dataset.preset) setPreset(e.target.dataset.preset); });
+  $('mix-reset').addEventListener('click', () => { if (state.use !== 'com') state.mix[state.use] = fresh().mix[state.use]; state.changed[state.use] = {}; update(true); });
   $('card').addEventListener('click', e => { if (e.target.dataset.type && selected) setType(selected, e.target.dataset.type); });
   $('switches').addEventListener('change', e => { if (e.target.dataset.s) { state = toggled(state, e.target.dataset.s, e.target.checked); update(e.target.dataset.s === 'retail'); } });
   $('rate').addEventListener('click', e => {
@@ -103,8 +111,9 @@ function buildControls() {
     state.p[k] = v; update();
   });
   $('inputs').addEventListener('focusout', fillInputs);
-  $('inputs-reset').addEventListener('click', () => { state.p = { ...DEFAULTS, aff: state.p.aff }; update(); fillInputs(); });
+  $('inputs-reset').addEventListener('click', () => { state.p = { ...defaults(), aff: state.p.aff }; update(); fillInputs(); });
   $('views').addEventListener('click', e => { if (e.target.dataset.view) setView(+e.target.dataset.view); });
+  $('views').addEventListener('change', e => { if (e.target.value) setView(+e.target.value); });
   const tabs = [...$('tabs').children];
   const open = tab => tabs.forEach(t => {
     const on = t === tab;
@@ -119,23 +128,34 @@ function buildControls() {
 }
 const fillInputs = () => { for (const i of document.querySelectorAll('[data-i]')) i.value = state.p[i.dataset.i]; };
 const current = () => Object.fromEntries(KEYS.map(k => [k, solution.units.filter(x => x.type === k).length]));
-const baseMix = () => fresh().mix[state.use];
 const same = (a, b) => KEYS.every(k => a[k] === b[k]);
 
 function setMix(k, n) {
   const next = { ...current(), [k]: Math.max(0, n) };
   let limited = false;
-  while (next[k] > 0 && !solve(next, residentialOnly())) { next[k]--; limited = true; }
-  if (solve(next, residentialOnly())) { state.mix[state.use] = next; state.changed[state.use] = {}; }
+  while (next[k] > 0 && !solve(next, state.use)) { next[k]--; limited = true; }
+  if (solve(next, state.use)) { state.mix[state.use] = next; state.changed[state.use] = {}; }
   update(true);
   if (limited) $('mix-note').textContent = 'No more room. Reduce another type to make space.';
 }
 
 function setView(v) {
   view = v; closeCard();
-  for (const b of $('views').children) b.setAttribute('aria-pressed', +b.dataset.view === v);
+  markView();
   scene?.setView(v);
   renderLegend();
+}
+
+function buildViews() {
+  const n = site.levels.length, few = n <= 6, level = i => i + 2;
+  $('views').innerHTML = `<button type="button" data-view="0">Exterior</button><button type="button" data-view="1">Ground</button>${few
+    ? Array.from({ length: n - 1 }, (_, i) => `<button type="button" data-view="${level(i)}" aria-label="Level ${level(i)}">${level(i)}</button>`).join('')
+    : `<select id="level" aria-label="Level"><option value="" disabled>Level</option>${Array.from({ length: n - 1 }, (_, i) => `<option value="${level(i)}">Level ${level(i)}</option>`).join('')}</select>`}`;
+}
+function markView() {
+  for (const b of $('views').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.view === view);
+  const pick = $('level');
+  if (pick) { pick.value = view > 1 ? view : ''; pick.classList.toggle('on', view > 1); }
 }
 
 function update(redraw, keep) {
@@ -147,19 +167,23 @@ function update(redraw, keep) {
 
 function render() {
   const mix = current(), areas = mixAreas(solution.units), r = result;
-  $('total').textContent = r.n;
+  const com = state.use === 'com', work = r.offices + r.shops;
+  $('total').textContent = com ? nf(work) : r.n;
+  $('total-unit').textContent = com ? 'SF upstairs' : r.n === 1 ? 'home' : 'homes';
+  $('mix').classList.toggle('commercial', com); $('mix-h').textContent = com ? 'Commercial space' : 'Unit mix';
+  $('steppers').hidden = com;
+  $('work').textContent = !com && work ? WORK.filter(k => areas[k].n).map(k => `${areas[k].n} ${k === 'of' ? 'office' : 'shop'}${areas[k].n > 1 ? 's' : ''}, ${nf(areas[k].n * areas[k].sf)} SF`).join(' · ') : '';
   for (const k of KEYS) {
     if (document.activeElement !== $('n-' + k) || +$('n-' + k).value !== mix[k]) $('n-' + k).value = mix[k];
     $('sf-' + k).textContent = mix[k] ? `${nf(areas[k].sf)} SF average` : 'none';
     const [minus, plus] = document.querySelectorAll(`#steppers [data-k="${k}"][data-d]`);
-    minus.disabled = !mix[k]; plus.disabled = !solve({ ...mix, [k]: mix[k] + 1 }, residentialOnly());
+    minus.disabled = !mix[k]; plus.disabled = com || !solve({ ...mix, [k]: mix[k] + 1 }, state.use);
   }
   const free = solution.free.reduce((s, f) => s + unitArea(f), 0);
-  $('mix-note').textContent = solution.project ? solution.units.some(x => x.was)
-    ? changedNote(solution.units.filter(x => x.was).length) : 'Levels 2 to 4 as drawn in the project. Click a home to change its type.'
-    : `Floors redrawn to fit${free > 60 ? `, with ${nf(free)} SF left free` : ''}.`;
-  const preset = !same(state.mix[state.use], baseMix()) ? '' : sameChanges(state.changed[state.use], {}) ? 'project' : sameChanges(state.changed[state.use], largeStudios()) ? 'large' : '';
-  for (const b of $('presets').children) b.setAttribute('aria-pressed', b.dataset.preset === preset);
+  const changes = solution.units.filter(x => x.was).length;
+  const plan = com ? 'One open suite on each side of the floor.' : solution.project ? site.planNote : `Floors redrawn to fit${free > 60 ? `, with ${nf(free)} SF left free` : ''}.`;
+  $('mix-note').textContent = `${plan} ${changes ? `${changes} ${changes > 1 ? 'units' : 'unit'} changed by you.` : com ? 'Click one to make it an office or a shop.' : 'Click a home to change its type or make it an office or a shop.'}`;
+  $('mix-reset').hidden = !changes && (com || same(state.mix[state.use], fresh().mix[state.use]));
 
   $('irr').textContent = r.irr === null ? 'No return' : pct(r.irr);
   $('irr').style.fontSize = r.irr === null ? '34px' : '';
@@ -168,19 +192,21 @@ function render() {
   for (const b of $('use').children) b.setAttribute('aria-pressed', b.dataset.use === state.use);
   for (const [k, , value] of SWITCHES) {
     const off = evaluate(toggled(state, k, false)), on = evaluate(toggled(state, k, true));
-    const active = k === 'retail' ? flags(state).retail : state.t[k], input = $('s-' + k);
+    const homeless = !r.n && (k === 'cra' || k === 'lihtc'), active = k === 'retail' ? flags(state).retail : state.t[k] && !homeless, input = $('s-' + k);
     input.checked = active;
-    input.disabled = (k === 'retail' && residentialOnly()) || (k === 'ohio' && !state.t.fed);
+    input.disabled = homeless || (k === 'retail' && residentialOnly()) || (k === 'ohio' && !state.t.fed);
     $('r-' + k).classList.toggle('off', !active);
     const diff = on.irr !== null && off.irr !== null ? (on.irr - off.irr) * 100 : null;
     const effect = diff === null ? '' : `, ${diff < 0 ? '−' : '+'}${nf(Math.abs(diff), 1)} pts`;
-    $('fx-' + k).textContent = k === 'retail' && residentialOnly() ? 'Does not apply' : k === 'ohio' && !state.t.fed ? 'Needs the federal credit' : value(on) + effect;
+    $('fx-' + k).textContent = homeless ? 'Needs homes' : k === 'retail' && residentialOnly() ? 'Does not apply' : k === 'ohio' && !state.t.fed ? 'Needs the federal credit' : value(on) + effect;
   }
   for (const b of $('rate').children) b.setAttribute('aria-pressed', +b.dataset.rate === state.t.lihtcRate);
-  $('aff').value = state.p.aff; $('aff-out').textContent = `${state.p.aff}%, ${nf(r.n * state.p.aff / 100)} homes`;
+  $('aff').value = state.p.aff; $('aff-out').textContent = r.n ? `${state.p.aff}%, ${nf(r.n * state.p.aff / 100)} homes` : 'No homes';
+  $('aff').disabled = !r.n;
   const rules = [];
-  if (state.t.cra && !r.cra) rules.push(`The tax exemption does not count: it needs ${MIN_CRA}% controlled rent.`);
-  if (state.t.lihtc && !r.lihtcOn) rules.push(`LIHTC does not count: it needs ${MIN_LIHTC}% controlled rent.`);
+  if (!r.n) rules.push('Without homes, the tax exemption and LIHTC do not apply. The historic credits still do.');
+  if (r.n && state.t.cra && !r.cra) rules.push(`The tax exemption does not count: it needs ${MIN_CRA}% controlled rent.`);
+  if (r.n && state.t.lihtc && !r.lihtcOn) rules.push(`LIHTC does not count: it needs ${MIN_LIHTC}% controlled rent.`);
   if (state.t.fed && !r.passes) rules.push('The historic credits do not count: construction must cost more than the purchase.');
   if (state.t.lihtc && r.lihtcOn) rules.push(state.t.lihtcRate === 9 ? 'The 9% LIHTC is awarded competitively.' : 'The 4% LIHTC needs tax-exempt bond financing.');
   $('rule').textContent = rules.join(' ');
@@ -191,13 +217,11 @@ function render() {
     ['Income on cost', pct(r.yoc)], ['Sale price in 2039', short(r.sale)],
   ].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   renderFlow(r);
-  const parts = [['Investor, once credits are paid', r.equity, '#0071e3'], ['Federal historic credit', r.fed, '#5e5ce6'], ['Ohio historic credit', r.ohio, '#b8765c'], ['LIHTC', r.lihtc, '#1f8a5b'], ['Loan', r.loan, '#a1a1a8']].filter(p => p[1] > 0);
+  const parts = [['Investor, once credits are paid', r.equity, '#0071e3'], ['Federal historic credit', r.fed, '#5e5ce6'], ['Ohio historic credit', r.ohio, '#b8765c'], ['LIHTC', r.lihtc, '#1f8a5b'], ['Grants', state.p.grant, '#c79400'], ['Loan', r.loan, '#a1a1a8']].filter(p => p[1] > 0);
   $('stack').innerHTML = `<div class="bars" aria-hidden="true">${parts.map(p => `<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')}</div>
     <ul class="keys">${parts.map(p => `<li><i class="dot" style="background:${p[2]}"></i><span>${p[0]}</span><span>${short(p[1])}</span></li>`).join('')}</ul>`;
   renderLegend();
 }
-
-const changedNote = n => `${n} ${n > 1 ? 'homes' : 'home'} changed from the project's plan.`;
 
 const FLOWS = [['put', 'Invested', '#d9602b'], ['rent', 'Yearly income, after costs and loan', '#0071e3'], ['credit', 'Tax credits', '#a77bf0'], ['sale', 'Sale, after repaying the loan', '#178a55']];
 let year = 12;                                       // the year picked in the chart
@@ -207,7 +231,7 @@ function renderFlow(r) {
   $('profit').innerHTML = `<div><dt>Invested</dt><dd>${short(r.putIn)}</dd></div><span aria-hidden="true">→</span>
     <div><dt>Received</dt><dd>${short(r.received)}</dd></div><span aria-hidden="true">=</span>
     <div class="${gain ? 'gain' : 'loss'}"><dt>${gain ? 'Total profit' : 'Total loss'}</dt><dd>${short(Math.abs(r.profit))}</dd></div>`;
-  $('totals').innerHTML = kinds.map(([k, name, color]) => `<li><i class="dot" style="background:${color}"></i><span>${name}</span><span>${k === 'put' ? '−' : '+'}${short(sum(k))}</span></li>`).join('')
+  $('totals').innerHTML = kinds.map(([k, name, color]) => `<li><i class="dot" style="background:${color}"></i><span>${k === 'credit' && state.p.grant ? 'Tax credits and grants' : name}</span><span>${k === 'put' ? '−' : '+'}${short(sum(k))}</span></li>`).join('')
     + `<li class="sum"><span>${gain ? 'Total profit' : 'Total loss'} before income tax</span><span>${short(r.profit)}</span></li>`;
 
   let kept = 0; const back = r.cash.findIndex((x, i) => { kept += x; return i > 2 && kept >= 0; });
@@ -243,7 +267,7 @@ function renderFlow(r) {
     <tr><th>Total</th><th>${short(r.putIn)}</th><th>${short(r.received)}</th></tr>`;
 }
 function sayYear(r, i) {
-  const f = r.flows[i], from = [['rent', 'yearly income'], ['credit', 'tax credits'], ['sale', 'the sale']].filter(([k]) => f[k] > 0);
+  const f = r.flows[i], from = [['rent', 'yearly income'], ['credit', state.p.grant ? 'tax credits and grants' : 'tax credits'], ['sale', 'the sale']].filter(([k]) => f[k] > 0);
   if (f.put) return `${2027 + i}: ${short(f.put)} invested.`;
   return `${2027 + i}: ${short(r.cash[i])} received${from.length > 1 ? `: ${from.map(([k, n]) => `${short(f[k])} from ${n}`).join(', ')}` : from.length ? ` from ${from[0][1]}` : ''}.`;
 }
@@ -251,13 +275,13 @@ function sayYear(r, i) {
 function renderLegend() {
   const here = solution.units.filter(x => x.floor === view), items = [];
   if (!view) { $('legend').innerHTML = '<span>Click a floor to go inside. Drag to rotate.</span>'; return; }
-  for (const k of KEYS) { const n = here.filter(x => x.type === k).length; if (n) items.push([k, `${TYPES[k].name}: ${n}`]); }
+  for (const k of [...KEYS, ...WORK]) { const n = here.filter(x => x.type === k).length; if (n) items.push([k, `${TYPES[k].name}: ${n}`]); }
   if (view === 1 && !residentialOnly()) items.push([state.t.retail ? 'retail' : 'support', state.t.retail ? 'Shops' : 'Empty shops']);
   items.push(['support', 'Support rooms'], ['stair', 'Stairs and elevators']);
-  $('legend').innerHTML = items.map(([c, l]) => `<span><i class="dot" style="background:var(--${c})"></i>${l}</span>`).join('');
+  $('legend').innerHTML = items.map(([c, l]) => `<span><i class="dot" style="background:var(--${c})"></i>${l}</span>`).join('') + (site.size[0] > 300 ? '<span>Zoom in to see each unit</span>' : '');
 }
 
-const FLOOR = { 1: 'ground floor', 2: 'level 2', 3: 'level 3', 4: 'level 4' };
+const floorName = v => (v === 1 ? 'ground floor' : `level ${v}`);
 function closeCard() { $('card').hidden = true; if (selected) { selected = null; scene?.select(null); } }
 function showCard(html, x, y, tiny) {
   const c = $('card');
@@ -268,33 +292,28 @@ function showCard(html, x, y, tiny) {
 }
 let cardAt = [0, 0];
 function unitCard() {
-  const unit = selected, a = unitArea(unit), t = unit.type, ok = allowedTypes(unit), w = sideWindows(unit);
-  const warn = t !== 'st' && w !== null && unit.floor > 1 && w < 2
+  const unit = selected, a = unitArea(unit), t = unit.type, ok = allowedTypes(unit), w = site.sideWindows?.(unit) ?? null, home = isHome(unit);
+  const warn = home && t !== 'st' && w !== null && unit.floor > 1 && w < 2
     ? `<p>${w ? 'It has one window' : 'It has no window'}, so a separate bedroom would need another one.</p>` : '';
-  showCard(`<b>Home ${unit.tag}, ${FLOOR[unit.floor]}</b>
-    <div class="seg full" role="group" aria-label="Type">${KEYS.map(k => `<button type="button" data-type="${k}" aria-pressed="${k === t}" ${ok.includes(k) || k === t ? '' : 'disabled title="Too small or too narrow"'}>${TYPES[k].name}</button>`).join('')}</div>
+  const button = k => `<button type="button" data-type="${k}" aria-pressed="${k === t}" ${ok.includes(k) || k === t ? '' : 'disabled title="The size does not fit"'}>${TYPES[k].name}</button>`;
+  showCard(`<b>${home ? 'Home' : TYPES[t].name} ${unit.tag}, ${floorName(unit.floor)}</b>
+    <div class="seg full" role="group" aria-label="Type">${KEYS.map(button).join('')}</div>
+    <div class="seg full" role="group" aria-label="Commercial">${WORK.map(button).join('')}</div>
     <div><span>Area</span><span>${nf(a)} SF, ${nf(a * 0.092903)} m²</span></div>
-    <div><span>Market rent</span><span>${money(marketRent(state.p, t, a))}</span></div>
-    <div><span>Controlled rent</span><span>${money(controlledRent(state.p, flags(state), t, a))}</span></div>${warn}`, ...cardAt);
+    ${home ? `<div><span>Market rent</span><span>${money(marketRent(state.p, t, a))} a month</span></div>
+    <div><span>Controlled rent</span><span>${money(controlledRent(state.p, flags(state), t, a))} a month</span></div>${warn}`
+    : `<div><span>Rent</span><span>${money(a * (t === 'of' ? state.p.or : state.p.cr) / 12)} a month</span></div>
+    <div><span>Time empty</span><span>${t === 'of' ? nf(state.p.ovac) : 10}%</span></div>${unit.floor > 1 ? '<p>Next to homes, it needs fire-rated walls and the right zoning.</p>' : ''}`}`, ...cardAt);
   $('card').classList.add('edit');
 }
 function setType(unit, type) {
-  const id = unitId(unit), changed = { ...state.changed[state.use] }, base = solve(state.mix[state.use], residentialOnly()).units.find(x => unitId(x) === id);
+  const id = unitId(unit), changed = { ...state.changed[state.use] }, base = solve(state.mix[state.use], state.use).units.find(x => unitId(x) === id);
   if (base.type === type) delete changed[id]; else changed[id] = type;
   state.changed[state.use] = changed;
   update(true, true);
   selected = solution.units.find(x => unitId(x) === id);
   scene.select(selected); unitCard();
   $('card').querySelector(`[data-type="${type}"]`).focus({ preventScroll: true });
-}
-
-const LARGE = 600;                                   // SF: studios this big or bigger become 1-bedrooms in the test
-const largeStudios = () => Object.fromEntries(solve(baseMix(), residentialOnly()).units.filter(x => x.type === 'st' && unitArea(x) >= LARGE).map(x => [unitId(x), 'b1']));
-const sameChanges = (a, b) => { const k = Object.keys(a); return k.length === Object.keys(b).length && k.every(x => a[x] === b[x]); };
-function setPreset(name) {
-  state.mix[state.use] = baseMix();
-  state.changed[state.use] = name === 'large' ? largeStudios() : {};
-  update(true);
 }
 
 function onPick(h, x, y) {
@@ -316,7 +335,7 @@ function onHover(h, x, y) {
   if (selected) return;
   if (!h) { $('card').hidden = true; return; }
   if (h.unit) showCard(`${TYPES[h.unit.type].name}, ${nf(unitArea(h.unit))} SF`, x, y, true);
-  else if (h.floor) showCard(`Go to ${FLOOR[h.floor]}`, x, y, true);
+  else if (h.floor) showCard(`Go to ${floorName(h.floor)}`, x, y, true);
   else label(h, x, y);
 }
 
@@ -325,40 +344,44 @@ function insets() {
   return { left: $('mix').offsetWidth + 30, right: $('returns').offsetWidth + 30, top: 90, bottom: 60 };
 }
 
-const PICTURES = [
-  ['facade-2017', 960, 638, 'Front and west side in 2017. Photo: Nyttend, public domain, Wikimedia Commons'],
-  ['west-axonometric', 1732, 980, 'View from the west, with the proposed new windows in amber'],
-  ['studio-concept', 838, 682, 'Studio, AI-assisted concept rendering'],
-  ['two-bedroom-concept', 838, 682, '2-bedroom living area, AI-assisted concept rendering'],
-  ['typical-upper-floor-plan', 1712, 2696, 'Typical upper floor, level 3'],
-  ['ground-floor-plan', 1712, 2696, 'Ground floor'],
-];
-
-let started = null;
-/** Opens the building page. The 3D scene loads the first time only. */
-export function openBuilding() {
-  if (started) { requestAnimationFrame(() => scene?.setInset(insets(), true)); return started; }
-  buildControls();
-  update();
-  fillInputs();
-  $('pictures').innerHTML = PICTURES.map(([f, w, h, text]) => `<figure><a href="assets/superior/${f}.jpg" target="_blank" rel="noopener"><img src="assets/superior/${f}.jpg" width="${w}" height="${h}" loading="lazy" alt="${text}"></a><figcaption>${text}</figcaption></figure>`).join('');
-  started = loadScene();
-  return started;
+let built = false, started = null, current3d = null;
+/** Opens a building page. The 3D scene is created once and then swaps buildings. */
+export function openBuilding(id) {
+  if (!built) { buildControls(); built = true; }
+  if (current3d === id) { requestAnimationFrame(() => scene?.setInset(insets(), true)); return; }
+  current3d = id; site = SITES[id]; selected = null; view = 0; year = 12;
+  $('card').hidden = true;
+  state = load();
+  $('name').innerHTML = site.name; $('address').textContent = site.address;
+  $('notes').innerHTML = site.notes;
+  $('pictures').innerHTML = site.pictures.map(([src, w, h, text]) => `<figure><a href="${src}" target="_blank" rel="noopener"><img src="${src}" ${w ? `width="${w}" height="${h}"` : ''} loading="lazy" alt="${text.replace(/<[^>]*>/g, '')}"></a><figcaption>${text}</figcaption></figure>`).join('');
+  buildViews(); markView();
+  update(true); fillInputs();
+  $('t-r').click();
+  return showScene(id);
 }
 
-async function loadScene() {
+async function showScene(id) {
+  $('loading').textContent = 'Loading the building'; $('loading').hidden = false; $('view').style.visibility = 'hidden';
   try {
-    const { createScene } = await import('./scene.js');
-    scene = await createScene($('view'), {
-      onPick, onHover, onMove: closeCard,
-      state: () => ({ residentialOnly: residentialOnly(), retail: flags(state).retail }),
+    started ??= import('./scene.js').then(({ createScene }) => {
+      let width = innerWidth;
+      const made = createScene($('view'), {
+        onPick, onHover, onMove: closeCard,
+        state: () => ({ residentialOnly: residentialOnly(), retail: flags(state).retail }),
+      });
+      new ResizeObserver(() => { if ($('building').hidden) return; made.setInset(insets(), innerWidth === width); width = innerWidth; }).observe($('stage'));
+      return made;
     });
+    const made = await started;
+    scene = null;
+    await made.load(SITES[id]);
+    if (current3d !== id) return;                    // another building was opened meanwhile
+    scene = made;
     scene.setUnits(solution);
     scene.setInset(insets(), true);
     scene.setView(view, true);
-    $('loading').hidden = true;
-    let width = innerWidth;
-    new ResizeObserver(() => { if ($('building').hidden) return; scene.setInset(insets(), innerWidth === width); width = innerWidth; }).observe($('stage'));
+    $('view').style.visibility = ''; $('loading').hidden = true;
   } catch (err) {
     console.error(err);
     $('loading').textContent = 'The 3D model did not open in this browser. The returns still work.';

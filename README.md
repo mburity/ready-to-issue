@@ -1,6 +1,11 @@
 # Ready to Issue
 
-A catalogue of historic buildings in Cleveland. The first page shows 16 buildings on a map or in a grid. Superior Lofts, at 1729 Superior Ave, opens as an interactive study with a 3D model, furnished floors, an editable unit mix, and returns with each tax incentive on or off. The other 15 are placeholders.
+A catalogue of historic buildings in Cleveland. The first page shows 16 buildings on a map or in a grid. Three of them open as an interactive study, with a 3D model, furnished floors, an editable unit mix, homes that can become offices or shops, and returns with each tax incentive on or off:
+
+- **Superior Lofts**, a four-floor paper box factory, drawn from the project's Rhino model.
+- **Rockefeller Building**, a 17-floor office tower, and **Warner & Swasey**, a five-floor factory. Both are drawn from published measurements, with estimated floor plans, and already belong to other developers. The studies are independent.
+
+The other 13 are placeholders.
 
 **Site:** https://mburity.github.io/ready-to-issue/
 
@@ -18,18 +23,23 @@ There is no build step: the site is plain HTML, CSS and JavaScript. Whatever lan
 |---|---|
 | `src/buildings.js` | Buildings on the first page, with photo credits |
 | `src/home.js` | Map and catalogue |
-| `src/app.js` | Superior Lofts page |
-| `src/model.js` | Financial model and starting inputs |
-| `src/layout.js` | Homes on each floor, and how a new mix is fitted |
-| `src/plan.js` | Fixed walls, stairs, elevators, support rooms and shops |
-| `src/furniture.js` | Illustrative partitions and furniture in the homes |
-| `src/scene.js` | 3D scene (three.js) |
-| `data/` | Building shell exported from the Rhino model |
+| `src/app.js` | Building page |
+| `src/superior.js`, `src/rockefeller.js`, `src/warner-swasey.js` | One building each: floors, homes, fixed rooms, costs, pictures and sources |
+| `src/model.js` | Financial model and shared starting inputs |
+| `src/layout.js` | How a unit mix is fitted on the floors |
+| `src/massing.js` | Simple exteriors for buildings without a Rhino model |
+| `src/furniture.js`, `src/fittings.js` | Illustrative partitions and furniture |
+| `src/scene.js`, `src/boxes.js` | 3D scene (three.js) |
+| `data/` | Superior Lofts shell exported from the Rhino model |
 | `tools/export_rhino.py` | Rebuilds `data/` from the `.3dm` (`pip install rhino3dm`) |
 | `tests/` | `npm test` |
 
+## Add a building
+
+Copy `src/warner-swasey.js`, change the measurements, rooms, costs and sources, then add it to `SITES` in `src/app.js` and give its entry in `src/buildings.js` an `href`.
+
 ## Credits
 
-Map: OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. Building photos: Wikimedia Commons, cropped; authors and licenses are in `src/buildings.js` and on each card, and the photos keep their own licenses. Libraries in `vendor/`: three.js (MIT) and MapLibre GL JS (BSD 3-Clause).
+Map: OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. Building photos: Wikimedia Commons, trimmed to fit; authors and licenses are in `src/buildings.js` on each card and under each picture, and the photos keep their own licenses. Libraries in `vendor/`: three.js (MIT) and MapLibre GL JS (BSD 3-Clause).
 
 This is an academic study, not an appraisal or investment advice. Sources and simplifications are in the site's **Sources** tab.

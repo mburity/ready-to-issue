@@ -1,16 +1,16 @@
-import { openBuilding } from './app.js';
+import { openBuilding, SITES } from './app.js';
 import { openHome } from './home.js';
 
 const $ = id => document.getElementById(id);
 
 function route() {
-  const building = location.hash === '#/superior-lofts';
-  $('home').hidden = building;
-  $('building').hidden = !building;
-  document.body.dataset.page = building ? 'building' : 'home';
-  document.title = building ? 'Superior Lofts | Ready to Issue' : 'Ready to Issue';
+  const id = location.hash.slice(2), site = Object.hasOwn(SITES, id) ? SITES[id] : null;
+  $('home').hidden = !!site;
+  $('building').hidden = !site;
+  document.body.dataset.page = site ? 'building' : 'home';
+  document.title = site ? `${site.name.replace('&amp;', '&')} | Ready to Issue` : 'Ready to Issue';
   scrollTo(0, 0);
-  if (building) openBuilding(); else openHome();
+  if (site) openBuilding(id); else openHome();
 }
 addEventListener('hashchange', route);
 route();

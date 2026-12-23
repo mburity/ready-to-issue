@@ -1,7 +1,5 @@
 // Simplified yearly model, before income tax: year 0 = 2027, sale in year 12 = 2039.
 export const G = 1.03;
-export const BUILDING_SF = 62864;
-export const RETAIL_SF = 8102;
 
 // Gross rent limit at 60% of median income (Cleveland, 2026), utilities included.
 export const LIHTC_CAP = { st: 1102.5, b1: 1181.25, b2: 1417.5 };
@@ -14,9 +12,13 @@ export const DEFAULTS = {
   aff: 25, cr: 16.07, vac: 7,
   price: 1092000, hard: 120.89, ltv: 12.5, goal: 8,
   lihtcPrice: 0.827,
+  or: 19.57, ovac: 25, oex: 8, ocap: 12.3,   // offices: $/SF per year, % empty, running cost $/SF, sale cap rate
+  grant: 0,
 };
 
 const TYPES = ['st', 'b1', 'b2'];
+const CAP = 7.5, FEE = 0.96, FULL_TAX = 1.59;  // sale cap rate %, income after management, property tax $/SF
+const NONE = { n: 0, sf: 0 };
 
 export const npv = (c, r) => c.reduce((s, x, i) => s + x / (1 + r) ** i, 0);
 
@@ -39,21 +41,25 @@ export function controlledRent(p, t, type, sf) {
 
 /**
  * p: inputs (DEFAULTS); t: switches { cra, lihtc, lihtcRate: 4|9, fed, ohio, retail };
- * mix: { st: {n, sf}, b1: …, b2: … }, where sf is the average area per home.
+ * mix: { st: {n, sf}, b1, b2, of, sh }, where sf is the average area per home, office or shop;
+ * building: { sf, retail }, total floor area and ground-floor shops.
  */
-export function calc(p, t, mix) {
-  const sf = BUILDING_SF;
+export function calc(p, t, mix, building) {
+  const { sf, retail } = building, { of = NONE, sh = NONE } = mix, offices = of.n * of.sf, shops = sh.n * sh.sf;
   const n = TYPES.reduce((s, k) => s + mix[k].n, 0);
   const net = TYPES.reduce((s, k) => s + mix[k].n * mix[k].sf, 0);
   const af = p.aff / 100;
   const residential = 12 * TYPES.reduce((s, k) => s + mix[k].n *
     ((1 - af) * marketRent(p, k, mix[k].sf) + af * controlledRent(p, t, k, mix[k].sf)), 0);
-  const commercial = t.retail ? RETAIL_SF * p.cr : 0;
+  const commercial = ((t.retail ? retail : 0) + shops) * p.cr;
   const egi = residential * (1 - p.vac / 100 - 0.01) + commercial * 0.9;
+  const officeRent = offices * p.or, officeNet = (officeRent * (1 - p.ovac / 100) * FEE - p.oex * offices) * G ** 3;
 
   const cra = t.cra && n > 0 && p.aff >= MIN_CRA;
-  const taxFull = 1.59 * sf, tax = cra ? taxFull * 0.456 : taxFull;
-  const noi = (egi * 0.96 - 4000 * n - tax) * G ** 3;          // 2030
+  // Upper floors turned into offices or shops pay the full property tax.
+  const covered = net / (net + offices + shops || 1);
+  const taxFull = FULL_TAX * sf, tax = cra ? taxFull * (1 - 0.544 * covered) : taxFull;
+  const noi = (egi * FEE - 4000 * n - tax) * G ** 3 + officeNet;   // 2030
 
   const hard = p.hard * sf;
   const lihtcOn = t.lihtc && n > 0 && p.aff >= MIN_LIHTC;
@@ -69,7 +75,7 @@ export function calc(p, t, mix) {
   const fedOn = t.fed && passes;
   const fed = fedOn ? qre * 0.2 * 0.85 : 0;
   const ohio = t.ohio && fedOn ? Math.min(qre * 0.25, 5e6) * 0.965 : 0;
-  const resShare = net / (net + (t.retailSpace ? RETAIL_SF : 0) || 1);
+  const resShare = net / (net + (t.retailSpace ? retail : 0) + offices + shops || 1);
   const basis = (qre - (fedOn ? qre * 0.2 : 0)) * resShare;
   const lihtc = lihtcOn ? basis * af * (t.lihtcRate / 100) * 10 * p.lihtcPrice : 0;
 
@@ -81,15 +87,17 @@ export function calc(p, t, mix) {
 
   const c = Array(13).fill(0);
   c[0] = -0.039 * cost;
-  c[1] = -0.647 * cost + 0.2 * lihtc;
-  c[2] = -0.314 * cost + loan + 0.25 * fed + 0.4 * lihtc + 0.067 * noi;
+  c[1] = -0.647 * cost + 0.2 * lihtc + 0.5 * p.grant;
+  c[2] = -0.314 * cost + loan + 0.25 * fed + 0.4 * lihtc + 0.067 * noi + 0.5 * p.grant;
   for (let y = 3; y <= 12; y++) c[y] = noi * G ** (y - 3) - debt;
   c[3] += 0.55 * fed + ohio + 0.4 * lihtc;
   c[4] += 0.2 * fed;
   const benefit = (taxFull - tax) * G ** 13;
   const fwd = noi * G ** 10 - benefit;
   const pv = benefit / 0.05 * (1 - (G / 1.08) ** 5);           // five remaining years of the abatement
-  const sale = Math.max(0, fwd / 0.075 + pv);
+  // Offices sell at their own cap rate, after their share of the property tax.
+  const fwdOffice = (officeNet - FULL_TAX * offices * G ** 3) * G ** 10;
+  const sale = Math.max(0, (fwd - fwdOffice) / (CAP / 100) + fwdOffice / (p.ocap / 100) + pv);
   c[12] += sale * 0.975 - balance;
 
   const flows = c.map((total, y) => {                          // what each year's total is made of
@@ -100,9 +108,9 @@ export function calc(p, t, mix) {
   });
   const inflow = c.reduce((s, x) => s + Math.max(0, x), 0);
   const outflow = -c.reduce((s, x) => s + Math.min(0, x), 0);
-  const credits = fed + ohio + lihtc;
+  const credits = fed + ohio + lihtc + p.grant;
   return {
-    n, net, residential, commercial, noi, parts, cost, cra, lihtcOn, fedOn, passes, fed, ohio, lihtc,
+    n, net, offices, shops, residential, commercial, officeRent, noi, parts, cost, cra, lihtcOn, fedOn, passes, fed, ohio, lihtc,
     loan, debt, sale, cash: c, flows, putIn: outflow, received: inflow, profit: inflow - outflow, taxSaved: cra ? taxFull - tax : 0,
     equity: Math.max(0, cost - credits - loan),
     irr: irr(c), npv: npv(c, p.goal / 100), multiple: outflow ? inflow / outflow : null,

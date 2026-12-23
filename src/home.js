@@ -2,7 +2,7 @@ import { BUILDINGS } from './buildings.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const open = BUILDINGS.find(b => b.href);
+const live = BUILDINGS.filter(b => b.href);
 let ready = false, map = null;
 
 const credit = b => (b.credit ? `<p class="credit"><a href="${b.source}" target="_blank" rel="noopener">Photo</a>: ${esc(b.credit)}, ${b.licenseUrl ? `<a href="${b.licenseUrl}" target="_blank" rel="noopener">${esc(b.license)}</a>` : esc(b.license)}</p>` : '');
@@ -11,11 +11,10 @@ const image = (b, size = '') => `<img src="assets/buildings/${b.id}.jpg" alt="${
 export function openHome() {
   if (ready) { map?.resize(); return; }
   ready = true;
-  $('feature').innerHTML = `<div class="photo">${image(open)}</div><div class="body"><h2>${open.name}</h2><p>${open.address}. ${open.note}</p>
-    <a class="go" href="${open.href}">Go to building</a>${credit(open)}</div>`;
-  $('grid').innerHTML = BUILDINGS.map(b => `<article class="tile ${b.href ? 'live' : ''}">
+  $('feature').innerHTML = `<h2>Ready to explore</h2>${live.map(b => `<a class="pick" href="${b.href}">${image(b)}<span><b>${esc(b.name)}</b><small>${b.note}</small></span></a>`).join('')}`;
+  $('grid').innerHTML = [...live, ...BUILDINGS.filter(b => !b.href)].map(b => `<article class="tile ${b.href ? 'live' : ''}">
     <div class="photo">${image(b, 'loading="lazy"')}${b.href ? '' : '<span class="soon">Coming soon</span>'}</div>
-    <div class="body"><h2>${b.name}</h2><p>${b.address}</p>${b.href ? `<a class="go" href="${b.href}">Go to building</a>` : ''}${credit(b)}</div></article>`).join('');
+    <div class="body"><h2>${esc(b.name)}</h2><p>${b.address}</p>${b.href ? `<a class="go" href="${b.href}">Go to building</a>` : ''}${credit(b)}</div></article>`).join('');
   $('modes').addEventListener('click', e => { if (e.target.dataset.mode) show(e.target.dataset.mode); });
   drawMap();
 }
@@ -59,7 +58,7 @@ async function drawMap() {
     const el = document.createElement(b.href ? 'a' : 'div');
     el.className = `pin ${b.href ? 'live' : ''}`;
     if (b.href) { el.href = b.href; el.setAttribute('aria-label', `Go to ${b.name}`); } else { el.tabIndex = 0; el.setAttribute('role', 'img'); el.setAttribute('aria-label', `${b.name}, coming soon`); }
-    el.innerHTML = `<span class="face">${image(b)}</span><span class="tag"><b>${b.name}</b>${b.href ? 'Go to building' : `${b.address}<i>Coming soon</i>`}</span>`;
+    el.innerHTML = `<span class="face">${image(b)}</span><span class="tag"><b>${esc(b.name)}</b>${b.href ? 'Go to building' : `${b.address}<i>Coming soon</i>`}</span>`;
     new lib.Marker({ element: el, anchor: 'center' }).setLngLat([b.at[1], b.at[0]]).addTo(map);
   }
 }

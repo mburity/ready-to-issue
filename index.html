@@ -24,10 +24,10 @@
     </div>
   </header>
   <div id="catalogue" hidden><div id="grid"></div>
-    <p class="note">Locations are approximate. Photos come from Wikimedia Commons and are trimmed to fit; each card names the author and license.</p></div>
+    <p class="note">Locations are approximate. Photos come from Wikimedia Commons and are trimmed to fit. Each card names the author and license.</p></div>
   <div class="glass" id="area" hidden><div class="seg" role="group" aria-label="Map area">
     <button type="button" data-area="downtown" aria-pressed="true">Downtown</button><button type="button" data-area="all" aria-pressed="false">All 16 buildings</button></div></div>
-  <article class="glass" id="feature" aria-label="Superior Lofts"></article>
+  <article class="glass" id="feature" aria-label="Buildings you can open"></article>
 </main>
 
 <div id="building" hidden>
@@ -38,24 +38,15 @@
 
 <header class="glass bar" id="top">
   <a class="back" href="#/" aria-label="All buildings"><svg viewBox="0 0 12 20" width="9" height="15" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-  <div class="title"><h1>Superior Lofts</h1><p>1729 Superior Ave, Cleveland</p></div>
-  <div class="seg" id="views" role="group" aria-label="View">
-    <button type="button" data-view="0" aria-pressed="true">Exterior</button>
-    <button type="button" data-view="1" aria-pressed="false">Ground</button>
-    <button type="button" data-view="2" aria-pressed="false">2</button>
-    <button type="button" data-view="3" aria-pressed="false">3</button>
-    <button type="button" data-view="4" aria-pressed="false">4</button>
-  </div>
+  <div class="title"><h1 id="name"></h1><p id="address"></p></div>
+  <div class="seg" id="views" role="group" aria-label="View"></div>
 </header>
 
 <section class="glass panel" id="mix" aria-labelledby="mix-h">
-  <div class="head"><h2 id="mix-h">Unit mix</h2></div>
-  <p class="big"><span id="total"></span> <small>homes</small></p>
-  <div class="seg full" id="presets" role="group" aria-label="Version">
-    <button type="button" data-preset="project">Project</button>
-    <button type="button" data-preset="large">1-bedroom test</button>
-  </div>
+  <div class="head"><h2 id="mix-h">Unit mix</h2><button type="button" class="link" id="mix-reset" hidden>Reset</button></div>
+  <p class="big"><span id="total"></span> <small id="total-unit"></small></p>
   <div id="steppers"></div>
+  <p id="work"></p>
   <p class="note" id="mix-note" role="status"></p>
 </section>
 
@@ -69,8 +60,8 @@
   <div role="tabpanel" id="p-r" aria-labelledby="t-r" class="scroll">
     <div class="hero" aria-live="polite"><p>Investor's yearly return (IRR)</p><p class="irr" id="irr"></p><p id="goal"></p></div>
     <div class="group">
-      <div class="row"><span>Use</span><div class="seg" id="use" role="group" aria-label="Use">
-        <button type="button" data-use="mix">Mixed</button><button type="button" data-use="res">Residential only</button></div></div>
+      <div class="row"><div class="seg full" id="use" role="group" aria-label="Use">
+        <button type="button" data-use="mix">Mixed</button><button type="button" data-use="res">Residential</button><button type="button" data-use="com">Commercial</button></div></div>
       <div id="switches"></div>
       <div class="row col"><label for="aff">Controlled rent <output id="aff-out"></output></label>
         <input type="range" id="aff" min="0" max="100" step="5"></div>
@@ -94,20 +85,20 @@
   </div>
   <div role="tabpanel" id="p-i" aria-labelledby="t-i" class="scroll" hidden><div id="pictures"></div></div>
   <div role="tabpanel" id="p-f" aria-labelledby="t-f" class="scroll text" hidden>
-    <h3>What is real in the model</h3>
-    <p>The facade and floors come from the project's Rhino model. Walls, stairs and support rooms follow its corrected level 3 and the project's ground-floor plan. Partitions and furniture inside the homes are illustrative.</p>
-    <p>Changing the counts redraws the floors automatically, as a study only. Clicking a home changes its type and keeps its outer walls.</p>
-    <p>In residential-only use, the ground-floor homes assume new windows and zoning approval. That extra cost is not included.</p>
+    <div id="notes"></div>
+    <h3>Changing the building</h3>
+    <p>Changing the counts redraws the floors automatically, as a study only. Clicking a home changes its type, or makes it an office or a shop, and keeps its outer walls. The conversion cost per square foot stays the same for every use.</p>
+    <p><strong>Homes and offices on one floor</strong> are generally allowed by the US building code when fire-rated walls separate them, <a href="https://www.woodworks.org/wp-content/uploads/solution_paper_Mixed-Use-Building_Requirements_05.2026.pdf">typically for one hour with sprinklers</a>. Zoning is local. Cleveland's Downtown Residential district, for example, <a href="https://codelibrary.amlegal.com/codes/cleveland/latest/cleveland_oh/0-0-0-13387">asks for at least 51% homes</a>. The district of this building has not been checked.</p>
     <h3>Taxes and credits</h3>
-    <p><strong>Tax exemption</strong> is Cleveland's property tax abatement (CRA), for 15 years. The model asks for 25% <a href="https://www.clevelandohio.gov/sites/clevelandohio/files/cd/tax-abatement/2024TaxAbatementProgramChart0825.pdf">affordable homes</a>, the strictest tier. The tier for this address has not been checked.</p>
+    <p><strong>Tax exemption</strong> is Cleveland's property tax abatement (CRA), for 15 years. The model asks for 25% <a href="https://www.clevelandohio.gov/sites/clevelandohio/files/cd/tax-abatement/2024TaxAbatementProgramChart0825.pdf">affordable homes</a>, the strictest tier. The tier for this address has not been checked. Homes turned into offices or shops lose it.</p>
     <p><strong>LIHTC</strong> asks for 40% of homes at up to 60% of median income (<a href="https://ohiohome.org/compliance/documents/HOME-IncomeLimits-2026.pdf">2026 limits</a>). The credit sells at <a href="https://www.taxcreditadvisor.com/wp-content/uploads/2026/11/TCA-Housing-Tax-Credit-Monitor_December_2026_final.pdf">$0.827 per dollar</a>, the median for October and November 2026. The 9% credit is competitive. The 4% credit needs <a href="https://www.nixonpeabody.com/insights/alerts/2025/07/16/low-income-housing-and-community-development-tax-credits-in-the-big-beautiful-bill">tax-exempt bonds</a>, whose lower interest is not included. The 5% extra cost is this site's estimate. Compliance lasts at least 15 years, while the model sells in the tenth year of operation.</p>
-    <p><strong>Federal historic credit</strong>: <a href="https://www.irs.gov/businesses/small-businesses-self-employed/tax-aspects-of-the-historic-preservation-tax-incentives-faqs">20% of qualified costs</a>, at a net value of 85%. The building is on the <a href="https://npgallery.nps.gov/GetAsset/c6ff7231-ec3e-49a7-bdb8-c091a0656798">National Register</a>.</p>
+    <p><strong>Federal historic credit</strong>: <a href="https://www.irs.gov/businesses/small-businesses-self-employed/tax-aspects-of-the-historic-preservation-tax-incentives-faqs">20% of qualified costs</a>, at a net value of 85%.</p>
     <p><strong>Ohio historic credit</strong>: <a href="https://dam.assets.ohio.gov/image/upload/development.ohio.gov/community/redevelopment/OHPTC_Application_Guide_-_Round_37.docx.pdf">up to 25%, capped at $5 million, awarded competitively</a>. The model uses the maximum.</p>
     <h3>Rents and costs</h3>
     <p>Market: downtown averages, <a href="https://www.rentcafe.com/average-rent-market-trends/us/oh/cleveland/downtown-cleveland/">RentCafe, November 2026</a>, turned into rent per square foot by type. A large studio can therefore show more rent than a 1-bedroom of the same size. Controlled: <a href="https://www.huduser.gov/datasets/fmr/fmr2027/summary?year=2027&amp;reporttype=hmfa&amp;hmfa=METRO17410N17460&amp;sa_override=1">HUD Fair Market Rents for 2027</a>. Shops: <a href="https://www.matthews.com/insights/cleveland-retail-q3-2026">Matthews</a>.</p>
-    <p>The purchase uses the county value <a href="https://neo-trans.blog/?p=59662">quoted in the press</a>, because the building has no listed price. The construction cost is an academic estimate from the project, without a contractor's quote.</p>
+    <p>Offices: <a href="https://www.cbre.com/insights/figures/cleveland-office-figures-q3-2026">CBRE, third quarter of 2026</a>, for the $19.57 rent and about 25% downtown vacancy, and <a href="https://www.lee-associates.com/wp-content/uploads/2026/10/2026-Q3-Cleveland-OH-Office.pdf">Lee &amp; Associates</a> for the 12.3% sale cap rate. The $8 per SF in running costs is this site's estimate.</p>
     <h3>How the numbers work</h3>
-    <p>Yearly model before income tax, 2027 to 2039: construction until 2029, ten years of operation, then a sale. Fixed: 3% yearly growth, $4,000 per home in expenses, 6.5% interest and a sale at a 7.5% cap rate.</p>
+    <p>Yearly model before income tax, 2027 to 2039: construction until 2029, ten years of operation, then a sale. Fixed: 3% yearly growth, $4,000 per home in expenses, 6.5% interest and a sale at a 7.5% cap rate for homes and shops.</p>
     <p>This is an academic study, not an appraisal or investment advice.</p>
   </div>
 </section>
