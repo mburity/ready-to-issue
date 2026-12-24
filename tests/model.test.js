@@ -273,3 +273,33 @@ test('Rockefeller: laundry rooms follow the number of homes, with one gym on lev
   for (const [homes, rooms] of [[0, 0], [70, 0], [71, 1], [272, 3], [351, 5]]) assert.equal(upper(homes).length, rooms, `${homes} homes`);
   assert.deepEqual(rockefeller.levels.map((_, i) => i + 1).filter(f => rockefeller.plan(f, 300).spaces.some(x => x.name === 'Gym')), [15]);
 });
+
+test('hotel floors replace the homes of whole floors, in every building', () => {
+  for (const s of SITES) for (const n of [1, s.layout.floors]) {
+    const plan = s.layout.hotel(n), { units, free } = plan.solve(plan.projectMix, 'mix'), rooms = units.filter(u => u.type === 'ho');
+    noOverlaps({ units, free });
+    assert.ok(rooms.length && plan.taken.length === n, s.id);
+    for (const u of units.filter(x => plan.taken.includes(x.floor))) assert.equal(u.type, 'ho');
+    const seen = new Set();
+    for (const u of rooms) { const [w, d] = unitSize(u), key = [w.toFixed(1), d.toFixed(1)].join(); if (seen.has(key)) continue; seen.add(key); assert.ok(allowedTypes(u).includes('ho') && layouts(u).length, `${s.id} ${unitId(u)} ${key}`); for (const l of layouts(u)) walkable(`${s.id} ho ${key}`, w, d, l.entry, l); }
+    const r = calc({ ...DEFAULTS, ...s.finance.inputs }, T, mixAreas(units), { ...s.finance, floors: s.levels.length }), lines = development(r), o = running(r);
+    assert.equal(r.rooms, rooms.length); assert.ok(r.hotelRent > 0 && Math.abs(o.noi - r.noi) < 1 && Math.abs(lines.reduce((a, x) => a + x.total, 0) - r.cost) < 1);
+  }
+});
+
+test('each incentive follows the size, the uses and the taxes of the building', () => {
+  const small = run(P, { ...T, tmud: true, tif: true, port: true, city: true }), none = run(P, { ...T, fed: false, ohio: false, cra: false });
+  assert.ok(small.need.tmud && small.tmud === 0);
+  assert.ok(run(P, { ...T, port: true }).cost < run(P, T).cost && run(P, { ...T, city: true }).equity < run(P, T).equity - 1e6);
+  // the TIF only counts what the abatement leaves
+  const both = run(P, { ...T, tif: true }), alone = run(P, { ...T, cra: false, tif: true });
+  assert.ok(both.tif > 0 && both.tif < alone.tif && both.tif + both.taxSaved < 0.6 * P.ptax * superior.finance.sf + alone.tif);
+  assert.ok(both.irr > run(P, T).irr && none.irr < run(P, T).irr);
+  const big = (extra, t = {}, a = areas) => calc({ ...P, ...extra }, { ...T, tmud: true, ...t }, a, { sf: 400000, retail: 5000, floors: 9 });
+  assert.ok(Math.abs(big({}).tmud - 0.9 * 0.1 * (big({}).cost - big({}).parts.purchase)) < 1);
+  assert.equal(big({ hard: 900 }).tmud, 20e6 * 0.9);
+  assert.ok(big({}, { retail: false }).need.tmud);                   // homes alone are one use
+  assert.equal(run({ ...P, tmudAward: 7e6 }, { ...T, tmud: true }).tmud, 6.3e6);
+  assert.ok(run({ ...P, ohioMax: 1e6 }, T).ohio < 1e6);
+  assert.ok(Math.abs(run({ ...P, aff: 60, lihtcMax: 1e5 }, { ...T, lihtc: true }).lihtc - 1e6 * P.lihtcPrice) < 1);
+});

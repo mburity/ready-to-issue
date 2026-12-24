@@ -14,6 +14,10 @@ export const DEFAULTS = {
   lihtcPrice: 0.827,
   or: 19.57, ovac: 25, oex: 8, ocap: 12.3,   // offices: $/SF per year, % empty, running cost $/SF, sale cap rate
   grant: 0,
+  lihtcMax: 0, ohioMax: 0,                             // housing credits a year and Ohio historic credit already awarded, $; 0 for the general limits
+  tmudPrice: 0.9, tmudAward: 0,                        // price of the mixed-use credit; an award already made, $, takes the place of the estimate
+  city: 1000000,                                       // low-interest loan from the city, $
+  hadr: 167, hocc: 60, hcost: 70, hffe: 22900, hopen: 5500, hcap: 8.5,   // hotel: room rate, % occupied, costs before property tax (% of revenue), furniture and opening ($ per room), sale cap rate
   // Cost to build
   close: 2,                                            // closing, % of the purchase
   cont: 7.5, design: 9,                                // contingency, % of construction and cleanup; design, % of construction
@@ -28,6 +32,14 @@ const TYPES = ['st', 'b1', 'b2', 'b3', 'b4'];
 const CAP = 7.5;                                       // sale cap rate, %
 const QUALIFIED = 1.0575 / 1.165;                      // share of construction, design and contingency that earns the historic credits
 const NONE = { n: 0, sf: 0 }, EMPTY = { st: NONE, b1: NONE, b2: NONE, b3: NONE, b4: NONE };
+
+// Rules of the incentives; the sources are in incentives.js.
+export const TMUD = { share: 0.1, max: 20e6, cost: 50e6, floors: 15, sf: 350000 };
+const TIF_SHARE = 0.38;                                // part of the property tax that does not go to the schools
+const PORT_SAVING = 0.02;                              // sales tax on materials, as a share of construction
+const CITY = { share: 1 / 3, rate: 0.04, years: 20, gift: 180000 };    // most of the cost a city loan can cover, its terms, and the usual forgivable loan
+/** Years of a yearly amount that grows 3%, in today's money at 8%. */
+const worth = n => (1 - (G / 1.08) ** n) / 0.05;
 
 export const npv = (c, r) => c.reduce((s, x, i) => s + x / (1 + r) ** i, 0);
 
@@ -49,12 +61,13 @@ export function controlledRent(p, t, type, sf) {
 }
 
 /**
- * p: inputs (DEFAULTS); t: switches { cra, lihtc, lihtcRate: 4|9, fed, ohio, retail };
- * mix: { st: {n, sf}, b1, b2, b3, b4, of, sh }, where sf is the average area per home, office or shop;
- * building: { sf, retail }, total floor area and ground-floor shops.
+ * p: inputs (DEFAULTS); t: switches { cra, lihtc, lihtcRate: 4|9, fed, ohio, tmud, tif, port, city, retail };
+ * mix: { st: {n, sf}, b1, b2, b3, b4, of, sh, ho }, where sf is the average area per home, office, shop or hotel room;
+ * building: { sf, retail, floors }, total floor area, ground-floor shops and number of floors.
+ * need: what keeps each incentive from counting in this building, when something does.
  */
 export function calc(p, t, mix, building) {
-  const { sf, retail } = building, { of = NONE, sh = NONE } = mix, offices = of.n * of.sf, shops = sh.n * sh.sf;
+  const { sf, retail, floors = 0 } = building, { of = NONE, sh = NONE, ho = NONE } = mix, offices = of.n * of.sf, shops = sh.n * sh.sf, hotel = ho.n * ho.sf;
   mix = { ...EMPTY, ...mix };
   const n = TYPES.reduce((s, k) => s + mix[k].n, 0);
   const net = TYPES.reduce((s, k) => s + mix[k].n * mix[k].sf, 0);
@@ -65,71 +78,94 @@ export function calc(p, t, mix, building) {
   const egi = residential * (1 - p.vac / 100 - 0.01) + commercial * 0.9;
   const officeRent = offices * p.or, officeNet = (officeRent * (1 - p.ovac / 100) * FEE - p.oex * offices) * G ** 3;
 
-  const cra = t.cra && n > 0 && p.aff >= MIN_CRA;
-  // Upper floors turned into offices or shops pay the full property tax.
-  const covered = net / (net + offices + shops || 1);
-  const taxFull = p.ptax * sf, tax = cra ? taxFull * (1 - 0.544 * covered) : taxFull;
-  const noi = (egi * FEE - perHome * n - tax) * G ** 3 + officeNet;   // 2030
+  const hotelRent = ho.n * 365 * p.hadr * p.hocc / 100, hotelNet = hotelRent * (1 - p.hcost / 100) * G ** 3;
 
-  const hard = p.hard * sf;
+  const cra = t.cra && n > 0 && p.aff >= MIN_CRA;
+  // Upper floors turned into offices, shops or hotel rooms pay the full property tax.
+  const covered = net / (net + offices + shops + hotel || 1);
+  const taxFull = p.ptax * sf, abated = cra ? taxFull * (1 - 0.544 * covered) : taxFull;
+  const saved = t.port ? PORT_SAVING * p.hard * sf : 0, hard = p.hard * sf - saved;
   const lihtcOn = t.lihtc && n > 0 && p.aff >= MIN_LIHTC;
   const parts = {
     purchase: p.price * (1 + p.close / 100), construction: hard, environmental: p.env * sf, design: p.design / 100 * hard,
     contingency: p.cont / 100 * (hard + p.env * sf), legal: p.legal * sf, permits: p.permits * sf, finance: p.fin * sf, holding: p.hold * sf,
-    leasing: p.mkt * n, lawsuits: p.suits,
+    leasing: p.mkt * n, lawsuits: p.suits, hotel: ho.n * (p.hffe + p.hopen),
   };
   const base = Object.values(parts).reduce((a, b) => a + b, 0);
   parts.lihtc = lihtcOn ? p.lfee / 100 * base : 0;             // structuring: legal, agency, monitoring
   parts.developer = p.devfee / 100 * base;
   const cost = Object.values(parts).reduce((a, b) => a + b, 0);
 
+  // The TIF returns part of the new taxes that are still paid after the abatement, so the two never count the same dollar.
+  // Today's tax does not count: its share is taken as the price over the whole cost.
+  const back = paid => (t.tif ? TIF_SHARE * Math.max(0, paid - taxFull * p.price / (cost || 1)) : 0), tif = back(abated), tax = abated - tif;
+  const noi = (egi * FEE - perHome * n - tax) * G ** 3 + officeNet + hotelNet;   // 2030
+
   const qre = QUALIFIED * hard * (1 + (p.design + p.cont) / 100), passes = qre > Math.max(5000, p.price);
   const fedOn = t.fed && passes;
   const fed = fedOn ? qre * 0.2 * 0.85 : 0;
-  const ohio = t.ohio && fedOn ? Math.min(qre * 0.25, 5e6) * 0.965 : 0;
-  const resShare = net / (net + (t.retailSpace ? retail : 0) + offices + shops || 1);
+  const ohio = t.ohio && fedOn ? Math.min(qre * 0.25, p.ohioMax || 5e6) * 0.965 : 0;
+  const resShare = net / (net + (t.retailSpace ? retail : 0) + offices + shops + hotel || 1);
   const basis = (qre - (fedOn ? qre * 0.2 : 0)) * resShare;
-  const lihtc = lihtcOn ? basis * af * (t.lihtcRate / 100) * 10 * p.lihtcPrice : 0;
+  const lihtc = lihtcOn ? Math.min(basis * af * (t.lihtcRate / 100), p.lihtcMax || Infinity) * 10 * p.lihtcPrice : 0;
+
+  // Mixed-use credit: large projects with two or more uses. The purchase is left out of its base.
+  const uses = [n, offices, (t.retail ? retail : 0) + shops, hotel].filter(x => x > 0).length, eligible = cost - parts.purchase;
+  const need = {
+    cra: !n ? 'Needs homes.' : p.aff < MIN_CRA ? `Needs ${MIN_CRA}% affordable homes.` : '',
+    lihtc: !n ? 'Needs homes.' : p.aff < MIN_LIHTC ? `Needs ${MIN_LIHTC}% affordable homes.` : '',
+    fed: passes ? '' : 'Rehabilitation costs must exceed the purchase price.',
+    ohio: !passes ? 'Rehabilitation costs must exceed the purchase price.' : t.fed ? '' : 'Needs the federal historic credit.',
+    tmud: p.tmudAward ? '' : floors < TMUD.floors && sf < TMUD.sf ? `Needs ${TMUD.floors} floors or ${TMUD.sf.toLocaleString('en-US')} SF.` : eligible <= TMUD.cost ? 'Needs more than $50M in costs without the purchase.' : uses < 2 ? 'Needs two uses, such as homes and a hotel.' : '',
+    tif: '', port: '', city: '',
+  };
+  const tmud = t.tmud && !need.tmud ? (p.tmudAward || Math.min(TMUD.share * eligible, TMUD.max)) * p.tmudPrice : 0;
+  const cityLoan = t.city ? Math.min(p.city, cost * CITY.share) : 0, gift = t.city ? CITY.gift : 0;
 
   const pmt = 12 * (0.065 / 12) / (1 - (1 + 0.065 / 12) ** -360);
   const loan = Math.max(0, Math.min(noi / 0.07 * p.ltv / 100, noi / 1.25 / pmt));
   const debt = loan * pmt;
   let balance = loan;
+  const cityPmt = cityLoan * CITY.rate / 12 / (1 - (1 + CITY.rate / 12) ** (-12 * CITY.years)), paid = debt + 12 * cityPmt;
+  let cityLeft = cityLoan;
   for (let i = 0; i < 120; i++) balance = balance * (1 + 0.065 / 12) - debt / 12;
+  for (let i = 0; i < 120; i++) cityLeft = cityLeft * (1 + CITY.rate / 12) - cityPmt;
+  balance += cityLeft;
 
   const c = Array(13).fill(0);
   c[0] = -0.039 * cost;
-  c[1] = -0.647 * cost + 0.2 * lihtc + 0.5 * p.grant;
-  c[2] = -0.314 * cost + loan + 0.25 * fed + 0.4 * lihtc + 0.067 * noi + 0.5 * p.grant;
-  for (let y = 3; y <= 12; y++) c[y] = noi * G ** (y - 3) - debt;
-  c[3] += 0.55 * fed + ohio + 0.4 * lihtc;
+  c[1] = -0.647 * cost + 0.2 * lihtc + 0.5 * p.grant + gift;
+  c[2] = -0.314 * cost + loan + cityLoan + 0.25 * fed + 0.4 * lihtc + 0.067 * noi + 0.5 * p.grant;
+  for (let y = 3; y <= 12; y++) c[y] = noi * G ** (y - 3) - paid;
+  c[3] += 0.55 * fed + ohio + tmud + 0.4 * lihtc;
   c[4] += 0.2 * fed;
   const benefit = (taxFull - tax) * G ** 13;
   const fwd = noi * G ** 10 - benefit;
-  const pv = benefit / 0.05 * (1 - (G / 1.08) ** 5);           // five remaining years of the abatement
-  // Offices sell at their own cap rate, after their share of the property tax.
-  const fwdOffice = (officeNet - p.ptax * offices * G ** 3) * G ** 10;
-  const sale = Math.max(0, (fwd - fwdOffice) / (CAP / 100) + fwdOffice / (p.ocap / 100) + pv);
+  // What the buyer pays for: five more years of the abatement, and twenty of the TIF, which grows when the abatement ends.
+  const pv = benefit * worth(5) + back(taxFull) * G ** 13 * (worth(20) - worth(5));
+  // Offices and hotels sell at their own cap rates, after their share of the property tax.
+  const fwdOffice = (officeNet - p.ptax * offices * G ** 3) * G ** 10, fwdHotel = (hotelNet - p.ptax * hotel * G ** 3) * G ** 10;
+  const sale = Math.max(0, (fwd - fwdOffice - fwdHotel) / (CAP / 100) + fwdOffice / (p.ocap / 100) + fwdHotel / (p.hcap / 100) + pv);
   c[12] += sale * 0.975 - balance;
 
   const flows = c.map((total, y) => {                          // what each year's total is made of
     if (total <= 0) return { put: -total, rent: 0, credit: 0, sale: 0 };
     if (y < 3) return { put: 0, rent: 0, credit: total, sale: 0 };
-    const rent = Math.max(0, noi * G ** (y - 3) - debt), sold = y === 12 ? Math.min(total - rent, sale * 0.975 - balance) : 0;
+    const rent = Math.max(0, noi * G ** (y - 3) - paid), sold = y === 12 ? Math.min(total - rent, sale * 0.975 - balance) : 0;
     return { put: 0, rent, credit: Math.max(0, total - rent - sold), sale: sold };
   });
   const inflow = c.reduce((s, x) => s + Math.max(0, x), 0);
   const outflow = -c.reduce((s, x) => s + Math.min(0, x), 0);
-  const credits = fed + ohio + lihtc + p.grant;
+  const credits = fed + ohio + lihtc + tmud + gift + p.grant;
   return {
-    n, net, offices, shops, residential, commercial, officeRent, noi, parts, cost,
+    n, net, offices, shops, residential, commercial, officeRent, hotel, rooms: ho.n, hotelRent, noi, parts, cost,
     // First full year, 2030. income - management - home costs - tax - offices = noi.
     running: {
-      income: (egi + officeRent * (1 - p.ovac / 100)) * G ** 3, management: (egi + officeRent * (1 - p.ovac / 100)) * (1 - FEE) * G ** 3,
-      ...Object.fromEntries(HOME_COSTS.map(k => [k, p[k] * n * G ** 3])), taxFull: taxFull * G ** 3, tax: tax * G ** 3, offices: p.oex * offices * G ** 3,
-    }, cra, lihtcOn, fedOn, passes, fed, ohio, lihtc,
-    loan, debt, sale, cash: c, flows, putIn: outflow, received: inflow, profit: inflow - outflow, taxSaved: cra ? taxFull - tax : 0,
-    equity: Math.max(0, cost - credits - loan),
+      income: (egi + officeRent * (1 - p.ovac / 100) + hotelRent) * G ** 3, management: (egi + officeRent * (1 - p.ovac / 100)) * (1 - FEE) * G ** 3,
+      ...Object.fromEntries(HOME_COSTS.map(k => [k, p[k] * n * G ** 3])), taxFull: taxFull * G ** 3, tax: tax * G ** 3, offices: p.oex * offices * G ** 3, hotel: hotelRent * G ** 3 - hotelNet,
+    }, cra, lihtcOn, fedOn, passes, fed, ohio, lihtc, tmud, tif, saved, cityLoan, gift, need, credits,
+    loan, debt: paid, sale, cash: c, flows, putIn: outflow, received: inflow, profit: inflow - outflow, taxSaved: taxFull - abated,
+    equity: Math.max(0, cost - credits - loan - cityLoan),
     irr: irr(c), npv: npv(c, p.goal / 100), multiple: outflow ? inflow / outflow : null,
     yoc: noi / (cost - credits),
   };

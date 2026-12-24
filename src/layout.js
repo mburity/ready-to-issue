@@ -9,6 +9,7 @@ export const TYPES = {
   b4: { name: '4-bedroom', min: 1300, max: 2200, width: 50 },
   of: { name: 'Office' },
   sh: { name: 'Shop' },
+  ho: { name: 'Hotel room' },
 };
 export const HOMES = ['st', 'b1', 'b2', 'b3', 'b4'];
 const NONE = { st: 0, b1: 0, b2: 0, b3: 0, b4: 0 };
@@ -35,6 +36,7 @@ export function split(unit, type) {
   return beds && (rest === 0 || allowedTypes(main).includes('b' + rest)) ? { wing: inWing, main: rest } : null;
 }
 export function allowedTypes(unit) {
+  if (unit.type === 'ho') return unitArea(unit) >= 200 && Math.min(unit.x1 - unit.x0, unit.y1 - unit.y0) >= 11.5 ? ['ho'] : [];      // hotels take whole floors
   if (unit.wing) return Object.keys(FIT).filter(t => WORK.includes(t) || (unitArea(unit) <= largest(t) && split(unit, t)));
   const dx = unit.x1 - unit.x0, dy = unit.y1 - unit.y0, [width, depth] = alongX(unit) ? [dx, dy] : [dy, dx];
   const lit = unit.corner && unit.floor > 1, fit = depth < SHALLOW ? FIT_SHALLOW : lit ? FIT_CORNER : FIT;
@@ -144,11 +146,20 @@ export function typicalFloors(levels, strips, mix) {
   return levels.flatMap(floor => one.map(u => ({ ...u, floor })));
 }
 
+const ROOM = [12.5, 330];                            // narrowest hotel room and the usual area
+/** Hotel rooms along a run of facade, in pairs with their bathrooms back to back. */
+function rooms(s) {
+  const n = Math.max(1, Math.floor(s.length / Math.max(ROOM[0], Math.min(24, ROOM[1] / s.depth)) + 1e-6)), w = s.length / n;
+  return Array.from({ length: n }, (_, i) => ({ type: 'ho', side: s.side, floor: s.floor, corner: false, flip: i % 2 === 1,
+    ...(alongX(s) ? { x0: s.x0 + i * w, x1: s.x0 + (i + 1) * w, y0: s.y0, y1: s.y1 } : { x0: s.x0, x1: s.x1, y0: s.y0 + i * w, y1: s.y0 + (i + 1) * w }) }));
+}
+
 /**
  * Layout for a building. plan: { upper: [levels], strips, groundStrips, project: units, projectMix }.
  * strips may be a function of the level, for buildings whose levels differ.
  * flex: optional ground-floor units, shops or homes at first, that a click switches. Residential use replaces them with homes.
  * windows: where the windows are (see windows.js), so that the walls between units end on piers or mullions.
+ * hotel(n) returns the same layout with hotel rooms on the first n upper floors.
  * solve(mix, use) returns { units, free, project }, or null when the mix does not fit.
  */
 export function makeLayout({ upper, strips, groundStrips, flex: spaces = [], project: drawn, projectMix: given, windows }) {
@@ -190,15 +201,26 @@ export function makeLayout({ upper, strips, groundStrips, flex: spaces = [], pro
       const { units, free } = settled(place(s));
       return { units: [...(residential ? [] : extra), ...units], free, project: false };
   };
-  const known = new Map();
-  return {
-    projectMix,
+  const known = new Map(), hotels = new Map(), stack = [...upper].sort((a, b) => a - b);
+  const hotel = n => {
+    if (!n) return self;
+    if (!hotels.has(n)) {
+      const taken = stack.slice(0, n), off = drawn.filter(u => taken.includes(u.floor));
+      const rest = makeLayout({ upper: stack.slice(n), strips, groundStrips, flex: spaces, windows, project: drawn.filter(u => !taken.includes(u.floor)), projectMix: Object.fromEntries(HOMES.map(k => [k, projectMix[k] - off.filter(u => u.type === k).length])) });
+      const guests = align(taken.flatMap(f => (typeof strips === 'function' ? strips(f) : strips).flatMap(s => rooms(open(s, f))).map((u, i) => ({ ...u, tag: `${f * 100 + i + 1}` }))), windows);
+      hotels.set(n, { ...rest, taken, solve: (mix, use) => { const s = rest.solve(mix, use); return s && { ...s, units: [...s.units, ...guests] }; } });
+    }
+    return hotels.get(n);
+  };
+  const self = {
+    projectMix, hotel, floors: stack.length, taken: [],
     solve(mix, use) {
       const key = use === 'com' ? use : [use, ...HOMES.map(k => mix[k])].join();
       if (!known.has(key)) { if (known.size > 200) known.clear(); known.set(key, solve(mix, use)); }
       return known.get(key);
     },
   };
+  return self;
 }
 
 /**
@@ -243,7 +265,7 @@ function inCorner(main, wing) {
 }
 /** Joins units of one floor that share walls. The result is one rectangle or an L; null for any other shape. */
 export function joinUnits(list) {
-  if (list.length < 2 || list.some(u => u.floor !== list[0].floor || u.extra)) return null;
+  if (list.length < 2 || list.some(u => u.floor !== list[0].floor || u.extra || u.type === 'ho')) return null;
   let parts = list;
   for (let again = true; again;) {
     again = false;
@@ -262,7 +284,7 @@ export function joinUnits(list) {
 
 export function mixAreas(units) {
   const out = {};
-  for (const k of [...HOMES, ...WORK]) {
+  for (const k of [...HOMES, ...WORK, 'ho']) {
     const list = units.filter(x => x.type === k);
     out[k] = { n: list.length, sf: list.length ? list.reduce((s, x) => s + unitArea(x), 0) / list.length : 0 };
   }

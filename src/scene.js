@@ -13,7 +13,7 @@ export const PARCEL = -1;                 // the view of the whole parcel; 0 is 
 
 const CUT = 4.6;                         // height of the cut above the floor, in feet
 const COLORS = {
-  st: 0xbcd7ff, b1: 0xbfe8d2, b2: 0xd9ccff, b3: 0xffc9d8, b4: 0xf3e08f, of: 0xa6dfe4, sh: 0xffd9b8, retail: 0xffd9b8, support: 0xc9d0dc, stair: 0x9aa6ba, lift: 0x9aa6ba, tread: 0xffffff, treadDown: 0x76839a, plant: 0x5f8248, glass: 0xcfe3ee, lobby: 0xfff0c2, court: 0xdfe3d6, free: 0xf7f7f9, empty: 0xeeeef1,
+  st: 0xbcd7ff, b1: 0xbfe8d2, b2: 0xd9ccff, b3: 0xffc9d8, b4: 0xf3e08f, of: 0xa6dfe4, sh: 0xffd9b8, ho: 0xf0b7a4, retail: 0xffd9b8, support: 0xc9d0dc, stair: 0x9aa6ba, lift: 0x9aa6ba, tread: 0xffffff, treadDown: 0x76839a, plant: 0x5f8248, glass: 0xcfe3ee, lobby: 0xfff0c2, court: 0xdfe3d6, free: 0xf7f7f9, empty: 0xeeeef1,
   wall: 0xffffff, wallTop: 0x47474c,
   white: 0xf6f5f2, wood: 0xc9a27a, fabric: 0xe4ddd3, accent: 0x8fa6c4, sofa: 0x9aa3ae, rug: 0xf3eee6, lawn: 0x7f9d62, trunk: 0x6f5a48,
   cabinet: 0x6d7f77, metal: 0xc3c7ca, dark: 0x2a2a2c, tile: 0xdfe9ee, water: 0xeaf2f4, shelf: 0xd8b48c,
@@ -27,15 +27,15 @@ const SHELL = {
 };
 // Finish and roughness of each surface inside; the ones without a finish use their plain color.
 const LOOKS = {
-  st: ['oak', 0.55], b1: ['oak', 0.55], b2: ['oak', 0.55], b3: ['oak', 0.55], b4: ['oak', 0.55], of: ['carpet', 1], sh: ['terrazzo', 0.5], retail: ['terrazzo', 0.5], lobby: ['terrazzo', 0.5], court: ['pale', 0.9],
+  st: ['oak', 0.55], b1: ['oak', 0.55], b2: ['oak', 0.55], b3: ['oak', 0.55], b4: ['oak', 0.55], of: ['carpet', 1], ho: ['carpet', 1], sh: ['terrazzo', 0.5], retail: ['terrazzo', 0.5], lobby: ['terrazzo', 0.5], court: ['pale', 0.9],
   support: ['concrete', 0.8], stair: ['concrete', 0.8], lift: ['concrete', 0.8], empty: ['concrete', 0.8], free: ['concrete', 0.8], tread: ['pale', 0.8], treadDown: ['concrete', 0.8],
   wall: ['plaster', 0.95], wood: ['walnut', 0.5], shelf: ['ash', 0.55], tile: ['tiles', 0.3], fabric: ['linen', 1], accent: ['blue', 1], sofa: ['grey', 1], rug: ['wool', 1],
   metal: [null, 0.34], white: [null, 0.45], cabinet: [null, 0.5], dark: [null, 0.5], water: [null, 0.15],
 };
-const TINTED = ['st', 'b1', 'b2', 'b3', 'b4', 'of', 'sh', 'retail'];
+const TINTED = ['st', 'b1', 'b2', 'b3', 'b4', 'of', 'sh', 'ho', 'retail'];
 const SOLID = ['brick', 'stone', 'pale'];
 // Where two materials meet on the same plane, the one later in this list always wins, so surfaces never flicker.
-const ORDER = ['cut', 'slab', 'roof', 'glass', 'blind', 'frame', 'pale', 'brick', 'stone', 'green', 'lobby', 'court', 'support', 'stair', 'lift', 'retail', 'empty', 'free', 'st', 'b1', 'b2', 'b3', 'b4', 'of', 'sh',
+const ORDER = ['cut', 'slab', 'roof', 'glass', 'blind', 'frame', 'pale', 'brick', 'stone', 'green', 'lobby', 'court', 'support', 'stair', 'lift', 'retail', 'empty', 'free', 'st', 'b1', 'b2', 'b3', 'b4', 'of', 'sh', 'ho',
   'treadDown', 'tile', 'rug', 'lawn', 'trunk', 'wall', 'cabinet', 'shelf', 'fabric', 'white', 'wood', 'accent', 'sofa', 'metal', 'dark', 'water', 'plant', 'tread', 'glassWall', 'wallTop', 'outline'];
 const layer = name => ({ polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: name === 'cut' ? 40 : -3 * ORDER.indexOf(name) });
 

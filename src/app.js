@@ -40,6 +40,7 @@ import hoyt from './hoyt.js';
 import caxton from './caxton.js';
 import superiorBuilding from './superior-building.js';
 import PARCELS from './parcels.js';
+import { GROUPS, INCENTIVES } from './incentives.js';
 import { development, running, yearly, YEARS } from './breakdown.js';
 
 export const SITES = Object.fromEntries([superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham, josephFeiss, blanket, halle, mayCompany, arcade, east40th, landmark, huronNinth, unionTrust, artcraft, marion, rose, superior1231, bloch, rootMcbride, johnsonBlock, liberty, stoneBlock, schofield, broadway, erieview, east17th, columbus, lorain, vega].map(b => [b.id, b]));
@@ -57,13 +58,16 @@ const short = x => {
 const pct = x => (x < 0 ? '−' : '') + nf(Math.abs(x * 100), 1) + '%';
 
 let site = superior;
-const solve = (mix, use) => site.layout.solve(mix, use);
+const hotelOf = s => (s.use === 'res' ? 0 : Math.min(s.hotel?.[s.use] ?? 0, site.layout.floors));      // floors given to the hotel
+const solve = (mix, use, hotel = hotelOf(state)) => site.layout.hotel(use === 'res' ? 0 : hotel).solve(mix, use);
+const building = s => ({ ...s.finance, floors: s.levels.length });
 const defaults = () => ({ ...DEFAULTS, ...site.finance.inputs, ...site.start.p });
 const fresh = () => ({
   drawn: ['st', 'b1', 'b2', 'b3'].map(k => site.layout.projectMix[k]).join(),      // tells which drawing the saved changes belong to
   use: 'mix',
   mix: { mix: { ...site.layout.projectMix }, res: { ...site.layout.projectMix, ...site.residentialMix } },
-  t: { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true, ...site.start.t },
+  t: { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, tmud: false, tif: false, port: false, city: false, retail: true, ...site.start.t },
+  hotel: { mix: 0, com: 0 }, published: site.finance.published ?? null,
   p: defaults(), affBefore: null,
   changed: { mix: {}, res: {}, com: {} },     // units whose type was changed one by one: { '3-W1': 'of' }
   joined: { mix: [], res: [], com: [] },      // units joined into one: [['3-W1', '3-W2']]
@@ -84,16 +88,18 @@ function load() {
       if (s && site.designs) delete s.drawn;
     }
     if (!s) return base;
+    // Figures of the real project were published after these inputs were saved: start again from them.
+    if (base.published && s.published !== base.published) s = { use: s.use };
     // Unit changes saved for an earlier drawing of the building do not fit the new one.
-    if (s.drawn ? s.drawn !== base.drawn : site.redrawn || site.designs) s.mix = s.changed = s.plans = s.joined = null;
+    if (s.drawn ? s.drawn !== base.drawn : site.redrawn || site.designs) s.mix = s.changed = s.plans = s.joined = s.hotel = null;
     const merged = {
-      drawn: base.drawn,
+      drawn: base.drawn, published: base.published, hotel: { ...base.hotel, ...s.hotel },
       use: USES.includes(s.use) ? s.use : 'mix', affBefore: s.affBefore ?? null,
       mix: { mix: { ...base.mix.mix, ...s.mix?.mix }, res: { ...base.mix.res, ...s.mix?.res } },
       t: { ...base.t, ...s.t }, p: { ...base.p, ...s.p },
       changed: Object.fromEntries(USES.map(k => [k, { ...s.changed?.[k] }])), plans: Object.fromEntries(USES.map(k => [k, { ...s.plans?.[k] }])), joined: Object.fromEntries(USES.map(k => [k, s.joined?.[k] ?? []])),
     };
-    return ['mix', 'res'].every(k => solve(merged.mix[k], k)) ? merged : base;
+    return ['mix', 'res'].every(k => solve(merged.mix[k], k, hotelOf({ ...merged, use: k }))) ? merged : base;
   } catch { return base; }
 }
 const designKey = id => `ready-to-issue:${id}:design`;
@@ -103,7 +109,7 @@ const residentialOnly = (s = state) => s.use === 'res';
 const flags = s => ({ ...s.t, retail: s.t.retail && !residentialOnly(s), retailSpace: !residentialOnly(s) });
 /** Floor layout for the current mix, with the changes made one by one applied on top: types, joined units and interiors. */
 function arrange(s) {
-  const base = solve(s.mix[s.use], s.use), changed = s.changed[s.use], plans = s.plans[s.use];
+  const base = solve(s.mix[s.use], s.use, hotelOf(s)), changed = s.changed[s.use], plans = s.plans[s.use];
   const typed = x => { const t = changed[unitId(x)]; return t && t !== x.type && allowedTypes(x).includes(t) ? { ...x, was: x.type, type: t } : x; };
   let units = base.units.map(typed);
   for (const ids of s.joined[s.use]) {
@@ -112,7 +118,7 @@ function arrange(s) {
   }
   return { ...base, units: units.map(x => ({ ...x, plan: plans[unitId(x)] ?? 0 })) };
 }
-const evaluate = s => calc(s.p, flags(s), mixAreas(arrange(s).units), site.finance);
+const evaluate = s => calc(s.p, flags(s), mixAreas(solution.units), building(site));      // the switches do not move any wall
 
 /** Turns a switch on or off in a copy of the state, keeping the minimum share of controlled homes. */
 function toggled(s, key, on) {
@@ -127,11 +133,12 @@ function toggled(s, key, on) {
 
 const SWITCHES = [
   ['retail', 'Ground-floor retail', r => `${short(r.commercial)} gross rent a year`],
-  ['cra', 'Property tax abatement (CRA)', r => `${short(r.taxSaved)} a year`],
-  ['lihtc', 'LIHTC', r => short(r.lihtc)],
-  ['fed', 'Federal historic tax credit', r => short(r.fed)],
-  ['ohio', 'Ohio historic tax credit', r => short(r.ohio)],
 ];
+/** What an incentive is worth in this building, as shown on its row. */
+const WORTH = {
+  fed: r => short(r.fed), ohio: r => short(r.ohio), lihtc: r => short(r.lihtc), tmud: r => short(r.tmud), cra: r => `${short(r.taxSaved)} a year`, tif: r => `${short(r.tif)} a year`,
+  port: r => `${short(r.saved)} saved`, city: r => `${short(r.cityLoan)} lent, ${short(r.gift)} forgiven`,
+};
 const INPUTS = [
   ['Market rent, $/SF per month', [['rst', 'Studio', 0.01], ['rb1', '1-bedroom', 0.01], ['rb2', '2-bedroom', 0.01], ['rb3', '3-bedroom', 0.01], ['rb4', '4-bedroom', 0.01]]],
   ['Affordable rent, $ per month', [['ast', 'Studio', 1], ['ab1', '1-bedroom', 1], ['ab2', '2-bedroom', 1], ['ab3', '3-bedroom', 1], ['ab4', '4-bedroom', 1]]],
@@ -142,7 +149,8 @@ const INPUTS = [
   ['Operating expenses (OPEX), per year', [['staff', 'Payroll and administration ($ per unit)', 50], ['repair', 'Repairs and maintenance ($ per unit)', 50], ['util', 'Common area utilities ($ per unit)', 50], ['ins', 'Insurance ($ per unit)', 50],
     ['reserve', 'Replacement reserves ($ per unit)', 50], ['lease', 'Marketing and leasing ($ per unit)', 50], ['mgmt', 'Management fee (% of EGI)', 0.5, 50], ['ptax', 'Real estate taxes before abatement ($/SF)', 0.01]], 'opex'],
   ['Retail, financing and returns', [['cr', 'Retail rent ($/SF per year)', 0.01], ['vac', 'Residential vacancy (%)', 1, 100], ['ltv', 'Maximum loan-to-value, LTV (%)', 0.5, 80],
-    ['lihtcPrice', 'LIHTC equity price ($ per $1 of credit)', 0.001, 1.5], ['grant', 'Grants ($)', 100000], ['goal', 'Target IRR and discount rate (%)', 0.5, 50]]],
+    ['lihtcPrice', 'LIHTC equity price ($ per $1 of credit)', 0.001, 1.5], ['tmudPrice', 'TMUD price ($ per $1 of credit)', 0.01, 1], ['city', 'City loan ($)', 100000], ['grant', 'Grants ($)', 100000], ['goal', 'Target IRR and discount rate (%)', 0.5, 50]]],
+  ['Hotel', [['hadr', 'Room rate ($ per night)', 1], ['hocc', 'Occupancy (%)', 1, 100], ['hcost', 'Operating expenses, before property tax (% of revenue)', 1, 100], ['hffe', 'Furniture and equipment ($ per room)', 500], ['hopen', 'Pre-opening and working capital ($ per room)', 500], ['hcap', 'Exit cap rate (%)', 0.1, 50]]],
   ['Offices', [['or', 'Rent ($/SF per year)', 0.01], ['ovac', 'Vacancy (%)', 1, 100], ['oex', 'Operating expenses ($/SF per year)', 0.5], ['ocap', 'Exit cap rate (%)', 0.1, 50]]],
 ];
 
@@ -153,16 +161,18 @@ function buildControls() {
     <input id="n-${k}" type="number" inputmode="numeric" min="0" data-k="${k}">
     <button type="button" data-k="${k}" data-d="1" aria-label="More: ${TYPES[k].name}">+</button></div></div>`).join('');
   $('switches').innerHTML = SWITCHES.map(([k, name]) => `<div class="row" id="r-${k}"><label for="s-${k}"><b>${name}</b><small class="fx" id="fx-${k}"></small></label>
-    <div class="side">${k === 'lihtc' ? `<div class="seg" id="rate" role="group" aria-label="LIHTC type"><button type="button" data-rate="4">4%</button><button type="button" data-rate="9">9%</button></div>` : ''}
-    <input class="sw" type="checkbox" role="switch" id="s-${k}" data-s="${k}"></div></div>`).join('');
+    <input class="sw" type="checkbox" role="switch" id="s-${k}" data-s="${k}"></div>`).join('');
+  $('perks').innerHTML = GROUPS.map(([g, name, what]) => `<details class="perk" name="perk"><summary><span><b>${name}</b><small>${what}</small></span><span class="sum"><b id="g-${g}"></b><small id="gn-${g}"></small></span></summary>
+    ${INCENTIVES.filter(x => x[1] === g).map(([k, , title, measure, info]) => `<div class="one" id="r-${k}"><div class="row"><label for="s-${k}"><b>${title}</b><small>${measure}</small><small class="fx" id="fx-${k}"></small></label>
+      <input class="sw" type="checkbox" role="switch" id="s-${k}" data-s="${k}"></div>
+      ${k === 'lihtc' ? '<div class="seg" id="rate" role="group" aria-label="LIHTC type"><button type="button" data-rate="4">4%</button><button type="button" data-rate="9">9%</button></div>' : ''}
+      <details class="how"><summary>Rules and source</summary><p>${info}</p></details></div>`).join('')}</details>`).join('');
   $('inputs').innerHTML = INPUTS.map(([title, list, id]) => `<fieldset ${id ? `id="f-${id}"` : ''}><legend>${title}</legend><div class="fields">${list.map(([k, l, step, max]) =>
     `<label for="i-${k}">${l}<input id="i-${k}" data-i="${k}" type="text" inputmode="decimal" autocomplete="off" ${max ? `data-max="${max}"` : ''} data-step="${step}"></label>`).join('')}</div>${id === 'build' ? '<p class="note" id="cost-note"></p>' : id === 'opex' ? '<p class="note">Yearly amounts in 2027 prices. They grow 3% a year.</p>' : ''}</fieldset>`).join('');
 
-  $('benefits').innerHTML = SWITCHES.filter(([k]) => k !== 'retail').map(([k, name]) => `<div class="row"><label for="b-${k}"><b>${name}</b><small id="bx-${k}"></small></label><input class="sw" type="checkbox" role="switch" id="b-${k}" data-s="${k}"></div>`).join('')
-    + '<div class="row sum"><b>Cost net of tax credits</b><b id="after"></b></div>';
   $('steppers').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) setMix(b.dataset.k, current()[b.dataset.k] + +b.dataset.d); });
   $('steppers').addEventListener('change', e => { if (e.target.matches('input')) setMix(e.target.dataset.k, Math.max(0, Math.floor(+e.target.value) || 0)); });
-  $('mix-reset').addEventListener('click', () => { if (state.use !== 'com') state.mix[state.use] = fresh().mix[state.use]; state.changed[state.use] = {}; state.plans[state.use] = {}; state.joined[state.use] = []; update(true); });
+  $('mix-reset').addEventListener('click', () => { if (state.use !== 'com') state.mix[state.use] = fresh().mix[state.use]; if (state.use !== 'res') state.hotel[state.use] = 0; state.changed[state.use] = {}; state.plans[state.use] = {}; state.joined[state.use] = []; update(true); });
   $('designs').addEventListener('click', e => { const b = e.target.closest('[data-design]'); if (b) setDesign(b.dataset.design).then(() => $('designs').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true })); });
   $('card').addEventListener('click', e => {
     if ('join' in e.target.dataset) return join();
@@ -170,7 +180,14 @@ function buildControls() {
     if ('split' in e.target.dataset) return splitUp(selected);
     if ('more' in e.target.dataset) { adding = true; e.target.outerHTML = '<span>Now click a unit next to it.</span>'; return; }
     const { type, plan, all } = e.target.dataset; if (type) setType(selected, type); else if (plan) setPlan(selected, +plan); else if (all) setPlan(selected, selected.plan, true); });
-  for (const box of ['switches', 'benefits']) $(box).addEventListener('change', e => { if (e.target.dataset.s) { state = toggled(state, e.target.dataset.s, e.target.checked); update(e.target.dataset.s === 'retail'); } });
+  for (const box of ['switches', 'perks']) $(box).addEventListener('change', e => { if (e.target.dataset.s) { state = toggled(state, e.target.dataset.s, e.target.checked); update(e.target.dataset.s === 'retail'); } });
+  $('fit-all').addEventListener('click', () => {
+    const on = fitting().every(k => state.t[k]);
+    for (const k of fitting()) state = toggled(state, k, !on);
+    update(); $('fit-all').focus();
+  });
+  $('hotel').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) setHotel(hotelOf(state) + +b.dataset.h); });
+  $('hotel').addEventListener('change', e => { if (e.target.id === 'n-ho') setHotel(Math.floor(+e.target.value) || 0); });
   $('rate').addEventListener('click', e => {
     if (!e.target.dataset.rate) return;
     state.t.lihtcRate = +e.target.dataset.rate; if (!state.t.lihtc) state = toggled(state, 'lihtc', true); update();
@@ -205,7 +222,7 @@ function buildControls() {
     const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (d) { const n = tabs[(tabs.indexOf(e.target) + d + tabs.length) % tabs.length]; open(n); n.focus(); }
   });
-  $('p-f').addEventListener('click', e => { if (e.target.dataset.edit) { open($('t-p')); $('f-' + e.target.dataset.edit).scrollIntoView({ block: 'start' }); } });
+  $('p-f').addEventListener('click', e => { if ('perks' in e.target.dataset) { open($('t-r')); $('perks').scrollIntoView({ block: 'center' }); } if (e.target.dataset.edit) { open($('t-p')); $('f-' + e.target.dataset.edit).scrollIntoView({ block: 'start' }); } });
   addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
 }
 /** Reads 250.5, 250,5 and 1,092,000. */
@@ -224,6 +241,25 @@ function setMix(k, n) {
   update(true);
   const gone = Object.entries(removed).map(([type, x]) => count(x, type));
   $('mix-note').textContent = full || mix[k] < n ? `No more room for ${TYPES[k].name.toLowerCase()}s.` : gone.length ? `Made room by removing ${gone.join(' and ')}.` : '';
+}
+
+/** Gives the first n upper floors to the hotel. The homes on the other floors stay as they are, unless the counts were changed before. */
+function setHotel(n) {
+  const use = state.use, before = hotelOf(state), now = Math.max(0, Math.min(site.layout.floors, n));
+  if (now === before) return update(true);
+  const old = site.layout.hotel(before), next = site.layout.hotel(now), stays = id => !next.taken.includes(+id.split('-')[0]);
+  if (use === 'mix') {
+    if (same(state.mix.mix, old.projectMix)) state.mix.mix = { ...next.projectMix };
+    else {
+      const homes = solve(state.mix.mix, use).units.filter(x => !x.flex && isHome(x) && !next.taken.includes(x.floor)), back = site.layout.solve(site.layout.projectMix, use).units.filter(x => !x.flex && isHome(x) && old.taken.includes(x.floor) && !next.taken.includes(x.floor));
+      const mix = Object.fromEntries(KEYS.map(k => [k, [...homes, ...back].filter(x => x.type === k).length]));
+      state.mix.mix = next.solve(mix, use) ? mix : { ...next.projectMix };
+    }
+  }
+  state.hotel[use] = now;
+  for (const list of [state.changed[use], state.plans[use]]) for (const id of Object.keys(list)) if (!stays(id)) delete list[id];
+  state.joined[use] = state.joined[use].filter(g => g.every(stays));
+  update(true);
 }
 
 function setView(v) {
@@ -254,7 +290,7 @@ function update(redraw, keep) {
 
 function render() {
   const mix = current(), areas = mixAreas(solution.units), r = result;
-  const com = state.use === 'com', work = solution.units.filter(x => x.floor > 1 && !isHome(x)).reduce((s, x) => s + unitArea(x), 0);
+  const com = state.use === 'com', work = solution.units.filter(x => x.floor > 1 && WORK.includes(x.type)).reduce((s, x) => s + unitArea(x), 0);
   $('total').textContent = com ? nf(work) : r.n;
   $('total-unit').textContent = com ? 'SF upstairs' : r.n === 1 ? 'residential unit' : 'residential units';
   $('mix').classList.toggle('commercial', com); $('mix-h').textContent = com ? 'Commercial space' : 'Unit mix';
@@ -262,13 +298,17 @@ function render() {
   $('work').textContent = !com && r.offices + r.shops ? WORK.filter(k => areas[k].n).map(k => `${areas[k].n} ${k === 'of' ? 'office' : 'shop'}${areas[k].n > 1 ? 's' : ''}, ${nf(areas[k].n * areas[k].sf)} SF`).join(' · ') : '';
   for (const k of KEYS) {
     if (document.activeElement !== $('n-' + k) || +$('n-' + k).value !== mix[k]) $('n-' + k).value = mix[k];
-    $('sf-' + k).textContent = mix[k] ? `${nf(areas[k].sf)} SF average` : 'none';
+    $('sf-' + k).textContent = mix[k] ? `${nf(areas[k].sf)} SF avg` : 'none';
     const [minus, plus] = document.querySelectorAll(`#steppers [data-k="${k}"][data-d]`);
     minus.disabled = !mix[k]; plus.disabled = com;
   }
+  const floors = hotelOf(state);
+  $('hotel').hidden = state.use === 'res'; $('n-ho').value = floors;
+  $('sf-ho').textContent = floors ? `${r.rooms} rooms` : 'none';
+  for (const b of $('hotel').querySelectorAll('[data-h]')) b.disabled = +b.dataset.h < 0 ? !floors : floors >= site.layout.floors;
   const changes = solution.units.filter(x => x.was || x.parts).length;
   $('mix-note').textContent = '';
-  $('mix-reset').hidden = !changes && !solution.units.some(x => x.plan) && (com || same(state.mix[state.use], fresh().mix[state.use]));
+  $('mix-reset').hidden = !changes && !floors && !solution.units.some(x => x.plan) && (com || same(state.mix[state.use], fresh().mix[state.use]));
 
   $('irr').textContent = r.irr === null ? 'No return' : pct(r.irr);
   $('irr').style.fontSize = r.irr === null ? '34px' : '';
@@ -277,26 +317,15 @@ function render() {
   for (const b of $('use').children) b.setAttribute('aria-pressed', b.dataset.use === state.use);
   for (const [k, , value] of SWITCHES) {
     const off = evaluate(toggled(state, k, false)), on = evaluate(toggled(state, k, true));
-    const homeless = !r.n && (k === 'cra' || k === 'lihtc'), active = k === 'retail' ? flags(state).retail : state.t[k] && !homeless, input = $('s-' + k);
-    input.checked = active;
-    input.disabled = homeless || (k === 'retail' && residentialOnly()) || (k === 'ohio' && !state.t.fed);
-    const twin = $('b-' + k); if (twin) { twin.checked = input.checked; twin.disabled = input.disabled; }
+    const active = flags(state).retail, input = $('s-' + k);
+    input.checked = active; input.disabled = residentialOnly();
     $('r-' + k).classList.toggle('off', !active);
-    const diff = on.irr !== null && off.irr !== null ? (on.irr - off.irr) * 100 : null;
-    const effect = diff === null ? '' : `, ${diff < 0 ? '−' : '+'}${nf(Math.abs(diff), 1)} pts`;
-    $('fx-' + k).textContent = homeless ? 'Needs residential units' : k === 'retail' && residentialOnly() ? 'Not applicable' : k === 'ohio' && !state.t.fed ? 'Needs the federal credit' : value(on) + effect;
+    $('fx-' + k).textContent = residentialOnly() ? 'Not applicable' : value(on) + gain(on, off);
   }
+  renderPerks(r);
   for (const b of $('rate').children) b.setAttribute('aria-pressed', +b.dataset.rate === state.t.lihtcRate);
   $('aff').value = state.p.aff; $('aff-out').textContent = r.n ? `${state.p.aff}%, ${nf(r.n * state.p.aff / 100)} units` : 'No units';
   $('aff').disabled = !r.n;
-  const rules = [];
-  if (!r.n) rules.push('Without residential units, the tax abatement and LIHTC do not apply. The historic tax credits still do.');
-  if (r.n && state.t.cra && !r.cra) rules.push(`The tax abatement is not counted: it requires ${MIN_CRA}% affordable units.`);
-  if (r.n && state.t.lihtc && !r.lihtcOn) rules.push(`LIHTC is not counted: it requires ${MIN_LIHTC}% affordable units.`);
-  if (state.t.fed && !r.passes) rules.push('The historic tax credits are not counted: qualified rehabilitation costs must exceed the acquisition price.');
-  if (state.t.lihtc && r.lihtcOn) rules.push(state.t.lihtcRate === 9 ? 'The 9% LIHTC is awarded competitively.' : 'The 4% LIHTC needs tax-exempt bond financing.');
-  $('rule').textContent = $('rule-c').textContent = rules.join(' ');
-
   renderDesigns();
 
   $('metrics').innerHTML = [
@@ -305,10 +334,36 @@ function render() {
     ['Yield on cost, net of credits', pct(r.yoc)], ['Gross sale price, 2039', short(r.sale)],
   ].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   renderFlow(r); renderCosts(r);
-  const parts = [['Equity, net of tax credits', r.equity, '#0071e3'], ['Federal historic tax credit', r.fed, '#5e5ce6'], ['Ohio historic tax credit', r.ohio, '#b8765c'], ['LIHTC', r.lihtc, '#1f8a5b'], ['Grants', state.p.grant, '#c79400'], ['Permanent loan', r.loan, '#a1a1a8']].filter(p => p[1] > 0);
+  const parts = [['Equity, net of tax credits', r.equity, '#0071e3'], ['Federal historic tax credit', r.fed, '#5e5ce6'], ['Ohio historic tax credit', r.ohio, '#b8765c'], ['LIHTC', r.lihtc, '#1f8a5b'], ['Mixed-use credit (TMUD)', r.tmud, '#d9602b'], ['City loan', r.cityLoan, '#3aa0b8'], ['Grants and forgiven loans', state.p.grant + r.gift, '#c79400'], ['Permanent loan', r.loan, '#a1a1a8']].filter(p => p[1] > 0);
   $('stack').innerHTML = `<div class="bars" aria-hidden="true">${parts.map(p => `<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')}</div>
     <ul class="keys">${parts.map(p => `<li><i class="dot" style="background:${p[2]}"></i><span>${p[0]}</span><span>${short(p[1])}</span></li>`).join('')}</ul>`;
   renderLegend();
+}
+
+const gain = (on, off) => { const diff = on.irr !== null && off.irr !== null ? (on.irr - off.irr) * 100 : null; return diff === null ? '' : `, ${diff < 0 ? '−' : '+'}${nf(Math.abs(diff), 1)} pts`; };
+/** What still keeps an incentive away once its switch is on, which also raises the share of affordable homes. */
+const missing = k => evaluate(toggled(state, k, true)).need[k];
+/** Incentives open to this building without a new competition: the ones that can be switched on together. */
+const EASY = ['fed', 'ohio', 'tmud', 'cra', 'tif', 'port', 'city'];
+const fitting = () => EASY.filter(k => (HISTORIC.includes(k) ? site.start.t?.fed !== false && !missing(k === 'ohio' ? 'fed' : k) : !missing(k)));
+const HISTORIC = ['fed', 'ohio'];
+/** The incentives: one line that sums them up, three groups that open, and inside each the switches with what they are worth here. */
+function renderPerks(r) {
+  const counted = k => state.t[k] && !r.need[k], none = structuredClone(state), tenYears = (1.03 ** 13 - 1.03 ** 3) / 0.03;
+  for (const [k] of INCENTIVES) none.t[k] = false;
+  const bare = evaluate(none), fits = fitting(), sums = {};
+  for (const [k, g] of INCENTIVES) {
+    const on = evaluate(toggled(state, k, true)), off = evaluate(toggled(state, k, false)), need = on.need[k], input = $('s-' + k);
+    input.checked = state.t[k] && !need; input.disabled = !!need;
+    $('r-' + k).classList.toggle('off', !!need);
+    $('fx-' + k).textContent = state.t[k] && r.need[k] ? `Not counted. ${r.need[k]}` : need || WORTH[k](on) + gain(on, off);
+    (sums[g] ??= []).push(k);
+  }
+  const credits = r.fed + r.ohio + r.lihtc + r.tmud, taxes = (r.taxSaved + r.tif) * tenYears, text = { credits: credits ? short(credits) : '', tax: taxes ? `${short(taxes)}` : '', money: r.saved + r.gift + r.cityLoan ? short(r.saved + r.gift + r.cityLoan) : '' };
+  for (const [g] of GROUPS) { const on = sums[g].filter(counted).length; $('g-' + g).textContent = text[g]; $('gn-' + g).textContent = `${on} of ${sums[g].length} on`; }
+  const n = INCENTIVES.filter(([k]) => counted(k)).length;
+  $('perk-sum').innerHTML = `<div><b>${r.irr === null || bare.irr === null ? '' : `${r.irr < bare.irr ? '−' : '+'}${nf(Math.abs(r.irr - bare.irr) * 100, 1)} pts`}</b><small>of IRR from ${n} incentive${n === 1 ? '' : 's'}${bare.irr === null ? '' : `. Without them, ${pct(bare.irr)}`}</small></div>`;
+  $('fit-all').textContent = fits.every(k => state.t[k]) ? 'Turn off' : `Use the ${fits.length} that fit`; $('fit-all').hidden = !fits.length;
 }
 
 const FLOWS = [['put', 'Equity invested', '#d9602b'], ['rent', 'Cash flow after debt service', '#0071e3'], ['credit', 'Tax credit proceeds', '#a77bf0'], ['sale', 'Net sale proceeds, after loan payoff', '#178a55']];
@@ -320,7 +375,7 @@ function renderFlow(r) {
   $('profit').innerHTML = `<div><dt>Equity</dt><dd>${short(r.putIn)}</dd></div><span aria-hidden="true">→</span>
     <div><dt>Total received</dt><dd>${short(r.received)}</dd></div><span aria-hidden="true">=</span>
     <div class="${gain ? 'gain' : 'loss'}"><dt>${gain ? 'Total profit' : 'Total loss'}</dt><dd>${short(Math.abs(r.profit))}</dd></div>`;
-  $('totals').innerHTML = kinds.map(([k, name, color]) => `<li><i class="dot" style="background:${color}"></i><span>${k === 'credit' && state.p.grant ? 'Tax credit proceeds and grants' : name}</span><span>${k === 'put' ? '−' : '+'}${short(sum(k))}</span></li>`).join('')
+  $('totals').innerHTML = kinds.map(([k, name, color]) => `<li><i class="dot" style="background:${color}"></i><span>${k === 'credit' && r.gift + state.p.grant ? 'Tax credit proceeds and grants' : name}</span><span>${k === 'put' ? '−' : '+'}${short(sum(k))}</span></li>`).join('')
     + `<li class="sum"><span>${gain ? 'Total profit' : 'Total loss'} before income tax</span><span>${short(r.profit)}</span></li>`;
 
   let kept = 0; const back = r.cash.findIndex((x, i) => { kept += x; return i > 2 && kept >= 0; });
@@ -369,7 +424,7 @@ function renderLegend() {
     return;
   }
   if (!view) { $('legend').innerHTML = '<span>Click a floor to go inside. Drag to rotate.</span>'; return; }
-  for (const k of [...KEYS, ...WORK]) { const n = here.filter(x => x.type === k).length; if (n) items.push([k, `${TYPES[k].name}: ${n}`]); }
+  for (const k of [...KEYS, ...WORK, 'ho']) { const n = here.filter(x => x.type === k).length; if (n) items.push([k, `${TYPES[k].name}: ${n}`]); }
   if (view === 1 && !residentialOnly()) items.push([state.t.retail ? 'retail' : 'support', state.t.retail ? 'Shops' : 'Empty shops']);
   items.push(['support', 'Support rooms'], ['stair', 'Stairs and elevators']);
   $('legend').innerHTML = `<button type="button" id="by-type" aria-pressed="${byType}">Colors by type</button>` + items.map(([c, l]) => `<span>${byType ? `<i class="dot" style="background:var(--${c})"></i>` : ''}${l}</span>`).join('') + (site.size[0] > 300 ? '<span>Zoom in to see each unit</span>' : '');
@@ -382,23 +437,22 @@ function renderCosts(r) {
   const bars = (list, whole) => { const top = Math.max(...list.map(x => x.total)); return list.map(x => `<li><span>${x.name}</span><b>${short(x.total)}</b><small>${pct(x.total / whole)}</small><i style="width:${x.total / top * 100}%"></i></li>`).join(''); };
   $('dev-sum').innerHTML = sums([['Total', short(r.cost)], ['Per SF', money(r.cost / sf)], per ? ['Per unit', short(r.cost / per)] : ['Hard costs', pct(r.parts.construction / r.cost)]]);
   const { hard } = state.p, start = site.finance.inputs.hard;
-  $('cost-note').textContent = $('cost-why').textContent = `Hard costs are at $${nf(hard, hard % 1 ? 2 : 0)} per SF. ${hard === start ? 'Every building starts at this value.' : `You changed it from $${start}.`} ${site.cost}`;
+  $('cost-note').textContent = $('cost-why').textContent = `Hard costs are at $${nf(hard, hard % 1 ? 2 : 0)} per SF. ${hard === start ? site.finance.published ?? 'Every building starts at this value.' : `You changed it from $${start}.`} ${site.cost}`;
   $('dev').innerHTML = bars([...dev].sort((a, b) => b.total - a.total), r.cost);
-  const credits = r.fed + r.ohio + r.lihtc;
+  const credits = r.fed + r.ohio + r.lihtc + r.tmud + r.gift;
   for (const el of document.querySelectorAll('[data-live]')) el.innerHTML = [['IRR', r.irr === null ? 'None' : pct(r.irr)], ['Total cost', short(r.cost)], ['OPEX', short(run.total)], ['NOI', short(run.noi)]].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
-  const off = k => (state.t[k] ? 'On, but not counted' : 'Off');
-  $('bx-fed').textContent = r.fed ? `−${short(r.fed)} of development cost` : off('fed');
-  $('bx-ohio').textContent = r.ohio ? `−${short(r.ohio)} of development cost` : off('ohio');
-  $('bx-lihtc').textContent = r.lihtc ? `−${short(r.lihtc)}, and +${short(r.parts.lihtc)} in transaction costs` : off('lihtc');
-  $('bx-cra').textContent = r.cra ? `−${short(r.running.taxFull - r.running.tax)} of real estate taxes in 2030` : off('cra');
-  $('after').textContent = short(r.cost - credits);
+  const effect = {
+    fed: `−${short(r.fed)} of development cost`, ohio: `−${short(r.ohio)} of development cost`, lihtc: `−${short(r.lihtc)}, and +${short(r.parts.lihtc)} in transaction costs`, tmud: `−${short(r.tmud)} of development cost`,
+    cra: `−${short(r.taxSaved * 1.03 ** 3)} of real estate taxes in 2030`, tif: `−${short(r.tif * 1.03 ** 3)} of real estate taxes in 2030`, port: `−${short(r.saved)}, already in the hard costs`, city: `−${short(r.gift)} forgiven, and ${short(r.cityLoan)} lent`,
+  }, used = INCENTIVES.filter(([k]) => state.t[k] && !r.need[k]);
+  $('benefits').innerHTML = used.map(([k, , name]) => `<div class="row"><div><b>${name}</b><small>${effect[k]}</small></div></div>`).join('') + `${used.length ? '' : '<div class="row"><small>None is on.</small></div>'}<div class="row sum"><b>Cost net of credits and grants</b><b>${short(r.cost - credits)}</b></div>`;
   const phase = ['Pre-development', 'Acquisition and most of construction', 'Rest of construction and lease-up'];
   $('phases').innerHTML = bars(YEARS.map((y, i) => ({ name: `${y}: ${phase[i]}`, total: dev.reduce((s, x) => s + x.years[i], 0) })), r.cost);
   $('dev-years').innerHTML = `<tr><th>Cost</th>${YEARS.map(y => `<th>${y}</th>`).join('')}</tr>${dev.map(x => `<tr><td>${x.name}</td>${x.years.map(v => `<td>${v > 0.5 ? short(v) : ''}</td>`).join('')}</tr>`).join('')}
     <tr><th>Total</th>${YEARS.map((_, i) => `<th>${short(dev.reduce((s, x) => s + x.years[i], 0))}</th>`).join('')}</tr>`;
   $('run-sum').innerHTML = sums([['EGI', short(run.income)], ['OPEX', short(run.total)], ['NOI', short(run.noi)]]);
   $('run').innerHTML = bars([...run.costs].sort((a, b) => b.total - a.total), run.total);
-  $('run-note').innerHTML = `EGI, effective gross income, is rent after vacancy and credit loss. NOI, net operating income, is EGI minus OPEX, here after replacement reserves. Debt service takes ${short(r.debt)} a year, and the rest is cash flow before income tax. ${per && r.offices + r.shops < 0.1 * r.net
+  $('run-note').innerHTML = `EGI, effective gross income, is rent after vacancy and credit loss. NOI, net operating income, is EGI minus OPEX, here after replacement reserves. Debt service takes ${short(r.debt)} a year, and the rest is cash flow before income tax. ${per && r.offices + r.shops + r.hotel < 0.1 * r.net
     ? `OPEX is ${money(run.total / per)} per unit${r.cra ? ', with the tax abatement on' : ''}. A US survey found <a href="https://www.irem.org/file%20library/globalnavigation/learning/tools/irem-income-expense-iq-national-summary-24.pdf">$7,981 per unit in 2024</a>.` : ''}`;
   $('run-years').innerHTML = `<tr><th>Year</th><th>EGI</th><th>OPEX</th><th>NOI</th><th>Debt service</th><th>Cash flow</th></tr>${yearly(r).map(y => `<tr><td>${y.year}</td><td>${short(y.income)}</td><td>${short(y.costs)}</td><td>${short(y.noi)}</td><td>${short(y.debt)}</td><td>${short(y.noi - y.debt)}</td></tr>`).join('')}`;
 }
@@ -419,17 +473,18 @@ function unitCard() {
     ? `<p>${w ? 'It has one window' : 'It has no window'}, so a separate bedroom would need another one.</p>` : '';
   const plans = layouts(unit), now = Math.min(unit.plan, plans.length - 1), others = solution.units.filter(x => x.type === t && x !== unit && layouts(x).some(l => l.name === plans[now].name));
   const button = k => `<button type="button" data-type="${k}" aria-pressed="${k === t}" ${ok.includes(k) || k === t ? '' : 'disabled title="The size does not fit"'} aria-label="${TYPES[k].name}">${TYPES[k].name.replace('-bedroom', ' bed')}</button>`;
-  showCard(`<b>${home ? 'Home' : TYPES[t].name} ${unit.tag.replace(/\+/g, ' + ')}, ${floorName(unit.floor)}</b>
-    <div class="seg full" role="group" aria-label="Type">${KEYS.map(button).join('')}</div>
-    <div class="seg full" role="group" aria-label="Commercial">${WORK.map(button).join('')}</div>
+  showCard(`<b>${home ? 'Home' : t === 'ho' ? 'Room' : TYPES[t].name} ${unit.tag.replace(/\+/g, ' + ')}, ${floorName(unit.floor)}</b>
+    ${t === 'ho' ? '' : `<div class="seg full" role="group" aria-label="Type">${KEYS.map(button).join('')}</div>
+    <div class="seg full" role="group" aria-label="Commercial">${WORK.map(button).join('')}</div>`}
     ${plans.length > 1 ? `<div class="plans"><span>Layout</span><div class="seg" role="group" aria-label="Interior layout">${plans.map((l, i) => `<button type="button" data-plan="${i}" aria-pressed="${i === now}" aria-label="${l.name}" title="${l.name}">${i + 1}</button>`).join('')}</div></div>
     <p class="plan">${plans[now].name}.${others.length ? ` <button type="button" class="link" data-all="1">Use in every ${TYPES[t].name.toLowerCase()} it fits</button>` : ''}</p>` : ''}
     <div><span>Area</span><span>${nf(a)} SF, ${nf(a * 0.092903)} m²</span></div>
     ${home ? `<div><span>Market rent</span><span>${money(marketRent(state.p, t, a))} a month</span></div>
     <div><span>Affordable rent</span><span>${money(controlledRent(state.p, flags(state), t, a))} a month</span></div>${warn}`
+    : t === 'ho' ? `<div><span>Room rate</span><span>${money(state.p.hadr)} a night</span></div><div><span>Occupancy</span><span>${nf(state.p.hocc)}%</span></div><div><span>Revenue</span><span>${money(state.p.hadr * state.p.hocc * 3.65)} a year</span></div>`
     : `<div><span>Rent</span><span>${money(a * (t === 'of' ? state.p.or : state.p.cr) / 12)} a month</span></div>
     <div><span>Vacancy</span><span>${t === 'of' ? nf(state.p.ovac) : 10}%</span></div>${unit.floor > 1 ? '<p>Next to homes, it needs fire-rated walls and the right zoning.</p>' : ''}`}
-    <p class="join"><button type="button" class="link" data-more>Join with another unit</button>${unit.parts ? `<button type="button" class="link" data-split>Split into ${unit.parts.length} units</button>` : ''}</p>`, ...cardAt);
+    <p class="join">${t === 'ho' ? '' : '<button type="button" class="link" data-more>Join with another unit</button>'}${unit.parts ? `<button type="button" class="link" data-split>Split into ${unit.parts.length} units</button>` : ''}</p>`, ...cardAt);
   $('card').classList.add('edit');
 }
 function setType(unit, type) {
@@ -526,7 +581,9 @@ function insets() {
 /** The design option last used for a building, or its first one. */
 function chosen(id) {
   const first = SITES[id];
-  try { const key = localStorage.getItem(designKey(id)); return first.designs?.find(d => d.key === key)?.site ?? first; } catch { return first; }
+  try {
+    if (first.finance.published && localStorage.getItem(`ready-to-issue:${id}:published`) !== first.finance.published) { localStorage.setItem(`ready-to-issue:${id}:published`, first.finance.published); return first; }
+    const key = localStorage.getItem(designKey(id)); return first.designs?.find(d => d.key === key)?.site ?? first; } catch { return first; }
 }
 /** Switches to another design of the same building. Inputs, tax benefits and use carry over; each design keeps its own homes. */
 async function setDesign(key) {
@@ -543,21 +600,21 @@ async function setDesign(key) {
 }
 const returnsNow = new Map();                        // homes and return of the designs that are not open, for the current inputs
 function renderDesigns() {
-  const list = site.designs, key = JSON.stringify([site.id, state.p, state.t, state.use]);
+  const list = site.designs, key = JSON.stringify([site.id, state.p, state.t, state.use, state.hotel]);
   $('designs').hidden = !list;
   if (!list) return;
   if (returnsNow.key !== key) { returnsNow.clear(); returnsNow.key = key; }
   const facts = d => {
     if (d.key === site.design) return result;
     if (!returnsNow.has(d.key)) {
-      const other = d.site, start = state.use === 'res' ? other.residentialMix : other.layout.projectMix;
-      returnsNow.set(d.key, calc(state.p, flags(state), mixAreas(other.layout.solve(start, state.use).units), other.finance));
+      const other = d.site, plan = other.layout.hotel(state.use === 'res' ? 0 : Math.min(state.hotel[state.use], other.layout.floors)), start = state.use === 'res' ? other.residentialMix : plan.projectMix;
+      returnsNow.set(d.key, calc(state.p, flags(state), mixAreas(plan.solve(start, state.use).units), building(other)));
     }
     return returnsNow.get(d.key);
   };
   const all = list.map(d => [d, facts(d)]), best = Math.max(...all.map(([, r]) => r.irr ?? -9));
   $('designs').innerHTML = `<h3>Design options</h3>${all.map(([d, r]) => `<button type="button" class="design" data-design="${d.key}" aria-pressed="${d.key === site.design}">${footprint(d.site)}
-    <span><b>${d.name}</b><small>${r.n ? `${r.n} homes` : `${nf(r.offices)} SF of offices`}</small></span><span class="irr2${r.irr === best ? ' best' : ''}"><b>${r.irr === null ? 'None' : pct(r.irr)}</b><small>IRR</small></span></button>`).join('')}
+    <span><b>${d.name}</b><small>${[r.n && `${r.n} home${r.n > 1 ? 's' : ''}`, r.rooms && `${r.rooms} rooms`].filter(Boolean).join(', ') || `${nf(r.offices)} SF of offices`}</small></span><span class="irr2${r.irr === best ? ' best' : ''}"><b>${r.irr === null ? 'None' : pct(r.irr)}</b><small>IRR</small></span></button>`).join('')}
     <p class="note">${list.find(d => d.key === site.design).note}</p>`;
 }
 /** A small plan of a typical floor, with its courtyards in green. */
