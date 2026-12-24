@@ -1,7 +1,7 @@
 import { makeLayout, typicalFloors, strip, box, roomWalls } from './layout.js';
 import { cafe, plant, sofaSet, table, shopFloor, stool } from './fittings.js';
 import { massing, gable } from './massing.js';
-import { LOCAL_COST } from './costs.js';
+import { START_COST } from './costs.js';
 
 // Upson-Walton building, 1294 Old River Road. Floor areas and size come from the broker's plans; the inside is a study.
 const W = 98.4, D = 75, LEVELS = [1, 16, 29], TOP = 41;
@@ -54,8 +54,8 @@ export default {
   planNote: 'Study plan: the same layout on levels 2 and 3.',
   plan: level => (level === 1 ? GROUND : UPPER),
   exterior, colors: { brick: 0xd6ae62, stone: 0xb98f4e, roof: 0x8d8a86 },
-  finance: { sf: 22075, retail: Math.round(shopSF), inputs: { price: 1755000, hard: LOCAL_COST } },
-  cost: { from: 'Local range', text: 'No project has been published for this building, so this site uses the middle of the range for similar conversions in Ohio.' },
+  finance: { sf: 22075, retail: Math.round(shopSF), inputs: { price: 1755000, hard: START_COST } },
+  cost: 'No cost has been published for this building.',
   start: {},
   pictures: [['assets/old-river/street.jpg', 960, 638, 'Old River Road in 2014. The yellow building with arched windows appears to be this one. Photo: Nyttend, public domain, <a href="https://commons.wikimedia.org/wiki/File:Old_River_Road_in_the_Flats.jpg">Wikimedia Commons</a>']],
   notes: `

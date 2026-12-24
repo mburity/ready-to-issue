@@ -1,3 +1,4 @@
+import { START_COST } from './costs.js';
 import { makeLayout, typicalFloors, strip, box, poly, roomWalls } from './layout.js';
 import { shelves, cafe, plant, sofaSet, table, shopFloor, stool } from './fittings.js';
 import { massing, entrance } from './massing.js';
@@ -97,8 +98,8 @@ export default {
   planNote: 'Study plan: the same layout on levels 2 to 17.',
   plan: level => (level === 1 ? GROUND : UPPER),
   exterior, colors: { brick: 0x6e4639, stone: 0x8d6b5a, pale: 0xd8d0c0 },
-  finance: { sf: 304586, retail: Math.round(shopSF * 2), inputs: { price: 5130000, hard: 245 } },
-  cost: { from: 'Press, total budget', text: 'It is worked back from the reported total of about $100 million, which includes a new garage.' },
+  finance: { sf: 304586, retail: Math.round(shopSF * 2), inputs: { price: 5130000, hard: START_COST } },
+  cost: 'The reported total of about $100 million, with a new garage, points to about $245.',
   start: {},
   pictures: [
     ['assets/rockefeller/habs-1965.jpg', 430, 554, 'Superior Avenue and West 6th Street sides in 1965. Photo: Martin Linsey, Historic American Buildings Survey, public domain, <a href="https://commons.wikimedia.org/wiki/Category:Rockefeller_Building">Wikimedia Commons</a>'],
@@ -112,6 +113,6 @@ export default {
 <p>From the <a href="https://assets.cushmanwakefield.com/-/pmedia/230816/0/614-w-superior-ave-rockefeller.pdf">broker's brochure</a>: 304,586 SF, 17 floors, about 189 by 126 feet, an E-shaped floor of about 17,500 SF, seven elevators and two stairs.</p>
 <p>Estimated for this site: the position of the core and corridors, the homes, the shops, the floor heights and the facade details. There is no survey behind them.</p>
 <h3>Its costs</h3>
-<p>Purchase: the reported $5.13 million. Construction: $245 per SF, set by this site so that the project adds up to the reported cost of <a href="https://propmodo.com/playbook/buildings/614-w-superior-ave/">about $100 million</a>. That figure includes a new garage, which earns nothing in this model.</p>
+<p>Purchase: the reported $5.13 million. Construction starts at $200 per SF. About $245 would match the reported cost of <a href="https://propmodo.com/playbook/buildings/614-w-superior-ave/">about $100 million</a>. That figure includes a new garage, which earns nothing in this model.</p>
 <p>The building is on the National Register. Large projects like this one usually add public money that is not modeled here. Try it under Inputs, in "Grants".</p>`,
 };

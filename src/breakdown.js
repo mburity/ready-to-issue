@@ -1,27 +1,17 @@
 // Splits the totals of the financial model into cost lines, by year. It never changes them: every column adds up to the model.
 import { G } from './model.js';
 
-// Shares of the model's fixed amounts. The totals come from the model; how they split is this site's estimate.
-const SOFT = { legal: 2.4, permits: 2, finance: 6, holding: 4 };                        // $ per SF, 14.4 in all
-const HOME = [['Staff and administration', 1250], ['Repairs and maintenance', 850], ['Utilities for shared areas', 700], ['Insurance', 600], ['Reserve for big repairs', 400], ['Marketing and leasing', 200]];   // $ per home, 4,000 in all
 export const YEARS = [2027, 2028, 2029];
 const SPENT = [0.039, 0.647, 0.314];                                                    // share of the project cost paid in each year
 
 /** Development costs: [{ name, total, years: [2027, 2028, 2029] }], for the result of calc(). */
-export function development(r, sf) {
-  const p = r.parts, soft = SOFT.legal + SOFT.permits + SOFT.finance + SOFT.holding, other = p.other - p.leasing;
+export function development(r) {
+  const p = r.parts;
   const lines = [
-    ['Building purchase and closing', p.purchase, 'purchase'],
-    ['Construction', p.construction, 'work'],
-    ['Contingency', p.contingency, 'work'],
-    ['Design and engineering', p.design, 'early'],
-    ['Environmental cleanup', p.environmental, 'early'],
-    ['Legal and title', other * SOFT.legal / soft, 'early'],
-    ['Permits and approvals', other * SOFT.permits / soft, 'early'],
-    ['Loan fees and interest', other * SOFT.finance / soft, 'work'],
-    ['Insurance and taxes during the works', other * SOFT.holding / soft, 'work'],
-    ['Tax credit paperwork (LIHTC)', p.lihtc, 'work'],
-    ['Marketing before opening', p.leasing, 'late'],
+    ['Building purchase and closing', p.purchase, 'purchase'], ['Construction', p.construction, 'work'], ['Contingency', p.contingency, 'work'],
+    ['Design and engineering', p.design, 'early'], ['Environmental cleanup', p.environmental, 'early'], ['Legal and title', p.legal, 'early'], ['Permits and approvals', p.permits, 'early'],
+    ['Loan fees and interest', p.finance, 'work'], ['Insurance and taxes during the works', p.holding, 'work'], ['Lawsuits', p.lawsuits, 'work'],
+    ['Tax credit paperwork (LIHTC)', p.lihtc, 'work'], ['Developer fee', p.developer, 'work'], ['Marketing before opening', p.leasing, 'late'],
   ].filter(x => x[1] > 0);
   const sum = kind => lines.reduce((s, x) => s + (x[2] === kind ? x[1] : 0), 0);
   const early = sum('early'), work = sum('work'), first = SPENT[0] * r.cost;
@@ -35,7 +25,8 @@ export function development(r, sf) {
 /** Running costs in the first full year, 2030: { income, costs: [{ name, total }], total, left }. */
 export function running(r) {
   const o = r.running, costs = [
-    ...HOME.map(([name, x]) => [name, o.homes * x / 4000]),
+    ['Staff and administration', o.staff], ['Repairs and maintenance', o.repair], ['Utilities for shared areas', o.util],
+    ['Insurance', o.ins], ['Reserve for big repairs', o.reserve], ['Marketing and leasing', o.lease],
     ['Property tax', o.tax], ['Management company', o.management], ['Office running costs', o.offices],
   ].filter(x => x[1] > 0).map(([name, total]) => ({ name, total }));
   const total = costs.reduce((s, x) => s + x.total, 0);

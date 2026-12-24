@@ -10,14 +10,23 @@ export const DEFAULTS = {
   rst: 2.38, rb1: 2.01, rb2: 1.75, rb3: 1.99,   // market, $/SF per month
   ast: 924, ab1: 1050, ab2: 1274, ab3: 1628,    // controlled, $/month
   aff: 25, cr: 16.07, vac: 7,
-  price: 1092000, hard: 120.89, ltv: 12.5, goal: 8,
+  price: 1092000, hard: 200, ltv: 12.5, goal: 8,
   lihtcPrice: 0.827,
   or: 19.57, ovac: 25, oex: 8, ocap: 12.3,   // offices: $/SF per year, % empty, running cost $/SF, sale cap rate
   grant: 0,
+  // Cost to build
+  close: 2,                                            // closing, % of the purchase
+  cont: 7.5, design: 9,                                // contingency, % of construction and cleanup; design, % of construction
+  env: 8, legal: 2.4, permits: 2, fin: 6, hold: 4,     // $/SF: cleanup, legal and title, permits, loan fees and interest, insurance and taxes
+  mkt: 1500, suits: 0, devfee: 0, lfee: 5,             // marketing $/home, lawsuits $, developer fee and LIHTC paperwork, % of the other costs
+  // Operating costs: $ per home a year, % of rent, $/SF a year
+  staff: 1250, repair: 850, util: 700, ins: 600, reserve: 400, lease: 200, mgmt: 4, ptax: 1.59,
 };
+export const HOME_COSTS = ['staff', 'repair', 'util', 'ins', 'reserve', 'lease'];
 
 const TYPES = ['st', 'b1', 'b2', 'b3'];
-const CAP = 7.5, FEE = 0.96, FULL_TAX = 1.59;  // sale cap rate %, income after management, property tax $/SF
+const CAP = 7.5;                                       // sale cap rate, %
+const QUALIFIED = 1.0575 / 1.165;                      // share of construction, design and contingency that earns the historic credits
 const NONE = { n: 0, sf: 0 }, EMPTY = { st: NONE, b1: NONE, b2: NONE, b3: NONE };
 
 export const npv = (c, r) => c.reduce((s, x, i) => s + x / (1 + r) ** i, 0);
@@ -49,7 +58,7 @@ export function calc(p, t, mix, building) {
   mix = { ...EMPTY, ...mix };
   const n = TYPES.reduce((s, k) => s + mix[k].n, 0);
   const net = TYPES.reduce((s, k) => s + mix[k].n * mix[k].sf, 0);
-  const af = p.aff / 100;
+  const af = p.aff / 100, FEE = 1 - p.mgmt / 100, perHome = HOME_COSTS.reduce((s, k) => s + p[k], 0);
   const residential = 12 * TYPES.reduce((s, k) => s + mix[k].n *
     ((1 - af) * marketRent(p, k, mix[k].sf) + af * controlledRent(p, t, k, mix[k].sf)), 0);
   const commercial = ((t.retail ? retail : 0) + shops) * p.cr;
@@ -59,21 +68,22 @@ export function calc(p, t, mix, building) {
   const cra = t.cra && n > 0 && p.aff >= MIN_CRA;
   // Upper floors turned into offices or shops pay the full property tax.
   const covered = net / (net + offices + shops || 1);
-  const taxFull = FULL_TAX * sf, tax = cra ? taxFull * (1 - 0.544 * covered) : taxFull;
-  const noi = (egi * FEE - 4000 * n - tax) * G ** 3 + officeNet;   // 2030
+  const taxFull = p.ptax * sf, tax = cra ? taxFull * (1 - 0.544 * covered) : taxFull;
+  const noi = (egi * FEE - perHome * n - tax) * G ** 3 + officeNet;   // 2030
 
   const hard = p.hard * sf;
   const lihtcOn = t.lihtc && n > 0 && p.aff >= MIN_LIHTC;
   const parts = {
-    purchase: p.price * 1.02, construction: hard, environmental: 8 * sf, design: 0.09 * hard,
-    contingency: 0.075 * (hard + 8 * sf), other: 14.4 * sf + 1500 * n,
+    purchase: p.price * (1 + p.close / 100), construction: hard, environmental: p.env * sf, design: p.design / 100 * hard,
+    contingency: p.cont / 100 * (hard + p.env * sf), legal: p.legal * sf, permits: p.permits * sf, finance: p.fin * sf, holding: p.hold * sf,
+    leasing: p.mkt * n, lawsuits: p.suits,
   };
-  const leasing = 1500 * n;                                    // part of `other`
-  // LIHTC structuring (legal, agency, monitoring): this site's estimate.
-  parts.lihtc = lihtcOn ? 0.05 * Object.values(parts).reduce((a, b) => a + b, 0) : 0;
+  const base = Object.values(parts).reduce((a, b) => a + b, 0);
+  parts.lihtc = lihtcOn ? p.lfee / 100 * base : 0;             // structuring: legal, agency, monitoring
+  parts.developer = p.devfee / 100 * base;
   const cost = Object.values(parts).reduce((a, b) => a + b, 0);
 
-  const qre = 1.0575 * hard, passes = qre > Math.max(5000, p.price);
+  const qre = QUALIFIED * hard * (1 + (p.design + p.cont) / 100), passes = qre > Math.max(5000, p.price);
   const fedOn = t.fed && passes;
   const fed = fedOn ? qre * 0.2 * 0.85 : 0;
   const ohio = t.ohio && fedOn ? Math.min(qre * 0.25, 5e6) * 0.965 : 0;
@@ -98,7 +108,7 @@ export function calc(p, t, mix, building) {
   const fwd = noi * G ** 10 - benefit;
   const pv = benefit / 0.05 * (1 - (G / 1.08) ** 5);           // five remaining years of the abatement
   // Offices sell at their own cap rate, after their share of the property tax.
-  const fwdOffice = (officeNet - FULL_TAX * offices * G ** 3) * G ** 10;
+  const fwdOffice = (officeNet - p.ptax * offices * G ** 3) * G ** 10;
   const sale = Math.max(0, (fwd - fwdOffice) / (CAP / 100) + fwdOffice / (p.ocap / 100) + pv);
   c[12] += sale * 0.975 - balance;
 
@@ -112,11 +122,11 @@ export function calc(p, t, mix, building) {
   const outflow = -c.reduce((s, x) => s + Math.min(0, x), 0);
   const credits = fed + ohio + lihtc + p.grant;
   return {
-    n, net, offices, shops, residential, commercial, officeRent, noi, parts: { ...parts, leasing }, cost,
-    // First full year, 2030. income - management - homes - tax - offices = noi.
+    n, net, offices, shops, residential, commercial, officeRent, noi, parts, cost,
+    // First full year, 2030. income - management - home costs - tax - offices = noi.
     running: {
       income: (egi + officeRent * (1 - p.ovac / 100)) * G ** 3, management: (egi + officeRent * (1 - p.ovac / 100)) * (1 - FEE) * G ** 3,
-      homes: 4000 * n * G ** 3, tax: tax * G ** 3, offices: p.oex * offices * G ** 3,
+      ...Object.fromEntries(HOME_COSTS.map(k => [k, p[k] * n * G ** 3])), taxFull: taxFull * G ** 3, tax: tax * G ** 3, offices: p.oex * offices * G ** 3,
     }, cra, lihtcOn, fedOn, passes, fed, ohio, lihtc,
     loan, debt, sale, cash: c, flows, putIn: outflow, received: inflow, profit: inflow - outflow, taxSaved: cra ? taxFull - tax : 0,
     equity: Math.max(0, cost - credits - loan),

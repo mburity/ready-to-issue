@@ -1,7 +1,7 @@
 import { makeLayout, typicalFloors, strip, box, poly, roomWalls } from './layout.js';
 import { shelves, cafe, plant, sofaSet, table, shopFloor } from './fittings.js';
 import { massing, entrance } from './massing.js';
-import { LOCAL_COST } from './costs.js';
+import { START_COST } from './costs.js';
 
 // 2630 Payne Avenue. Area, floors and ceiling height come from the broker; the outline and everything inside are a study.
 // Levels 2 to 4 wrap a courtyard that sits on the roof of the ground floor. Everything but stairs, elevators and waste is on the ground.
@@ -91,8 +91,8 @@ export default {
   planNote: 'Study plan: the same layout on levels 2 to 4, around a courtyard.',
   plan: level => [GROUND, COURT_LEVEL][level - 1] ?? UPPER,
   exterior, colors: { brick: 0x8a5442, stone: 0xd8cdb8 },
-  finance: { sf: 65188, retail: Math.round(shopSF), inputs: { price: 2000000, hard: LOCAL_COST } },
-  cost: { from: 'Local range', text: 'No project has been published for this building, so this site uses the middle of the range for similar conversions in Ohio.' },
+  finance: { sf: 65188, retail: Math.round(shopSF), inputs: { price: 2000000, hard: START_COST } },
+  cost: 'No cost has been published for this building.',
   start: { t: { fed: false, ohio: false } },
   pictures: [['assets/payne/model.jpg', 960, 640, 'The 3D study on this site. No photo with an open license was found. The <a href="https://2630payne.com/">seller\'s page</a> shows the building.'], ['assets/payne/level-2.jpg', 960, 640, 'Level 2 of the study, with homes around the new courtyard'], ['assets/payne/ground.jpg', 960, 640, 'Ground floor of the study: shops with their own support rooms, and the laundry in the middle']],
   notes: `

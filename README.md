@@ -28,7 +28,7 @@ There is no build step: the site is plain HTML, CSS and JavaScript. Whatever lan
 | `src/superior.js`, `src/rockefeller.js`, `src/warner-swasey.js`, `src/richman.js`, `src/payne.js`, `src/old-river.js` | One building each: floors, homes, fixed rooms, costs, pictures and sources |
 | `src/model.js` | Financial model and shared starting inputs |
 | `src/breakdown.js` | Splits the model's totals into development and running costs, by year |
-| `src/costs.js` | Local range of conversion costs, used where a building has no published cost |
+| `src/costs.js` | Starting construction cost, the same in every building |
 | `src/layout.js` | How a unit mix is fitted on the floors |
 | `src/massing.js` | Simple exteriors for buildings without a Rhino model |
 | `src/textures.js` | Brick, stone, wood, fabric, street and sky, drawn in the browser |

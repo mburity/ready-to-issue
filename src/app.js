@@ -7,7 +7,6 @@ import warnerSwasey from './warner-swasey.js';
 import richman from './richman.js';
 import payne from './payne.js';
 import oldRiver from './old-river.js';
-import { LOCAL_RANGE } from './costs.js';
 import { development, running, yearly, YEARS } from './breakdown.js';
 
 export const SITES = Object.fromEntries([superior, rockefeller, warnerSwasey, richman, payne, oldRiver].map(b => [b.id, b]));
@@ -33,13 +32,15 @@ const fresh = () => ({
   changed: { mix: {}, res: {}, com: {} },     // units whose type was changed one by one: { '3-W1': 'of' }
   plans: { mix: {}, res: {}, com: {} },       // interior layout picked for a unit: { '3-W1': 2 }
 });
-const store = () => `ready-to-issue:${site.id}:4`;
+const store = (version = 5) => `ready-to-issue:${site.id}:${version}`;
 let state, view = 0, scene = null, solution, result, selected = null;
 
 function load() {
   const base = fresh();
   try {
-    const s = JSON.parse(localStorage.getItem(store()));
+    let s = JSON.parse(localStorage.getItem(store()));
+    // Version 4 had another starting construction cost in each building.
+    if (!s && (s = JSON.parse(localStorage.getItem(store(4))))) delete s.p?.hard;
     if (!s) return base;
     const merged = {
       use: USES.includes(s.use) ? s.use : 'mix', affBefore: s.affBefore ?? null,
@@ -82,7 +83,12 @@ const SWITCHES = [
 const INPUTS = [
   ['Market rent, $/SF per month', [['rst', 'Studio', 0.01], ['rb1', '1-bedroom', 0.01], ['rb2', '2-bedroom', 0.01], ['rb3', '3-bedroom', 0.01]]],
   ['Controlled rent, $ per month', [['ast', 'Studio', 1], ['ab1', '1-bedroom', 1], ['ab2', '2-bedroom', 1], ['ab3', '3-bedroom', 1]]],
-  ['Costs', [['price', 'Building purchase ($)', 1000], ['hard', 'Construction ($/SF)', 0.01]]],
+  ['Cost to build', [['price', 'Building purchase ($)', 1000], ['close', 'Closing costs (% of purchase)', 0.5, 100], ['hard', 'Construction ($/SF)', 1], ['cont', 'Contingency (% of construction)', 0.5, 100],
+    ['design', 'Design and engineering (% of construction)', 0.5, 100], ['env', 'Environmental cleanup ($/SF)', 0.5], ['legal', 'Legal and title ($/SF)', 0.1], ['permits', 'Permits and approvals ($/SF)', 0.1],
+    ['fin', 'Loan fees and interest ($/SF)', 0.5], ['hold', 'Insurance and taxes during the works ($/SF)', 0.5], ['mkt', 'Marketing before opening ($ per home)', 100], ['suits', 'Lawsuits ($)', 10000],
+    ['devfee', 'Developer fee (% of the other costs)', 0.5, 100], ['lfee', 'LIHTC paperwork (% of the other costs)', 0.5, 100]], 'build'],
+  ['Operating costs (OPEX)', [['staff', 'Staff and administration ($ per home)', 50], ['repair', 'Repairs and maintenance ($ per home)', 50], ['util', 'Utilities for shared areas ($ per home)', 50], ['ins', 'Insurance ($ per home)', 50],
+    ['reserve', 'Reserve for big repairs ($ per home)', 50], ['lease', 'Marketing and leasing ($ per home)', 50], ['mgmt', 'Management company (% of rent)', 0.5, 50], ['ptax', 'Full property tax ($/SF)', 0.01]], 'opex'],
   ['Market and target', [['cr', 'Shops ($/SF per year)', 0.01], ['vac', 'Vacancy (%)', 1, 100], ['ltv', 'Loan to value (%)', 0.5, 80],
     ['lihtcPrice', 'LIHTC price ($ per $1)', 0.001, 1.5], ['grant', 'Grants ($)', 100000], ['goal', 'Target return (%)', 0.5, 50]]],
   ['Offices', [['or', 'Rent ($/SF per year)', 0.01], ['ovac', 'Vacancy (%)', 1, 100], ['oex', 'Running costs ($/SF per year)', 0.5], ['ocap', 'Sale cap rate (%)', 0.1, 50]]],
@@ -97,14 +103,16 @@ function buildControls() {
   $('switches').innerHTML = SWITCHES.map(([k, name]) => `<div class="row" id="r-${k}"><label for="s-${k}"><b>${name}</b><small class="fx" id="fx-${k}"></small></label>
     <div class="side">${k === 'lihtc' ? `<div class="seg" id="rate" role="group" aria-label="LIHTC type"><button type="button" data-rate="4">4%</button><button type="button" data-rate="9">9%</button></div>` : ''}
     <input class="sw" type="checkbox" role="switch" id="s-${k}" data-s="${k}"></div></div>`).join('');
-  $('inputs').innerHTML = INPUTS.map(([title, list]) => `<fieldset><legend>${title}</legend><div class="fields">${list.map(([k, l, step, max]) =>
-    `<label for="i-${k}">${l}<input id="i-${k}" data-i="${k}" type="number" inputmode="decimal" min="0" ${max ? `max="${max}"` : ''} step="any" data-step="${step}"></label>`).join('')}</div>${title === 'Costs' ? '<p class="note" id="cost-note"></p>' : ''}</fieldset>`).join('');
+  $('inputs').innerHTML = INPUTS.map(([title, list, id]) => `<fieldset ${id ? `id="f-${id}"` : ''}><legend>${title}</legend><div class="fields">${list.map(([k, l, step, max]) =>
+    `<label for="i-${k}">${l}<input id="i-${k}" data-i="${k}" type="text" inputmode="decimal" autocomplete="off" ${max ? `data-max="${max}"` : ''} data-step="${step}"></label>`).join('')}</div>${id === 'build' ? '<p class="note" id="cost-note"></p>' : id === 'opex' ? '<p class="note">Yearly amounts in 2027 prices. They grow 3% a year.</p>' : ''}</fieldset>`).join('');
 
+  $('benefits').innerHTML = SWITCHES.filter(([k]) => k !== 'retail').map(([k, name]) => `<div class="row"><label for="b-${k}"><b>${name}</b><small id="bx-${k}"></small></label><input class="sw" type="checkbox" role="switch" id="b-${k}" data-s="${k}"></div>`).join('')
+    + '<div class="row sum"><b>Cost after tax credits</b><b id="after"></b></div>';
   $('steppers').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) setMix(b.dataset.k, current()[b.dataset.k] + +b.dataset.d); });
   $('steppers').addEventListener('change', e => { if (e.target.matches('input')) setMix(e.target.dataset.k, Math.max(0, Math.floor(+e.target.value) || 0)); });
   $('mix-reset').addEventListener('click', () => { if (state.use !== 'com') state.mix[state.use] = fresh().mix[state.use]; state.changed[state.use] = {}; state.plans[state.use] = {}; update(true); });
   $('card').addEventListener('click', e => { if (!selected) return; const { type, plan, all } = e.target.dataset; if (type) setType(selected, type); else if (plan) setPlan(selected, +plan); else if (all) setPlan(selected, selected.plan, true); });
-  $('switches').addEventListener('change', e => { if (e.target.dataset.s) { state = toggled(state, e.target.dataset.s, e.target.checked); update(e.target.dataset.s === 'retail'); } });
+  for (const box of ['switches', 'benefits']) $(box).addEventListener('change', e => { if (e.target.dataset.s) { state = toggled(state, e.target.dataset.s, e.target.checked); update(e.target.dataset.s === 'retail'); } });
   $('rate').addEventListener('click', e => {
     if (!e.target.dataset.rate) return;
     state.t.lihtcRate = +e.target.dataset.rate; if (!state.t.lihtc) state = toggled(state, 'lihtc', true); update();
@@ -113,9 +121,16 @@ function buildControls() {
   $('aff').addEventListener('input', e => { state.p.aff = +e.target.value; state.affBefore = null; update(); });
   $('inputs').addEventListener('submit', e => e.preventDefault());
   $('inputs').addEventListener('input', e => {
-    const k = e.target.dataset.i, v = parseFloat(e.target.value);
-    if (!Number.isFinite(v) || v < 0 || (e.target.max && v > +e.target.max)) return;
+    const { i: k, max } = e.target.dataset, v = parseAmount(e.target.value);
+    if (!Number.isFinite(v) || v < 0 || (max && v > +max)) return;
     state.p[k] = v; update();
+  });
+  $('inputs').addEventListener('keydown', e => {
+    const { i: k, max, step } = e.target.dataset, d = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+    if (!k || !d) return;
+    e.preventDefault();
+    state.p[k] = Math.min(max ? +max : Infinity, Math.max(0, +(state.p[k] + d * step).toFixed(2)));
+    update(); fillInputs();
   });
   $('inputs').addEventListener('focusout', fillInputs);
   $('inputs-reset').addEventListener('click', () => { state.p = { ...defaults(), aff: state.p.aff }; update(); fillInputs(); });
@@ -132,8 +147,11 @@ function buildControls() {
     const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (d) { const n = tabs[(tabs.indexOf(e.target) + d + tabs.length) % tabs.length]; open(n); n.focus(); }
   });
+  $('p-f').addEventListener('click', e => { if (e.target.dataset.edit) { open($('t-p')); $('f-' + e.target.dataset.edit).scrollIntoView({ block: 'start' }); } });
   addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
 }
+/** Reads 250.5, 250,5 and 1,092,000. */
+const parseAmount = text => { const s = text.replace(/[$%\s]/g, ''); return s ? +(/^\d+,\d{1,2}$/.test(s) ? s.replace(',', '.') : s.replace(/,/g, '')) : NaN; };
 const fillInputs = () => { for (const i of document.querySelectorAll('[data-i]')) i.value = state.p[i.dataset.i]; };
 const current = () => Object.fromEntries(KEYS.map(k => [k, solution.units.filter(x => x.type === k).length]));
 const flexible = () => solution.units.filter(x => x.flex);      // ground-floor spaces that switch between shop and home
@@ -215,6 +233,7 @@ function render() {
     const homeless = !r.n && (k === 'cra' || k === 'lihtc'), active = k === 'retail' ? flags(state).retail : state.t[k] && !homeless, input = $('s-' + k);
     input.checked = active;
     input.disabled = homeless || (k === 'retail' && residentialOnly()) || (k === 'ohio' && !state.t.fed);
+    const twin = $('b-' + k); if (twin) { twin.checked = input.checked; twin.disabled = input.disabled; }
     $('r-' + k).classList.toggle('off', !active);
     const diff = on.irr !== null && off.irr !== null ? (on.irr - off.irr) * 100 : null;
     const effect = diff === null ? '' : `, ${diff < 0 ? '−' : '+'}${nf(Math.abs(diff), 1)} pts`;
@@ -229,7 +248,7 @@ function render() {
   if (r.n && state.t.lihtc && !r.lihtcOn) rules.push(`LIHTC does not count: it needs ${MIN_LIHTC}% controlled rent.`);
   if (state.t.fed && !r.passes) rules.push('The historic credits do not count: construction must cost more than the purchase.');
   if (state.t.lihtc && r.lihtcOn) rules.push(state.t.lihtcRate === 9 ? 'The 9% LIHTC is awarded competitively.' : 'The 4% LIHTC needs tax-exempt bond financing.');
-  $('rule').textContent = rules.join(' ');
+  $('rule').textContent = $('rule-c').textContent = rules.join(' ');
 
   $('metrics').innerHTML = [
     ['Project cost', short(r.cost)], ['Received per $1', r.multiple ? '$' + nf(r.multiple, 2) : 'n/a'],
@@ -304,11 +323,21 @@ function renderLegend() {
 
 /** The Costs tab: what it takes to build, when it is paid, and what it takes to run. */
 function renderCosts(r) {
-  const { sf } = site.finance, dev = development(r, sf), run = running(r), per = r.n || null;
+  const { sf } = site.finance, dev = development(r), run = running(r), per = r.n || null;
   const sums = list => list.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   const bars = (list, whole) => { const top = Math.max(...list.map(x => x.total)); return list.map(x => `<li><span>${x.name}</span><b>${short(x.total)}</b><small>${pct(x.total / whole)}</small><i style="width:${x.total / top * 100}%"></i></li>`).join(''); };
   $('dev-sum').innerHTML = sums([['Total', short(r.cost)], ['Per SF', money(r.cost / sf)], per ? ['Per home', short(r.cost / per)] : ['Construction', pct(r.parts.construction / r.cost)]]);
+  const { hard } = state.p, start = site.finance.inputs.hard;
+  $('cost-note').textContent = $('cost-why').textContent = `Construction is at $${nf(hard, hard % 1 ? 2 : 0)} per SF. ${hard === start ? 'All six buildings start at this value.' : `You changed it from $${start}.`} ${site.cost}`;
   $('dev').innerHTML = bars([...dev].sort((a, b) => b.total - a.total), r.cost);
+  const credits = r.fed + r.ohio + r.lihtc;
+  for (const el of document.querySelectorAll('[data-live]')) el.innerHTML = [['Return', r.irr === null ? 'None' : pct(r.irr)], ['Cost to build', short(r.cost)], ['After credits', short(r.cost - credits)], ['OPEX', short(run.total)]].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
+  const off = k => (state.t[k] ? 'On, but not counted' : 'Off');
+  $('bx-fed').textContent = r.fed ? `−${short(r.fed)} of the cost to build` : off('fed');
+  $('bx-ohio').textContent = r.ohio ? `−${short(r.ohio)} of the cost to build` : off('ohio');
+  $('bx-lihtc').textContent = r.lihtc ? `−${short(r.lihtc)}, and +${short(r.parts.lihtc)} in paperwork` : off('lihtc');
+  $('bx-cra').textContent = r.cra ? `−${short(r.running.taxFull - r.running.tax)} a year of OPEX in 2030` : off('cra');
+  $('after').textContent = short(r.cost - credits);
   const phase = ['Studies, design and approvals', 'Purchase and most of the works', 'Rest of the works and opening'];
   $('phases').innerHTML = bars(YEARS.map((y, i) => ({ name: `${y}: ${phase[i]}`, total: dev.reduce((s, x) => s + x.years[i], 0) })), r.cost);
   $('dev-years').innerHTML = `<tr><th>Cost</th>${YEARS.map(y => `<th>${y}</th>`).join('')}</tr>${dev.map(x => `<tr><td>${x.name}</td>${x.years.map(v => `<td>${v > 0.5 ? short(v) : ''}</td>`).join('')}</tr>`).join('')}
@@ -411,10 +440,6 @@ export function openBuilding(id) {
   state = load();
   $('name').innerHTML = site.name; $('address').textContent = site.address;
   $('notes').innerHTML = site.notes;
-  $('cost-note').innerHTML = `<b>Construction, $${site.finance.inputs.hard} per SF.</b> ${site.cost.text} Compare the six buildings under Costs.`;
-  $('cost-why').textContent = `Construction, $${site.finance.inputs.hard} per SF. ${site.cost.text}`;
-  $('cost-table').innerHTML = `<tr><th>Building</th><th>$/SF</th><th>Comes from</th></tr>${Object.values(SITES).map(s => `<tr${s === site ? ' class="on"' : ''}><td>${s.name}</td><td>${s.finance.inputs.hard}</td><td>${s.cost.from}</td></tr>`).join('')}`;
-  $('cost-range').textContent = `$${LOCAL_RANGE[0]} to $${LOCAL_RANGE[1]}`;
   $('pictures').innerHTML = site.pictures.map(([src, w, h, text]) => `<figure><a href="${src}" target="_blank" rel="noopener"><img src="${src}" ${w ? `width="${w}" height="${h}"` : ''} loading="lazy" alt="${text.replace(/<[^>]*>/g, '')}"></a><figcaption>${text}</figcaption></figure>`).join('');
   buildViews(); markView();
   update(true); fillInputs();

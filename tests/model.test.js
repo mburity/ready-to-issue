@@ -131,10 +131,29 @@ test('the cost lines add up to the model, year by year', () => {
   const near = (a, b) => assert.ok(Math.abs(a - b) < 1, `${a} and ${b}`);
   for (const s of SITES) for (const use of ['mix', 'com']) for (const lihtc of [false, true]) for (const extra of [{}, { hard: 0 }, { price: 9e7 }]) {
     const p = { ...DEFAULTS, ...s.finance.inputs, aff: 60, ...extra }, r = calc(p, { ...T, lihtc }, mixAreas(s.layout.solve(use === 'com' ? null : s.layout.projectMix, use).units), s.finance);
-    const lines = development(r, s.finance.sf), run = running(r);
+    const lines = development(r), run = running(r);
     near(lines.reduce((a, x) => a + x.total, 0), r.cost);
     [0.039, 0.647, 0.314].forEach((x, i) => near(lines.reduce((a, l) => a + l.years[i], 0), x * r.cost));
     for (const l of lines) { near(l.years.reduce((a, b) => a + b), l.total); assert.ok(l.years.every(v => v > -0.01), l.name); }
     near(run.left, r.noi); near(yearly(r)[0].left, r.noi);
   }
+});
+
+test('every cost input changes the cost or the operating result, and the return with it', () => {
+  const base = run({ ...P, aff: 40 }, { ...T, lihtc: true });
+  for (const k of ['close', 'cont', 'design', 'env', 'legal', 'permits', 'fin', 'hold', 'mkt', 'suits', 'devfee', 'lfee']) {
+    const more = run({ ...P, aff: 40, [k]: P[k] * 1.5 + 5 }, { ...T, lihtc: true });
+    assert.ok(more.cost > base.cost, k); assert.notEqual(more.irr, base.irr, k);
+  }
+  for (const k of ['staff', 'repair', 'util', 'ins', 'reserve', 'lease', 'mgmt', 'ptax']) {
+    const more = run({ ...P, aff: 40, [k]: P[k] * 1.5 }, { ...T, lihtc: true });
+    assert.ok(more.noi < base.noi, k); assert.ok(more.irr < base.irr, k);
+  }
+  assert.ok(run({ ...P, cont: 15 }, T).fed > run(P, T).fed);      // contingency counts for the historic credits
+});
+
+test('the starting cost inputs keep the results of the project model', () => {
+  const r = run(P, T), sf = superior.finance.sf, hard = P.hard * sf;
+  assert.ok(Math.abs(r.cost - (P.price * 1.02 + hard * 1.09 + 8 * sf + 0.075 * (hard + 8 * sf) + 14.4 * sf + 1500 * r.n)) < 1);
+  assert.ok(Math.abs(r.fed - 1.0575 * hard * 0.17) < 1);
 });

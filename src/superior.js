@@ -1,3 +1,4 @@
+import { START_COST } from './costs.js';
 import { makeLayout, strip, box, poly } from './layout.js';
 import { shelves, cafe, plant, stool, table } from './fittings.js';
 
@@ -150,8 +151,8 @@ export default {
     : { spaces: UPPER_SPACES, walls: WALLS.upper, fittings: FITTINGS.upper, columns: [], stairs: STAIRS, lifts: LIFTS, liftDoors: LIFT_DOORS }),
   shell: 'data/shell',
   // The shops lose the rear corridor, 6.5 by 30 feet.
-  finance: { sf: 62864, retail: 8102 - 195, inputs: { price: 1092000, hard: 120.89 } },
-  cost: { from: 'Student estimate', text: 'It is the estimate of the academic project, without a contractor\'s quote, and is low for this city.' },
+  finance: { sf: 62864, retail: 8102 - 195, inputs: { price: 1092000, hard: START_COST } },
+  cost: 'The academic project worked with $120.89, without a quote from a contractor.',
   start: {},
   pictures: [
     ['assets/superior/facade-2017.jpg', 960, 638, 'Front and west side in 2017. Photo: Nyttend, public domain, Wikimedia Commons'],

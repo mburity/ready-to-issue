@@ -1,7 +1,7 @@
 import { makeLayout, typicalFloors, strip, box, poly, roomWalls } from './layout.js';
 import { shelves, cafe, plant, sofaSet, table, shopFloor } from './fittings.js';
 import { massing, entrance } from './massing.js';
-import { LOCAL_COST } from './costs.js';
+import { START_COST } from './costs.js';
 
 // Richman Brothers, the original E-shaped factory on East 55th Street. The outline comes from OpenStreetMap;
 // the inside is a study. x runs along East 55th, y away from it.
@@ -97,8 +97,8 @@ export default {
   flexNote: 'The eight ground-floor spaces on the sides can be a shop or a home: click one to change it.',
   plan: level => (level === 1 ? GROUND : UPPER[level]),
   exterior, colors: { brick: 0x6f4438, stone: 0xc9bda6 },
-  finance: { sf: SF, retail: Math.round(shopSF), inputs: { price: Math.round(3.5e6 * SF / 650000 / 1000) * 1000, hard: LOCAL_COST } },
-  cost: { from: 'Local range', text: 'No cost has been published for this building, so this site uses the middle of the range for similar conversions in Ohio. Its long vacancy could push the real cost higher.' },
+  finance: { sf: SF, retail: Math.round(shopSF), inputs: { price: Math.round(3.5e6 * SF / 650000 / 1000) * 1000, hard: START_COST } },
+  cost: 'No cost has been published for this building. Its long vacancy could push the real cost higher.',
   start: {},
   pictures: [
     ['assets/richman/front.jpg', 960, 1323, 'The main entrance on East 55th Street, 2023. Photo: Ronrodjr, CC0, <a href="https://commons.wikimedia.org/wiki/File:Richman_Brothers_Building,_E.55th_St.,_Cleveland,_OH.jpg">Wikimedia Commons</a>'],
