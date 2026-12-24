@@ -237,10 +237,10 @@ export function createScene(canvas, handlers) {
     interior = new THREE.Group();
     const add = (mat, x0, y0, x1, y1, z0, z1, round) => (bins[mat] ??= []).push([x0, y0, x1, y1, z + z0, z + z1, round]);
     const wall = (...r) => { for (const q of bend(building.windows, view, r)) { add('wall', ...q, 0, CUT - 0.1); add('wallTop', ...q, CUT - 0.1, CUT); } };
-    const plate = (color, pts, lift, data) => {
+    const plate = (color, pts, lift, data, at = z) => {
       const shape = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
       const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), material(handlers.state().byType && TINTED.includes(color) ? `plain-${color}` : color));
-      m.position.z = z + lift; m.receiveShadow = true;
+      m.position.z = at + lift; m.receiveShadow = true;
       if (data) { m.userData = data; pickables.push(m); }
       interior.add(m);
     };
@@ -271,6 +271,7 @@ export function createScene(canvas, handlers) {
     for (const d of plan.liftDoors) add('metal', ...d, 0, CUT - 0.1);
     for (const f of units.free.filter(f => f.floor === view)) { plate('free', rect(f), 0.06, { free: f }); outlineWalls(f, wall); }
 
+    below(bins, plate);
     for (const unit of here) {
       const [w, d] = unitSize(unit), plans = layouts(unit), local = plans[unit.plan] ?? plans[0];
       const map = (u0, v0, u1, v1) => toBuilding(unit, u0, v0, u1, v1);
@@ -310,6 +311,29 @@ export function createScene(canvas, handlers) {
     }
     world.add(interior);
     mark();
+  }
+
+  /** What an open well shows of the floors under it: galleries, railings, walls and doors, down to the floor of the atrium. */
+  function below(bins, plate) {
+    const wells = (building.openings ?? []).filter(o => o[4] < view), homes = units.units.filter(isHome).length;
+    for (let level = Math.min(...wells.map(o => o[4])); level < view; level++) {
+      const z = building.levels[level - 1], high = building.levels[level] - 0.9 - z, open = wells.filter(o => o[4] <= level), plan = building.plan(level, homes);
+      const near = (r, reach) => open.some(o => r[0] < o[2] + reach && r[2] > o[0] - reach && r[1] < o[3] + reach && r[3] > o[1] - reach);
+      const add = (mat, x0, y0, x1, y1, z0, z1, round) => (bins[mat] ??= []).push([x0, y0, x1, y1, z + z0, z + Math.min(high, z1), round]);
+      const wall = (r, z0 = 0) => { if (near(r, 24)) for (const q of bend(building.windows, level, r)) add('wall', ...q, z0, high); };
+      const door = (r, mat) => { if (near(r, 24)) { add(mat, ...r, 0, 7); wall(r, 7); } };
+      for (const s of plan.spaces) {
+        const xs = s.pts.map(p => p[0]), ys = s.pts.map(p => p[1]);
+        if (!['void', 'stair', 'lift'].includes(s.kind) && near([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], 0)) plate(s.kind, s.pts, 0.04, null, z);
+      }
+      plan.walls.forEach(r => wall(r));
+      plan.liftDoors.forEach(r => door(r, 'metal'));
+      for (const [mat, x0, y0, x1, y1, z0, z1] of [...plan.fittings, ...(level === 1 ? plan.shops : [])]) if (near([x0, y0, x1, y1], 3)) add(mat, x0, y0, x1, y1, z0 + 0.05, z1 + 0.05, 0.14);
+      for (const unit of units.units.filter(u => u.floor === level)) {
+        const [w] = unitSize(unit), { entry } = layouts(unit)[0], at = (u0, u1) => toBuilding(unit, u0, -0.2, u1, 0.2);
+        wall(at(0, entry - 1.5)); door(at(entry - 1.5, entry + 1.5), 'wood'); wall(at(entry + 1.5, w));
+      }
+    }
   }
 
   function mark() {

@@ -188,7 +188,7 @@ legend{font-size:13px;font-weight:600;padding:0;margin-bottom:8px}
 .pin:hover .tag,.pin:focus .tag{opacity:1;transform:translate(-50%,0)}
 .maplibregl-ctrl-group{border-radius:16px!important;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 8px 24px rgba(20,24,40,.12)!important}
 
-@media (max-width:1080px){:root{--left:236px;--right:328px;--gap:12px}.title p{display:none}}
+@media (max-width:1080px){.step{grid-template-columns:14px minmax(0,1fr) auto;gap:8px}.step label{overflow:hidden}.step small{overflow:hidden;text-overflow:ellipsis}.step .count{gap:0}.step .count button{width:26px}.step .count input{width:28px}:root{--left:236px;--right:328px;--gap:12px}.title p{display:none}}
 @media (max-width:900px){
   body[data-page=building]{overflow:auto}
   #home-bar{right:var(--gap);gap:12px}

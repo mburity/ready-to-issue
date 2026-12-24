@@ -284,7 +284,7 @@ export function study(b) {
   };
   const trees = b.trees ?? every(14, W - 8, 27).filter(x => Math.abs(x - (b.door ?? -99)) > 9).map(x => [x, -9]);
   return {
-    id: b.id, design: b.design, homes, redraw: mixes => study({ ...b, mixes }), footprint: { blocks: solidAt(2), courts: [...(b.decks ?? []), ...gardens], atria: [...wells, ...(b.glazed ? holes : [])] }, yard: Math.min(...gardens.map(c => c[4] ?? 2), 99), name: b.name, address: b.address, size: b.size, height: b.height ?? top + 4, streets: b.streets ?? ['S'], trees, view: b.view ?? [-0.6, 0.35, 0.9], levels, top, windows,
+    id: b.id, design: b.design, homes, redraw: mixes => study({ ...b, mixes }), footprint: { blocks: solidAt(2), courts: [...(b.decks ?? []), ...gardens], atria: [...wells, ...(b.glazed ? holes : [])] }, openings: [...wells.map(c => [...c.slice(0, 4), c[4] ?? 2]), ...(b.atrium ? b.decks.map(c => [...c, 1]) : [])], yard: Math.min(...gardens.map(c => c[4] ?? 2), 99), name: b.name, address: b.address, size: b.size, height: b.height ?? top + 4, streets: b.streets ?? ['S'], trees, view: b.view ?? [-0.6, 0.35, 0.9], levels, top, windows,
     layout: makeLayout({ windows, upper, strips: floor => homes.find(h => h.levels.includes(floor)).strips, flex, project, projectMix, groundStrips }),
     residentialMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n + sum(below, m => m[k] ?? 0)])),
     solid: (x, y, level) => [...solidAt(level), ...(level === 1 ? decks : [])].some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1) && !above(level).some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1), plan, exterior, shell: b.shell, colors: b.colors, context: b.context,
