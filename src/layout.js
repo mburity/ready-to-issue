@@ -53,7 +53,7 @@ const CORNER_WIDTH = { b2: 26, b3: 37 };             // corner homes have window
 /** Narrowest unit of a type on a strip. i: its place by size; the two largest units take the ends. */
 const minWidth = (type, s, i) => (tooShallow(type, s.depth) ? Infinity : Math.max(s.floor > 1 && s.corners?.[i] ? CORNER_WIDTH[type] ?? TYPES[type].width : TYPES[type].width, TYPES[type].min / s.depth));
 const bySize = units => [...units].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
-const needed = (units, s) => bySize(units).reduce((sum, t, i) => sum + minWidth(t, s, i), 0);
+export const needed = (units, s) => bySize(units).reduce((sum, t, i) => sum + minWidth(t, s, i), 0);
 
 function pack(mix, strips, tight) {
   for (const type of ORDER) {

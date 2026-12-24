@@ -7,10 +7,11 @@ import warnerSwasey from './warner-swasey.js';
 import richman from './richman.js';
 import payne from './payne.js';
 import oldRiver from './old-river.js';
+import superiorBuilding from './superior-building.js';
 import PARCELS from './parcels.js';
 import { development, running, yearly, YEARS } from './breakdown.js';
 
-export const SITES = Object.fromEntries([superior, rockefeller, warnerSwasey, richman, payne, oldRiver].map(b => [b.id, b]));
+export const SITES = Object.fromEntries([superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding].map(b => [b.id, b]));
 const PARCEL_NOTE = `<h3>The parcel view</h3>
 <p>Parcel lines come from the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a> of the City of Cleveland and the Western Reserve Land Conservancy. Streets, parking lots and the buildings around come from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors through Overture Maps, December 2026. Heights are estimated where the map gives none. None of this replaces a land survey.</p>`;
 const USES = ['mix', 'res', 'com'];
@@ -342,7 +343,7 @@ function renderCosts(r) {
   const bars = (list, whole) => { const top = Math.max(...list.map(x => x.total)); return list.map(x => `<li><span>${x.name}</span><b>${short(x.total)}</b><small>${pct(x.total / whole)}</small><i style="width:${x.total / top * 100}%"></i></li>`).join(''); };
   $('dev-sum').innerHTML = sums([['Total', short(r.cost)], ['Per SF', money(r.cost / sf)], per ? ['Per unit', short(r.cost / per)] : ['Hard costs', pct(r.parts.construction / r.cost)]]);
   const { hard } = state.p, start = site.finance.inputs.hard;
-  $('cost-note').textContent = $('cost-why').textContent = `Hard costs are at $${nf(hard, hard % 1 ? 2 : 0)} per SF. ${hard === start ? 'All six buildings start at this value.' : `You changed it from $${start}.`} ${site.cost}`;
+  $('cost-note').textContent = $('cost-why').textContent = `Hard costs are at $${nf(hard, hard % 1 ? 2 : 0)} per SF. ${hard === start ? 'Every building starts at this value.' : `You changed it from $${start}.`} ${site.cost}`;
   $('dev').innerHTML = bars([...dev].sort((a, b) => b.total - a.total), r.cost);
   const credits = r.fed + r.ohio + r.lihtc;
   for (const el of document.querySelectorAll('[data-live]')) el.innerHTML = [['IRR', r.irr === null ? 'None' : pct(r.irr)], ['Total cost', short(r.cost)], ['OPEX', short(run.total)], ['NOI', short(run.noi)]].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
