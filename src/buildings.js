@@ -36,6 +36,7 @@ export const BUILDINGS = [
   { ...b('landmark', 'Landmark Office Towers', '101 W Prospect Ave', [41.49723, -81.69403], 'Landmark Office Towers Complex - Sherwin Williams.png', 'Cards84664', CC('BY-SA', '4.0')),
     href: '#/landmark', note: 'Three Art Deco towers for sale, 18 floors, 1,364,000 SF.' },
   { id: 'huron-ninth', name: 'Huron-Ninth', address: '834 to 852 Huron Rd', at: [41.49859, -81.68569], href: '#/huron-ninth', note: 'Two joined buildings of 1895 and 1925, four and six floors, about 54,200 SF.', alt: '3D study of Huron-Ninth', caption: '3D study, no open photo found' },
+  { id: 'union-trust', name: 'Union Trust Building', address: '925 Euclid Ave', at: [41.50095, -81.68648], href: '#/union-trust', note: 'Bank tower in foreclosure, 21 floors, 1.45 million SF.', alt: '3D study of the Union Trust Building', caption: '3D study, no open photo found' },
   { id: 'east-40th', name: '1192 East 40th', address: '1192 E 40th St', at: [41.51879, -81.66718], href: '#/east-40th', note: 'Brick factory for sale, two and three floors, 79,905 SF.', alt: '3D study of 1192 East 40th', caption: '3D study, no open photo found' },
   { id: 'payne', name: '2630 Payne', address: '2630 Payne Ave', at: [41.5071, -81.6702], href: '#/payne', note: 'Garment factory for sale, four floors, 65,188 SF.', alt: '3D study of 2630 Payne', caption: '3D study, no open photo found' },
   { ...b('old-river', 'Upson-Walton Building', '1294 Old River Rd', [41.498, -81.7029], 'Old River Road in the Flats.jpg', 'Nyttend', { license: 'public domain' }),
