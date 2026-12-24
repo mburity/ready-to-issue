@@ -23,6 +23,7 @@ export const DEFAULTS = {
   hocc: 60, hcost: 70, hffe: 22900, hopen: 5500, hcap: 8.5,   // hotel: % occupied, costs before property tax (% of revenue), furniture for a room of 330 SF and opening ($ per room), sale cap rate
   mr: 9.5, mvac: 40, mex: 4, mfit: 40,                 // shopping mall, all our estimates: rent, $/SF a year, below the street shops; % empty; running cost left to the owner, $/SF a year, because tenants repay their part (about $8 in all, 40% empty); fit-out and escalators, $/SF
   bin: 330, bout: 150, bsale: 32, bcost: 90, bfit: 4500, bcap: 12,      // bar, bistro and café, all our estimates: days open inside and on the terrace, sales per seat and day, running cost (% of sales), fit-out per seat, sale cap rate
+  gmem: 500, gdue: 45, gcost: 77, gfit: 45, gcap: 12,  // gym open to the public, our estimates: members, revenue per member a month, running cost (% of revenue), equipment ($/SF), sale cap rate
   // Cost to build
   close: 2,                                            // closing, % of the purchase
   cont: 7.5, design: 9,                                // contingency, % of construction and cleanup; design, % of construction
@@ -69,7 +70,7 @@ export function controlledRent(p, t, type, sf) {
 /**
  * p: inputs (DEFAULTS); t: switches { cra, lihtc, lihtcRate: 4|9, fed, ohio, tmud, tif, port, city, retail };
  * mix: { st: {n, sf}, b1, b2, b3, b4, of, sh, ho }, where sf is the average area per home, office, shop or hotel room; ho.rooms splits the hotel by room type;
- * building: { sf, retail, mall, floors, bistro }, total floor area, ground-floor shops, shopping mall (not in retail), number of floors and { inside, terrace, sf }, seats and area of a bar and bistro.
+ * building: { sf, retail, mall, floors, bistro }, total floor area, ground-floor shops, shopping mall (not in retail), number of floors and { inside, terrace, sf }, seats and area of a bar and bistro, and gym: { sf }, a gym open to the public.
  * need: what keeps each incentive from counting in this building, when something does.
  */
 export function calc(p, t, mix, building) {
@@ -91,16 +92,18 @@ export function calc(p, t, mix, building) {
   // The bar, bistro and café is run by the owner: its seats inside sell all year, the ones on the terrace only in season.
   const cafe = building.bistro ?? { inside: 0, terrace: 0, sf: 0 }, cafeSales = p.bsale * (cafe.inside * p.bin + cafe.terrace * p.bout), cafeNet = cafeSales * (1 - p.bcost / 100) * G ** 3;
 
+  const gym = building.gym?.sf ?? 0, gymSales = gym ? p.gmem * p.gdue * 12 : 0, gymNet = gymSales * (1 - p.gcost / 100) * G ** 3, trade = cafe.sf + gym;
+
   const cra = t.cra && n > 0 && p.aff >= MIN_CRA;
   // Upper floors turned into offices, shops, a mall or hotel rooms pay the full property tax.
-  const covered = net / (net + offices + shops + hotel + center + cafe.sf || 1);
+  const covered = net / (net + offices + shops + hotel + center + trade || 1);
   const taxFull = p.ptax * sf, abated = cra ? taxFull * (1 - 0.544 * covered) : taxFull;
   const saved = t.port ? PORT_SAVING * p.hard * sf : 0, hard = p.hard * sf - saved;
   const lihtcOn = t.lihtc && n > 0 && p.aff >= MIN_LIHTC;
   const parts = {
     purchase: p.price * (1 + p.close / 100), construction: hard, environmental: p.env * sf, design: p.design / 100 * hard,
     contingency: p.cont / 100 * (hard + p.env * sf), legal: p.legal * sf, permits: p.permits * sf, finance: p.fin * sf, holding: p.hold * sf,
-    leasing: p.mkt * n, lawsuits: p.suits, hotel: p.hffe * hotel / GUEST_ROOM + ho.n * p.hopen, mall: mall * p.mfit, cafe: p.bfit * (cafe.inside + cafe.terrace),
+    leasing: p.mkt * n, lawsuits: p.suits, hotel: p.hffe * hotel / GUEST_ROOM + ho.n * p.hopen, mall: mall * p.mfit, cafe: p.bfit * (cafe.inside + cafe.terrace), gym: p.gfit * gym,
   };
   const base = Object.values(parts).reduce((a, b) => a + b, 0);
   parts.lihtc = lihtcOn ? p.lfee / 100 * base : 0;             // structuring: legal, agency, monitoring
@@ -110,13 +113,13 @@ export function calc(p, t, mix, building) {
   // The TIF returns part of the new taxes that are still paid after the abatement, so the two never count the same dollar.
   // Today's tax does not count: its share is taken as the price over the whole cost.
   const back = paid => (t.tif ? TIF_SHARE * Math.max(0, paid - taxFull * p.price / (cost || 1)) : 0), tif = back(abated), tax = abated - tif;
-  const noi = (egi * FEE - perHome * n - tax) * G ** 3 + officeNet + hotelNet + mallNet + cafeNet;   // 2030
+  const noi = (egi * FEE - perHome * n - tax) * G ** 3 + officeNet + hotelNet + mallNet + cafeNet + gymNet;   // 2030
 
   const qre = QUALIFIED * hard * (1 + (p.design + p.cont) / 100), passes = qre > Math.max(5000, p.price);
   const fedOn = t.fed && passes;
   const fed = fedOn ? qre * 0.2 * 0.85 : 0;
   const ohio = t.ohio && fedOn ? Math.min(qre * 0.25, p.ohioMax || 5e6) * 0.965 : 0;
-  const resShare = net / (net + (t.retailSpace ? retail : 0) + offices + shops + hotel + center + cafe.sf || 1);
+  const resShare = net / (net + (t.retailSpace ? retail : 0) + offices + shops + hotel + center + trade || 1);
   const basis = (qre - (fedOn ? qre * 0.2 : 0)) * resShare;
   const lihtc = lihtcOn ? Math.min(basis * af * (t.lihtcRate / 100), p.lihtcMax || Infinity) * 10 * p.lihtcPrice : 0;
 
@@ -155,8 +158,8 @@ export function calc(p, t, mix, building) {
   // What the buyer pays for: five more years of the abatement, and twenty of the TIF, which grows when the abatement ends.
   const pv = benefit * worth(5) + back(taxFull) * G ** 13 * (worth(20) - worth(5));
   // Offices and hotels sell at their own cap rates, after their share of the property tax.
-  const fwdOffice = (officeNet - p.ptax * offices * G ** 3) * G ** 10, fwdHotel = (hotelNet - p.ptax * hotel * G ** 3) * G ** 10, fwdCafe = cafeNet * G ** 10;
-  const sale = Math.max(0, (fwd - fwdOffice - fwdHotel - fwdCafe) / (CAP / 100) + fwdCafe / (p.bcap / 100) + fwdOffice / (p.ocap / 100) + fwdHotel / (p.hcap / 100) + pv);
+  const fwdOffice = (officeNet - p.ptax * offices * G ** 3) * G ** 10, fwdHotel = (hotelNet - p.ptax * hotel * G ** 3) * G ** 10, fwdCafe = cafeNet * G ** 10, fwdGym = gymNet * G ** 10;
+  const sale = Math.max(0, (fwd - fwdOffice - fwdHotel - fwdCafe - fwdGym) / (CAP / 100) + fwdCafe / (p.bcap / 100) + fwdGym / (p.gcap / 100) + fwdOffice / (p.ocap / 100) + fwdHotel / (p.hcap / 100) + pv);
   c[12] += sale * 0.975 - balance;
 
   const flows = c.map((total, y) => {                          // what each year's total is made of
@@ -169,11 +172,11 @@ export function calc(p, t, mix, building) {
   const outflow = -c.reduce((s, x) => s + Math.min(0, x), 0);
   const credits = fed + ohio + lihtc + tmud + gift + p.grant;
   return {
-    n, net, offices, shops, residential, commercial, officeRent, hotel, rooms: ho.n, hotelRent, nightly: ho.n && p.hocc ? hotelRent / (ho.n * 3.65 * p.hocc) : 0, mall, mallRent, cafeSales, noi, parts, cost,
+    n, net, offices, shops, residential, commercial, officeRent, hotel, rooms: ho.n, hotelRent, nightly: ho.n && p.hocc ? hotelRent / (ho.n * 3.65 * p.hocc) : 0, mall, mallRent, cafeSales, gymSales, noi, parts, cost,
     // First full year, 2030. income - management - home costs - tax - offices - hotel - mall = noi.
     running: {
-      income: (egi + officeRent * (1 - p.ovac / 100) + mallRent * (1 - p.mvac / 100) + hotelRent + cafeSales) * G ** 3, management: (egi + officeRent * (1 - p.ovac / 100) + mallRent * (1 - p.mvac / 100)) * (1 - FEE) * G ** 3,
-      ...Object.fromEntries(HOME_COSTS.map(k => [k, p[k] * n * G ** 3])), taxFull: taxFull * G ** 3, tax: tax * G ** 3, offices: p.oex * offices * G ** 3, hotel: hotelRent * G ** 3 - hotelNet, mall: p.mex * mall * G ** 3, cafe: cafeSales * G ** 3 - cafeNet,
+      income: (egi + officeRent * (1 - p.ovac / 100) + mallRent * (1 - p.mvac / 100) + hotelRent + cafeSales + gymSales) * G ** 3, management: (egi + officeRent * (1 - p.ovac / 100) + mallRent * (1 - p.mvac / 100)) * (1 - FEE) * G ** 3,
+      ...Object.fromEntries(HOME_COSTS.map(k => [k, p[k] * n * G ** 3])), taxFull: taxFull * G ** 3, tax: tax * G ** 3, offices: p.oex * offices * G ** 3, hotel: hotelRent * G ** 3 - hotelNet, mall: p.mex * mall * G ** 3, cafe: cafeSales * G ** 3 - cafeNet, gym: gymSales * G ** 3 - gymNet,
     }, cra, lihtcOn, fedOn, passes, fed, ohio, lihtc, tmud, tif, saved, cityLoan, gift, need, credits,
     loan, debt: paid, sale, cash: c, flows, putIn: outflow, received: inflow, profit: inflow - outflow, taxSaved: taxFull - abated,
     equity: Math.max(0, cost - credits - loan - cityLoan),

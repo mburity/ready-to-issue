@@ -350,3 +350,13 @@ test('the bar and bistro sells all year inside and in season on the terrace, and
   assert.ok(Math.abs(development(r).reduce((s, x) => s + x.total, 0) - r.cost) < 1 && Math.abs(running(r).noi - r.noi) < 1);
   for (const [k, v] of [['bin', 0], ['bout', 0], ['bsale', 10], ['bcost', 95], ['bfit', 9000], ['bcap', 20]]) assert.ok(run({ bistro }, { [k]: v }).irr < r.irr, k);
 });
+
+test('4180 Lorain: Commercial has a public gym, a bistro and hotel rooms on the two upper floors', () => {
+  const { site } = lorain.designs.find(d => d.tab === 'hotel'), plan = site.layout.hotel(site.layout.floors), { units } = plan.solve(plan.projectMix, 'com');
+  assert.deepEqual([...new Set(units.map(u => u.floor))].sort(), [3, 4]); assert.ok(units.every(u => u.type === 'ho'));
+  const at = p => calc({ ...DEFAULTS, ...site.finance.inputs, ...p }, T, mixAreas(units), site.finance), r = at();
+  assert.equal(r.gymSales, DEFAULTS.gmem * DEFAULTS.gdue * 12); assert.ok(r.cafeSales > 0 && r.hotelRent > 0 && r.n === 0);
+  assert.ok(Math.abs(development(r).reduce((s, x) => s + x.total, 0) - r.cost) < 1 && Math.abs(running(r).noi - r.noi) < 1);
+  for (const [k, v] of [['gmem', 100], ['gdue', 20], ['gcost', 95], ['gfit', 90], ['gcap', 20]]) assert.ok(at({ [k]: v }).irr < r.irr, k);
+  assert.ok(!lorain.finance.gym && !lorain.finance.bistro && !lorain.outdoor);
+});

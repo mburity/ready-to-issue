@@ -45,3 +45,14 @@ export function stalls({ rows, edge }) {
 
 /** Seats of a terrace: four at each table and in each lounge, two at each stool pair of the kiosk. */
 export const seats = ({ tables, lounges, stools }) => tables.length * 4 + lounges.length * 4 + stools;
+
+/** A row of treadmills along x, facing up when `up`. */
+const treadmills = (x0, x1, y, up) => Array.from({ length: Math.floor((x1 - x0) / 4) }, (_, i) => x0 + i * 4).map(x => [['dark', x, y, x + 2.7, y + 6, 0.2, 0.7], ['metal', x + 0.1, up ? y + 5.4 : y, x + 2.6, up ? y + 6 : y + 0.6, 0.2, 3.9], ['dark', x + 0.6, up ? y + 5.2 : y + 0.6, x + 2.1, up ? y + 5.4 : y + 0.8, 3.1, 4.2]]);
+/** Squat racks with a bench and a loaded bar. */
+const racks = (x0, x1, y) => Array.from({ length: Math.floor((x1 - x0) / 9) }, (_, i) => x0 + i * 9).map(x => [['rug', x, y, x + 8, y + 8, 0.03, 0.12], ...[1.2, 6.4].flatMap(u => [1, 4.6].map(v => ['metal', x + u, y + v, x + u + 0.35, y + v + 0.35, 0.1, 4.5])), ['accent', x + 3.3, y + 2, x + 4.7, y + 6.4, 0.7, 1.5],
+  ['metal', x + 0.2, y + 2.6, x + 7.8, y + 2.75, 3.4, 3.55], ['dark', x + 0.3, y + 1.9, x + 0.7, y + 3.5, 2.7, 4.3], ['dark', x + 7.3, y + 1.9, x + 7.7, y + 3.5, 2.7, 4.3]]);
+/** Weight benches with a row of dumbbells behind them. */
+const benches = (x0, x1, y) => [[['dark', x0, y + 7, x1, y + 8.4, 0, 2.6], ['metal', x0, y + 6.9, x1, y + 8.5, 2.6, 2.75]], ...Array.from({ length: Math.floor((x1 - x0) / 5) }, (_, i) => x0 + 1 + i * 5).map(x => [['accent', x, y, x + 1.5, y + 4.6, 0.9, 1.5], ['dark', x + 0.4, y + 0.3, x + 1.1, y + 4.3, 0, 0.9]])];
+const mats = (x0, x1, y) => Array.from({ length: Math.floor((x1 - x0) / 4.2) }, (_, i) => x0 + i * 4.2).map((x, i) => [[i % 2 ? 'accent' : 'cabinet', x, y, x + 2.4, y + 6, 0.02, 0.14]]);
+const bikes = (x0, x1, y) => Array.from({ length: Math.floor((x1 - x0) / 3.4) }, (_, i) => x0 + i * 3.4).map(x => [['dark', x + 0.5, y, x + 1.1, y + 3.8, 0.2, 2.2], ['metal', x, y + 3.2, x + 1.6, y + 3.6, 2.2, 3.8], ['accent', x + 0.4, y + 0.4, x + 1.2, y + 1.4, 2.2, 3]]);
+export const GYM = { treadmills, racks, benches, mats, bikes };

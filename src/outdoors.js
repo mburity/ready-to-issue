@@ -29,7 +29,8 @@ export function outdoors({ lot, terrace }, plane) {
     for (let y = y0, i = 0; y < y1 - 0.05; y += 1.5, i++) add(i % 2 ? 'deck' : 'plank', x0, y, x1, Math.min(y1, y + 1.46), z - 0.1, z + 0.1);
     // Glass guardrail on the open sides, with a gap where the outside stair arrives.
     const rail = (a, b, c, d) => { add('glass', a, b, c, d, z + 0.3, z + 3.3); add('dark', a - 0.05, b - 0.05, c + 0.05, d + 0.05, z + 3.3, z + 3.55); };
-    rail(x0 - 0.3, y0, x0 - 0.15, y1); rail(x0, y1 + 0.15, x1, y1 + 0.3); rail(x0, y0 - 0.3, gate[0], y0 - 0.15); rail(gate[1], y0 - 0.3, x1, y0 - 0.15);
+    rail(x0 - 0.3, y0, x0 - 0.15, y1); const north = stair.y0 > y1, whole = north ? y0 - 0.3 : y1 + 0.15, broken = north ? y1 + 0.15 : y0 - 0.3;
+    rail(x0, whole, x1, whole + 0.15); rail(x0, broken, gate[0], broken + 0.15); rail(gate[1], broken, x1, broken + 0.15);
     for (const [i, [x, y]] of tables.entries()) {
       add('wood', x - 1.6, y - 1.6, x + 1.6, y + 1.6, z + 2.3, z + 2.5, 0.08); add('dark', x - 0.9, y - 0.9, x + 0.9, y + 0.9, z + 0.1, z + 0.35, 0.1); add('metal', x - 0.1, y - 0.1, x + 0.1, y + 0.1, z + 0.1, z + 8.4);
       for (const [u, v, back] of [[-3.1, -0.75, 'w'], [1.6, -0.75, 'e'], [-0.75, -3.1, 's'], [-0.75, 1.6, 'n']]) {
@@ -57,10 +58,11 @@ export function outdoors({ lot, terrace }, plane) {
     // The outside stair, from the parking up along the blank wall.
     const n = 28, rise = (z + 0.1) / n, run = (stair.x1 - stair.x0) / n;
     for (let i = 0; i < n; i++) add('metal', stair.x0 + i * run, stair.y0, stair.x0 + (i + 1) * run + 0.1, stair.y1, (i + 1) * rise - 0.18, (i + 1) * rise);
-    add('metal', stair.x1, stair.y0, stair.x2, y0, z - 0.15, z + 0.1);
-    for (const x of [stair.x1 + 0.3, stair.x2 - 0.3]) add('dark', x - 0.2, stair.y0 + 0.1, x + 0.2, stair.y0 + 0.5, 0, z);
+    const [near, far] = north ? [y1, stair.y1] : [stair.y0, y0];            // the landing, from the roof to the outer side of the stair
+    add('metal', stair.x1, near, stair.x2, far, z - 0.15, z + 0.1);
+    for (const x of [stair.x1 + 0.3, stair.x2 - 0.3]) add('dark', x - 0.2, (north ? stair.y1 - 0.5 : stair.y0 + 0.1), x + 0.2, (north ? stair.y1 - 0.1 : stair.y0 + 0.5), 0, z);
     for (const y of [stair.y0, stair.y1 - 0.12]) for (let i = 0; i < n; i++) { const x = stair.x0 + i * run, h = (i + 1) * rise; add('dark', x, y, x + run + 0.05, y + 0.12, h + 2.85, h + 3.1); add('dark', x, y, x + run + 0.05, y + 0.12, h - 0.8, h - 0.1); if (i % 3 === 0) add('dark', x, y, x + 0.12, y + 0.12, h, h + 3); }
-    rail(stair.x1, stair.y0, stair.x2, stair.y0 + 0.12); rail(stair.x2 - 0.12, stair.y0, stair.x2, y0 - 0.3);
+    const outer = north ? stair.y1 - 0.12 : stair.y0; rail(stair.x1, outer, stair.x2, outer + 0.12); rail(stair.x2 - 0.12, near + (north ? 0.4 : 0), stair.x2, far - (north ? 0 : 0.3));
     for (const [name, list] of Object.entries(cones)) for (const g of list) put(g, name, true, { side: THREE.DoubleSide, flatShading: true });
     const ball = new THREE.IcosahedronGeometry(1, 2), o = new THREE.Object3D();
     for (const name of ['green', 'bulb']) {

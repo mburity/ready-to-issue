@@ -11,7 +11,7 @@ export function development(r) {
     ['Acquisition and closing', p.purchase, 'purchase'], ['Hard costs', p.construction, 'work'], ['Hard cost contingency', p.contingency, 'work'],
     ['Architecture and engineering', p.design, 'early'], ['Environmental remediation', p.environmental, 'early'], ['Legal and title', p.legal, 'early'], ['Permits and entitlements', p.permits, 'early'],
     ['Financing fees and interest', p.finance, 'work'], ['Insurance and taxes during construction', p.holding, 'work'], ['Litigation', p.lawsuits, 'work'],
-    ['LIHTC transaction costs', p.lihtc, 'work'], ['Developer fee', p.developer, 'work'], ['Pre-opening marketing', p.leasing, 'late'], ['Hotel furniture and opening', p.hotel, 'late'], ['Mall fit-out and escalators', p.mall, 'work'], ['Bar and bistro fit-out', p.cafe, 'late'],
+    ['LIHTC transaction costs', p.lihtc, 'work'], ['Developer fee', p.developer, 'work'], ['Pre-opening marketing', p.leasing, 'late'], ['Hotel furniture and opening', p.hotel, 'late'], ['Mall fit-out and escalators', p.mall, 'work'], ['Bar and bistro fit-out', p.cafe, 'late'], ['Gym equipment', p.gym, 'late'],
   ].filter(x => x[1] > 0);
   const sum = kind => lines.reduce((s, x) => s + (x[2] === kind ? x[1] : 0), 0);
   const early = sum('early'), work = sum('work'), first = SPENT[0] * r.cost;
@@ -27,7 +27,7 @@ export function running(r) {
   const o = r.running, costs = [
     ['Payroll and administration', o.staff], ['Repairs and maintenance', o.repair], ['Common area utilities', o.util],
     ['Insurance', o.ins], ['Replacement reserves', o.reserve], ['Marketing and leasing', o.lease],
-    ['Real estate taxes', o.tax], ['Management fee', o.management], ['Office operating expenses', o.offices], ['Hotel operating expenses', o.hotel], ['Mall operating expenses', o.mall], ['Bar and bistro operating expenses', o.cafe],
+    ['Real estate taxes', o.tax], ['Management fee', o.management], ['Office operating expenses', o.offices], ['Hotel operating expenses', o.hotel], ['Mall operating expenses', o.mall], ['Bar and bistro operating expenses', o.cafe], ['Gym operating expenses', o.gym],
   ].filter(x => x[1] > 0).map(([name, total]) => ({ name, total }));
   const total = costs.reduce((s, x) => s + x.total, 0);
   return { income: o.income, costs, total, noi: o.income - total };

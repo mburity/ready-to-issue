@@ -51,6 +51,7 @@ const USES = ['mix', 'res', 'com'], TABS = { mix: 'Mixed', res: 'Residential', c
 /** Some buildings have designs of their own under Mixed and under Commercial. There, both have homes over shops, so the state keeps 'mix'. */
 const tabOf = (use = state.use) => (use === 'mix' ? site.tab ?? 'mix' : use);
 /** Buildings whose Commercial use is one hotel in the whole building, with designs of its own. */
+const noShops = () => allHotel() && !site.finance.retail;
 const hasHotel = () => !!site.designs?.some(d => d.tab === 'hotel'), allHotel = () => site.tab === 'hotel';
 /** The designs shown under a tab. Residential takes the ones of Commercial. */
 const designsOf = tab => (site.designs ?? []).filter(tab === 'com' && hasHotel() ? d => d.tab === 'hotel' : d => !d.tab || d.tab === (tab === 'mix' ? 'mix' : 'com'));
@@ -162,6 +163,7 @@ const INPUTS = [
   ['Hotel', [...Object.entries(ROOMS).map(([k, x]) => ['h' + k, `${x.name} ($ per night)`, 1]), ['hocc', 'Occupancy (%)', 1, 100], ['hcost', 'Operating expenses, before property tax (% of revenue)', 1, 100], ['hffe', 'Furniture and equipment ($ per 330 SF room)', 500], ['hopen', 'Pre-opening and working capital ($ per room)', 500], ['hcap', 'Exit cap rate (%)', 0.1, 50]], 'hotel'],
   ['Shopping mall (our estimates)', [['mr', 'Rent ($/SF per year)', 0.01], ['mvac', 'Vacancy (%)', 1, 100], ['mex', 'Operating expenses not repaid by tenants ($/SF per year)', 0.5], ['mfit', 'Fit-out and escalators ($/SF)', 1]], 'mall'],
   ['Bar, bistro and café (our estimates)', [['bin', 'Days open a year, inside', 5, 365], ['bout', 'Days open a year, terrace', 5, 365], ['bsale', 'Sales per seat and day ($)', 1], ['bcost', 'Operating expenses (% of sales)', 1, 100], ['bfit', 'Fit-out and equipment ($ per seat)', 100], ['bcap', 'Exit cap rate (%)', 0.1, 50]], 'cafe'],
+  ['Public gym (our estimates)', [['gmem', 'Members', 10], ['gdue', 'Revenue per member ($ per month)', 1], ['gcost', 'Operating expenses (% of revenue)', 1, 100], ['gfit', 'Equipment ($/SF)', 1], ['gcap', 'Exit cap rate (%)', 0.1, 50]], 'gym'],
   ['Offices', [['or', 'Rent ($/SF per year)', 0.01], ['ovac', 'Vacancy (%)', 1, 100], ['oex', 'Operating expenses ($/SF per year)', 0.5], ['ocap', 'Exit cap rate (%)', 0.1, 50]]],
 ];
 
@@ -321,8 +323,8 @@ function render() {
   $('steppers').hidden = com; $('hotel').classList.toggle('whole', inn);
   const { mall } = site.finance;
   $('work').textContent = com ? '' : [...WORK.filter(k => areas[k].n).map(k => `${areas[k].n} ${k === 'of' ? 'office' : 'shop'}${areas[k].n > 1 ? 's' : ''}, ${nf(areas[k].n * areas[k].sf)} SF`), ...(mall ? [`Shopping mall${r.mall ? '' : ', empty'}, ${nf(mall)} SF`] : [])].join(' · ');
-  $('f-mall').hidden = !mall; $('f-cafe').hidden = $('cafe').hidden = !site.finance.bistro;
-  if (site.finance.bistro) $('cafe').textContent = `Bar, bistro and café on level 2: ${site.finance.bistro.inside} seats inside, ${site.finance.bistro.terrace} on the terrace, ${short(r.cafeSales)} in sales a year`;
+  $('f-mall').hidden = !mall; $('f-cafe').hidden = !site.finance.bistro; $('f-gym').hidden = !site.finance.gym; $('cafe').hidden = !site.finance.bistro && !site.finance.gym;
+  $('cafe').textContent = [site.finance.bistro && `Bar, bistro and café on level 2: ${site.finance.bistro.inside} seats inside, ${site.finance.bistro.terrace} on the terrace, ${short(r.cafeSales)} in sales a year.`, site.finance.gym && `Public gym on the ground floor: ${nf(state.p.gmem)} members, ${short(r.gymSales)} a year.`].filter(Boolean).join(' ');
   for (const k of KEYS) {
     if (document.activeElement !== $('n-' + k) || +$('n-' + k).value !== mix[k]) $('n-' + k).value = mix[k];
     $('sf-' + k).textContent = mix[k] ? `${nf(areas[k].sf)} SF avg` : 'none';
@@ -350,7 +352,7 @@ function render() {
     const off = evaluate(toggled(state, k, false)), on = evaluate(toggled(state, k, true));
     const active = flags(state).retail, input = $('s-' + k);
     input.checked = active; input.disabled = residentialOnly(); $('r-' + k).querySelector('b').textContent = mall ? 'Shops and mall' : name;
-    $('r-' + k).classList.toggle('off', !active);
+    $('r-' + k).classList.toggle('off', !active); $('r-' + k).hidden = noShops();
     $('fx-' + k).textContent = residentialOnly() ? 'Not applicable' : value(on) + gain(on, off);
   }
   renderPerks(r);
@@ -457,7 +459,7 @@ function renderLegend() {
   }
   if (!view) { $('legend').innerHTML = '<span>Click a floor to go inside. Drag to rotate.</span>'; return; }
   for (const k of [...KEYS, ...WORK, 'ho']) { const n = here.filter(x => x.type === k).length; if (n) items.push([k, `${TYPES[k].name}: ${n}`]); }
-  if (!residentialOnly() && (view === 1 || site.finance.mall && site.plan(view, result.n).spaces.some(s => s.kind === 'retail'))) items.push([state.t.retail ? 'retail' : 'support', state.t.retail ? 'Shops' : 'Empty shops']);
+  if (!residentialOnly() && !noShops() && (view === 1 || site.finance.mall && site.plan(view, result.n).spaces.some(s => s.kind === 'retail'))) items.push([state.t.retail ? 'retail' : 'support', state.t.retail ? 'Shops' : 'Empty shops']);
   items.push(['support', 'Support rooms'], ['stair', 'Stairs and elevators']);
   $('legend').innerHTML = `<button type="button" id="by-type" aria-pressed="${byType}">Colors by type</button>` + items.map(([c, l]) => `<span>${byType ? `<i class="dot" style="background:var(--${c})"></i>` : ''}${l}</span>`).join('') + (site.size[0] > 300 ? '<span>Zoom in to see each unit</span>' : '');
 }
@@ -633,7 +635,7 @@ async function setDesign(key, use = state.use) {
 const returnsNow = new Map();                        // homes and return of the designs that are not open, for the current inputs
 function renderDesigns() {
   const list = site.designs && designsOf(tabOf()), key = JSON.stringify([site.id, state.p, state.t, state.use, state.hotel]);
-  $('designs').hidden = !list; if (site.tab || hasHotel()) lastIn[site.id + tabOf()] = site.design;
+  $('designs').hidden = !list || hasHotel() && list.length < 2; if (site.tab || hasHotel()) lastIn[site.id + tabOf()] = site.design;
   if (!list) return;
   if (returnsNow.key !== key) { returnsNow.clear(); returnsNow.key = key; }
   const facts = d => {
