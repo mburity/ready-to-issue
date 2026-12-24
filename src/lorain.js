@@ -49,5 +49,5 @@ export default study({
 <h3>One design only</h3>
 <p>The four floors are only 59 feet wide, so a courtyard would take the space of the homes it lights.</p>
 <h3>Its costs and rules</h3>
-<p>The asking price is about $83 per SF, which weighs on the return. The lot has a yard of about 90 feet behind the building that can take the cars. Its historic status was not found, so the historic credits start turned off.</p>`,
+<p>The asking price is about $83 per SF, which weighs on the return. The lot has a yard of about 90 feet behind the building that can take the cars. In June 2026 the state gave <a href="https://content.govdelivery.com/attachments/OHIOGOVERNOR/2026/06/23/file_attachments/3692549/OHPTC%20Round%2036%20Awards.pdf">$400,000 in historic credits</a> to the Schaefer Wagon Company factory at 4166-80 Lorain, which covers this address, for a $4 million project with an arts-focused shop. Ask whether the sale includes that project. The historic credits start turned off here.</p>`,
 });

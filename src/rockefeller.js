@@ -1,4 +1,3 @@
-import { START_COST } from './costs.js';
 import { makeLayout, typicalFloors, strip, box, poly, roomWalls } from './layout.js';
 import { shelves, cafe, plant, sofaSet, table, shopFloor, stool } from './fittings.js';
 import { windowsOf } from './windows.js';
@@ -131,8 +130,8 @@ export default {
   residentialMix: { st: count('st') + 2, b1: count('b1') + 12, b2: count('b2') },
   plan: (level, homes = project.length) => (level === 1 ? GROUND : upperPlan(level, homes)),
   exterior, colors: { brick: 0x6e4639, stone: 0x8d6b5a, pale: 0xd8d0c0 },
-  finance: { sf: 304586, retail: Math.round(shopSF * 2), inputs: { price: 5130000, hard: START_COST } },
-  cost: 'The reported total of about $100 million, with a new garage, points to about $245.',
+  finance: { sf: 304586, retail: Math.round(shopSF * 2), published: 'It is set so that the total matches the $100 million reported for the project.', inputs: { price: 5130000, hard: 245.84, grant: 7300000, ohioMax: 4000000 } },
+  cost: 'That total includes a new garage.',
   start: {}, redrawn: true,                          // floors redrawn after the site was published
   pictures: [
     ['assets/rockefeller/habs-1965.jpg', 430, 554, 'Superior Avenue and West 6th Street sides in 1965. Photo: Martin Linsey, Historic American Buildings Survey, public domain, <a href="https://commons.wikimedia.org/wiki/Category:Rockefeller_Building">Wikimedia Commons</a>'],
@@ -148,7 +147,10 @@ export default {
 <h3>Ground floor and shared rooms</h3>
 <p>The ground floor has two shops on Superior Avenue, six spaces that can be a home or a shop, and indoor parking for ${cars.length} cars, entered from the two rear courts. Parking income and its cost are not in the numbers.</p>
 <p>There is one gym, about ${Math.round(gymSF / 100) * 100} SF in the east wing of level 15. Laundry follows the number of homes: one room for up to ${HOMES_PER_LAUNDRY}, with seven washers and dryers, close to the <a href="https://butterflymx.com/blog/apartment-laundry-room/">common advice</a> of one of each per ten homes. The first is on the ground floor and the others are spread over the levels above, in a room without windows. Waste is collected on the ground floor only.</p>
+<h3>The real project in numbers</h3>
+<p>K&amp;D reported <a href="https://www.news5cleveland.com/news/local-news/k-d-buys-clevelands-rockefeller-building-with-plans-for-275-apartments-new-parking-garage">about $100 million for 275 apartments</a> and a new garage of 500 spaces, over three to five years, with a $7.3 million state cleanup grant. The estimates of the previous owner counted <a href="https://neo-trans.blog/?p=66389">$14 million in federal and $4 million in state historic credits</a>.</p>
+<p>The plan of the previous owner, shown to the <a href="https://planning.clevelandohio.gov/landmark/agenda/2021/PDF/Landmarks-04-22-2021.pdf">Landmarks Commission in 2021</a>, had 37 homes on a typical lower floor, 25 of them micro apartments, and shared rooms in the basement. It was dropped. The broker later drew 21 homes per floor. The study here has 22.</p>
+<p>The developer has not published its return. Every return on this page is calculated here, with the rents and running costs under Inputs.</p>
 <h3>Its costs</h3>
-<p>Purchase: the reported $5.13 million. Construction starts at $200 per SF. About $245 would match the reported cost of <a href="https://propmodo.com/playbook/buildings/614-w-superior-ave/">about $100 million</a>. That figure includes a new garage, which earns nothing in this model.</p>
-<p>The building is on the National Register. Large projects like this one usually add public money that is not modeled here. Try it under Inputs, in "Grants".</p>`,
+<p>Purchase: the reported $5.13 million. Construction, $246 per SF, is set so that the total matches the $100 million. That includes the garage, which earns nothing in this model, so the return shown is low. The cleanup grant is entered under Inputs, in "Grants".</p>`,
 };
