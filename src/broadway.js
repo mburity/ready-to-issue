@@ -13,10 +13,10 @@ const faces = f => (f.side === 'S' ? { bay: W / 4, floor: front, parapet: 4, ban
 
 export default study({
   id: 'broadway', name: '5362 Broadway', address: '5362 Broadway Ave, Cleveland', size: [W, D], levels: LEVELS, top: TOP, height: TOP + 16, blocks: [[0, 0, W, D]], faces, core, homes: [{ levels: [2, 3], strips }],
-  rooms: () => [room('Storage lockers', [33.5, 78.5, 49.7, 88.5], ['W', 82])],
+  rooms: level => [room(level === 2 ? 'Laundry' : 'Storage lockers', [33.5, 78.5, 49.7, 88.5], ['W', 82])],
   ground: {
-    rooms: [room('Broadway shop', [1.3, 1.3, 34, 28], ['N', 29.5]), room('Lobby', [34, 1.3, 49.7, 28], ['N', 34.6, 6]), room('Waste room', [33.5, 78.5, 49.7, 88.5], ['W', 82]), room('Bike room', [1.3, 33.5, 28, 45], ['E', 38]), room('Building services', [1.3, 45, 28, 56], ['E', 49])],
-    strips: [strip('S', 1.3, 1.3, 34, 28, [true, false])], flex: [['W', 1.3, 56, 28, 88.5], ['N', 1.3, 94, 25.5, 120.7], ['N', 25.5, 94, 49.7, 120.7]],
+    rooms: [room('Broadway shop', [1.3, 1.3, 34, 28], ['N', 29.5]), room('Lobby', [34, 1.3, 49.7, 28], ['N', 34.6, 6]), room('Waste room', [33.5, 78.5, 49.7, 88.5], ['W', 82])],
+    strips: [strip('S', 1.3, 1.3, 34, 28, [true, false])], flex: [['W', 1.3, 33.5, 28, 61], ['W', 1.3, 61, 28, 88.5], ['N', 1.3, 94, 25.5, 120.7], ['N', 25.5, 94, 49.7, 120.7]],
   },
   door: 39, doorWidth: 8, units: [[24, 14], [10, 60], [30, 100]], streets: ['S', 'W'], view: [-0.62, 0.45, 0.9], trees: [[24, -9]],
   extra: bins => {                                   // the turret over the corner of Broadway and Barkwill, in bands of stone under a dark dome

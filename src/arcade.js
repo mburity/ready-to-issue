@@ -4,11 +4,12 @@ import { designs, room, strip, grid, COMMONS } from './study.js';
 const W = 177, D = 369, HALL = [84, 62, 120, 305], LEVELS = [1, ...Array.from({ length: 8 }, (_, i) => 17 + i * 13)], TOP = 121, LOW = 5;
 const blocks = [[36, 0, 146, 62], [0, 305, W, D]], arms = [[44, 62, 84, 305], [120, 62, 160, 305]];
 const euclid = strip('S', 37.3, 1.3, 144.7, 29, [true, true]), superior = strip('N', 1.3, 341, 175.7, 367.7, [true, true]);
+const west = strip('S', 17.3, 306.3, 31, 335.5);
 const low = [euclid, superior, strip('W', 45.3, 62, 72.7, 304), strip('E', 131.3, 62, 158.7, 304)];
-const high = [euclid, superior, strip('N', 62, 34.5, 131.3, 60.7), strip('S', 40, 306.3, 165, 335.5)];
+const high = [euclid, superior, strip('N', 62, 34.5, 131.3, 60.7), strip('S', 40, 306.3, 165, 335.5), west];
 const core = [
   room('Elevators', [37.3, 34.5, 53.3, 44], 'S'), room('Shafts', [37.3, 44, 53.3, 60.7]), room('Stair 1', [53.3, 34.5, 62, 60.7], 'S'),
-  room('Elevators', [1.3, 326, 17.3, 335.5], 'N'), room('Shafts', [1.3, 306.3, 17.3, 326]), room('Storage', [17.3, 306.3, 31, 335.5], 'N'), room('Stair 2', [31, 306.3, 40, 335.5], 'N'), room('Stair 3', [131.3, 34.5, 144.7, 60.7], 'S'), room('Stair 4', [165, 306.3, 175.7, 335.5], 'N'),
+  room('Elevators', [1.3, 326, 17.3, 335.5], 'N'), room('Shafts', [1.3, 306.3, 17.3, 326]), room('Stair 2', [31, 306.3, 40, 335.5], 'N'), room('Stair 3', [131.3, 34.5, 144.7, 60.7], 'S'), room('Stair 4', [165, 306.3, 175.7, 335.5], 'N'),
 ];
 /** Windowless rooms beside the towers' corridors. */
 const closets = level => (level > LOW ? [] : [
@@ -42,6 +43,7 @@ const base = {
       room('Superior Avenue shop', [1.3, 341, 84, 367.7], ['S', 40]), room('Superior lobby', [84, 341, 120, 367.7], ['S', 97, 10]), room('Superior Avenue market', [120, 341, 175.7, 367.7], ['S', 150]),
     ],
     strips: [strip('S', 37.3, 1.3, 84, 29, [true, false]), strip('N', 1.3, 341, 84, 367.7, [true, false]), strip('N', 120, 341, 175.7, 367.7, [false, true])],
+    flex: [['S', 17.3, 306.3, 31, 335.5, 'st']],
   },
   columns: grid([60, 140], [15]), door: 102, doorWidth: 16, units: [[60, 14], [120, 40], [40, 345], [130, 345]], streets: ['S', 'N'], view: [-0.62, 0.7, 0.9],
   trees: [], colors: { brick: 0x7d5548, stone: 0x8d6d5f, pale: 0xb58a4a }, sf: 269300, price: 15973800,
@@ -56,12 +58,11 @@ const base = {
 <p>Purchase: $15,973,800, the value of the parcel in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>, as a working hotel. The glass roof and the ironwork would probably cost more than the $200 per SF used at the start.</p>`,
 };
 // Homes at both ends of the hall look into it too.
-const inHallHomes = [strip('N', 84, 34.5, 120, 60.7), strip('S', 84, 306.3, 120, 335.5)], homes = arms => [{ levels: [2, 3, 4, 5], strips: [euclid, superior, ...arms, ...inHallHomes] }, { levels: [6, 7, 8, 9], strips: high }];
-const today = low.slice(2), deep = [strip('W', 45.3, 62, 78.5, 304), strip('E', 125.5, 62, 158.7, 304)], hall = room('Arcade hall', [84, 34.5, 120, 335.5], ['S', 92, 20], ['N', 92, 20]);
+const inHallHomes = [strip('N', 84, 34.5, 120, 60.7), strip('S', 84, 306.3, 120, 335.5)], homes = arms => [{ levels: [2, 3, 4, 5], strips: [euclid, superior, west, ...arms, ...inHallHomes] }, { levels: [6, 7, 8, 9], strips: high }];
+const deep = [strip('W', 45.3, 62, 78.5, 304), strip('E', 125.5, 62, 158.7, 304)], hall = room('Arcade hall', [84, 34.5, 120, 335.5], ['S', 92, 20], ['N', 92, 20]);
 const plan = rooms => ({ ...base.ground, rooms: [...base.ground.rooms, ...rooms] });
 export default designs(base, [
-  { key: 'deep', name: 'Deeper homes', note: 'The hall keeps its glass roof. The homes along it grow from 27 to 33 feet deep, and the galleries become 5.5 feet wide.', decks: [HALL], atrium: true, extra: roof, ground: plan([hall]), homes: homes(deep) },
-  { key: 'today', name: 'Wide galleries', note: 'The hall keeps its glass roof and galleries 11 feet wide, as today.', decks: [HALL], atrium: true, extra: roof, ground: plan([hall]), homes: homes(today) },
-  { key: 'open', name: 'Open courtyard', note: 'The glass roof goes away and the hall becomes a garden street. The glass roof is a landmark, so this design would probably lose the historic credits.',
+  { key: 'deep', name: 'No courtyard', note: 'The hall keeps the glass roof it has today. The homes along it grow from 27 to 33 feet deep, and the galleries become 5.5 feet wide.', decks: [HALL], atrium: true, extra: roof, ground: plan([hall]), homes: homes(deep) },
+  { key: 'open', name: 'Courtyard', note: 'The glass roof goes away and the hall becomes a garden street. The glass roof is a landmark, so this design would probably lose the historic credits.',
     gardens: [[...HALL, 1]], ground: plan([room('South hall', [84, 34.5, 120, 62], ['S', 92, 20], ['N', 92, 20]), room('North hall', [84, 305, 120, 335.5], ['S', 92, 20], ['N', 92, 20])]), homes: homes(deep) },
 ]);

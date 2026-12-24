@@ -19,7 +19,7 @@ const base = {
   ground: {                                          // the whole rear is parking; everything shared is in the windowless middle
     rooms: [
       room('Lobby', [90, 20.3, 110, 47], ['N', 97, 6]), room('Laundry', [29, 52.6, 60, 72.4], ['S', 42]), room('Bike room', [60, 52.6, 96, 72.4], ['S', 76]),
-      room('Building services', [134, 52.6, 160, 72.4], ['S', 142]), room('Waste room', [160, 52.6, 181.7, 72.4], ['N', 169]), ...closets,
+      room('Building services', [134, 52.6, 160, 72.4], ['S', 142]), room('Waste room', [160, 52.6, 170.8, 72.4], ['N', 164]), room('Storage lockers', [170.8, 52.6, 181.7, 72.4], ['N', 175]), ...closets,
       room('Indoor parking', [29, 72.4, 203.7, 104.7], ['W', 78, 5]),
     ],
     strips: [strip('S', 29, 20.3, 90, 47), strip('S', 110, 20.3, 203.7, 47, [false, true])],
@@ -54,6 +54,4 @@ export default designs(base, [
   { key: 'yards', name: 'Two courtyards', note: 'Two gardens open the dark middle, and three more homes per floor look into them.',
     courts: [...near.courts, [163.3, 53.9, 180.4, 71.1]], homes: [{ levels: [2, 3, 4], strips: [...strips, ...pair] }], rooms: () => closets },
   { key: 'solid', name: 'No courtyard', note: 'The floors stay whole. The middle has no windows, so it holds storage lockers.', homes: [{ levels: [2, 3, 4], strips }], rooms: () => [...closets, ...lockers] },
-  { key: 'atrium', name: 'Atrium', note: 'The middle opens from level 2 to a glass roof, and the corridors become galleries with railings.',
-    atria: [west, east], homes: [{ levels: [2, 3, 4], strips }], rooms: () => closets },
 ]);

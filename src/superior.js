@@ -54,14 +54,14 @@ const UPPER_SPACES = [
   box('support', 'Service room', 38.4, 99.6, 60.6, 115.6), box('support', 'Shared support room', 38.4, 34.8, 60.6, 61.4),
 ];
 const GROUND_SPACES = [
-  poly('retail', 'East retail', [61.5, 1.3], [61.5, 67.2], [60.9, 67.2], [60.9, 94], [52.6, 94], [52.6, 124], [73.6, 124], [73.6, 128], [89.7, 128], [89.7, 1.3]),
-  poly('retail', 'West retail', [14.7, 1.3], [14.7, 56.2], [1.3, 56.2], [1.3, 91.4], [10.2, 91.4], [10.2, 115.7], [12.5, 115.7],
-    [12.5, 124], [46.1, 124], [46.1, 94], [46, 94], [46, 67], [43.5, 67], [43.5, 1.3]),
-  poly('lobby', 'Residential lobby', [43.5, 1.3], [43.5, 67], [61.5, 67], [61.5, 1.3]),
+  poly('retail', 'East retail', [61, 1.3], [61, 67.2], [60.9, 67.2], [60.9, 94], [52.6, 94], [52.6, 124], [73.6, 124], [73.6, 128], [89.7, 128], [89.7, 1.3]),
+  poly('retail', 'West retail', [15.9, 1.3], [15.9, 56.2], [1.3, 56.2], [1.3, 91.4], [10.2, 91.4], [10.2, 115.7], [12.1, 115.7],
+    [12.1, 124], [46.1, 124], [46.1, 94], [46, 94], [46, 67], [44.4, 67], [44.4, 1.3]),
+  poly('lobby', 'Residential lobby', [44.4, 1.3], [44.4, 67], [61, 67], [61, 1.3]),
   ...CORE,
-  box('stair', 'Stair 2', 1.3, 91.7, 10, 115.6), box('support', 'Bike room', 12.5, 129.3, 31.2, 148.7),
-  box('support', 'Building services', 31.2, 129.3, 58.1, 148.7), box('support', 'Service room', 73.6, 128, 89.7, 148.7),
-  box('support', 'Loading', 1.3, 1.3, 14.7, 31.3), box('support', 'Refuse', 1.3, 31.3, 14.7, 56.2),
+  box('stair', 'Stair 2', 1.3, 91.7, 10, 115.6), box('support', 'Bike room', 12.1, 129.3, 31.2, 148.7),
+  box('support', 'Building services', 31.2, 129.3, 58.5, 148.7), box('support', 'Service room', 73.6, 128, 89.7, 148.7),
+  box('support', 'Loading', 1.3, 1.3, 15.9, 31.3), box('support', 'Refuse', 1.3, 31.3, 15.9, 56.2),
 ];
 
 // Fixed walls, stairs and equipment.
@@ -82,15 +82,15 @@ const WALLS = {
   ],
   ground: [
     ...CORE_WALLS,
-    [1.3, 31.1, 14.9, 31.5], [1.3, 56, 14.9, 56.4], [14.5, 1.3, 14.9, 22.3], [14.5, 25.3, 14.9, 47.2], [14.5, 50.2, 14.9, 56.4],
-    [1.3, 91.2, 10.4, 91.6], [10, 91.2, 10.4, 115.9], [1.3, 115.5, 4.5, 115.9], [7.5, 115.5, 12.7, 115.9],
-    [12.3, 115.5, 12.7, 125.2], [12.3, 128.2, 12.7, 148.7], [12.3, 123.8, 46.3, 124.2], [52.4, 123.8, 73.8, 124.2],
-    [12.3, 129.1, 18.5, 129.5], [21.5, 129.1, 40.3, 129.5], [43.3, 129.1, 58.3, 129.5], [31, 129.1, 31.4, 148.7], [57.9, 129.1, 58.3, 148.7],
+    [1.3, 31.1, 16.1, 31.5], [1.3, 56, 16.1, 56.4], [15.7, 1.3, 16.1, 22.3], [15.7, 25.3, 16.1, 47.2], [15.7, 50.2, 16.1, 56.4],
+    [1.3, 91.2, 10.4, 91.6], [10, 91.2, 10.4, 115.9], [1.3, 115.5, 4.5, 115.9], [7.5, 115.5, 12.3, 115.9],
+    [11.9, 115.5, 12.3, 125.2], [11.9, 128.2, 12.3, 148.7], [11.9, 123.8, 46.3, 124.2], [52.4, 123.8, 73.8, 124.2],
+    [11.9, 129.1, 18.5, 129.5], [21.5, 129.1, 40.3, 129.5], [43.3, 129.1, 58.7, 129.5], [31, 129.1, 31.4, 148.7], [58.3, 129.1, 58.7, 148.7],
     [73.4, 97.6, 73.8, 148.7], [73.4, 127.8, 77.7, 128.2], [80.7, 127.8, 89.7, 128.2], 
     [45.9, 93.8, 46.3, 124.2], [52.4, 93.8, 52.8, 124.2],   // corridor from the rear elevator to the back of the building
    
-    [43.3, 1.3, 43.7, 55.1], [43.3, 58.1, 43.7, 67.2], [43.3, 66.8, 46, 67.2],
-    [61.3, 1.3, 61.7, 55.1], [61.3, 58.1, 61.7, 67.2], [60.5, 66.8, 61.7, 67.2],
+    [44.2, 1.3, 44.6, 55.1], [44.2, 58.1, 44.6, 67.2], [44.2, 66.8, 46, 67.2],
+    [60.8, 1.3, 61.2, 55.1], [60.8, 58.1, 61.2, 67.2], [60.5, 66.8, 61.2, 67.2],
   ],
 };
 /** Two-run stairs. The first run climbs toward the landing, the second comes back above it. */
@@ -149,7 +149,7 @@ const project = {
     windows,
     upper: [2, 3, 4], project: PROJECT_UNITS, projectMix: { st: 35, b1: 0, b2: 12 },
     strips: [strip('N', 1.3, 121.7, 89.7, 148.7, [true, true]), strip('S', 1.3, 1.3, 89.7, 28.7, [true, true]), strip('E', 66.7, 28.7, 89.7, 121.7), strip('W', 1.3, 34.7, 32, 98.4)],
-    groundStrips: [strip('S', 61.5, 1.3, 89.7, 28.7), strip('E', 70.2, 28.7, 89.7, 97.8), strip('S', 14.7, 1.3, 43.5, 28.7)],
+    groundStrips: [strip('S', 61, 1.3, 89.7, 28.7), strip('E', 70.2, 28.7, 89.7, 97.8), strip('S', 15.9, 1.3, 44.4, 28.7)],
   }),
   residentialMix: { st: 35, b1: 4, b2: 12 },
   /** Windows on the long side facades; null on the north and south facades, which are glazed end to end. */
@@ -177,19 +177,20 @@ const project = {
 const rows = [strip('N', 1.3, 121.7, 89.7, 148.7, [true, true]), strip('S', 1.3, 1.3, 89.7, 28.7, [true, true]), strip('W', 1.3, 34.7, 32, 98.4)], east = from => strip('E', 66.7, from, 89.7, 121.7);
 const side = f => i => ({ mat: 'brick', windows: (WINDOWS[i + 1]?.[f.side] ?? []).map(([a, b]) => [a, b]), sill: 2.6, head: 9 });
 const shops = {
-  east: [[61.5, 1.3], [89.7, 1.3], [89.7, 128], [73.6, 128], [73.6, 124], [52.6, 124], [52.6, 94], [60.9, 94], [60.9, 67.4], [61.5, 67.4]],
-  west: [[14.7, 1.3], [43.5, 1.3], [43.5, 67.4], [46, 67.4], [46, 124], [12.5, 124], [12.5, 115.7], [10.2, 115.7], [10.2, 98.6], [1.3, 98.6], [1.3, 56.2], [14.7, 56.2]],
+  east: [[61, 1.3], [89.7, 1.3], [89.7, 128], [73.6, 128], [73.6, 124], [52.6, 124], [52.6, 94], [60.9, 94], [60.9, 67.4], [61, 67.4]],
+  west: [[1.3, 1.3], [44.4, 1.3], [44.4, 67.4], [46, 67.4], [46, 124], [12.1, 124], [12.1, 115.7], [10.2, 115.7], [10.2, 98.6], [1.3, 98.6], [1.3, 56.2], [15.9, 56.2], [15.9, 31.3], [1.3, 31.3]],
 };
 const base = {
   id: project.id, name: project.name, address: project.address, size: project.size, height: project.height, streets: project.streets, trees: project.trees, view: project.view, levels: project.levels, top: project.top, shell: project.shell,
   blocks: [[0, 0, 91, 150]], faces: f => (f.side === 'S' || f.side === 'N' ? { bay: 91, floor: () => ({ mat: 'brick', windows: FRONT.map(([a, b]) => [a, b]), sill: 2.6, head: 9 }) } : { bay: 150, floor: side(f) }),
   core: [room('Elevator', [46.4, 67.4, 52.4, 80.4], 'S'), room('Elevator', [46.4, 80.7, 52.4, 93.7], 'N'), room('Stair 1', [52.7, 67.4, 60.5, 93.7], ['S', 55.6]), room('Stair 2', [1.3, 98.6, 10, 115.6], ['N', 4.7])],
   homes: [{ levels: [2], strips: [...rows, east(45.3)] }, { levels: [3, 4], strips: [...rows, east(28.7)] }],
-  rooms: level => [room('Storage', [10.3, 98.6, 32, 115.6], ['N', 13]), room('Storage', [38.4, 99.6, 60.6, 115.6], ['E', 101.7]), ...(level === 2 ? [room('Storage lockers', [66.7, 28.7, 89.7, 45.3], ['W', 31])] : [])],
+  rooms: level => [room('Storage', [10.3, 98.6, 32, 115.6], ['N', 13]), room(level === 2 ? 'Laundry' : 'Storage', [38.4, 99.6, 60.6, 115.6], ['E', 101.7]), ...(level === 2 ? [room('Storage lockers', [66.7, 28.7, 89.7, 45.3], ['W', 31])] : [])],
   ground: {
-    rooms: [room('East shop', shops.east, ['W', 55.1]), room('West shop', shops.west, ['E', 55.1]), room('Lobby', [43.5, 1.3, 61.5, 67.4]), room('Bike room', [12.5, 129.3, 31.2, 148.7], ['S', 18.5]), room('Laundry', [31.2, 129.3, 58.1, 148.7], ['S', 40.3]),
-      room('Building services', [73.6, 128, 89.7, 148.7], ['W', 132]), room('Loading', [1.3, 1.3, 14.7, 31.3], ['E', 22.3]), room('Waste room', [1.3, 31.3, 14.7, 56.2], ['E', 47.2])],
-    strips: [strip('S', 61.5, 1.3, 89.7, 28.7), strip('E', 70.2, 28.7, 89.7, 97.8), strip('S', 14.7, 1.3, 43.5, 28.7)],
+    rooms: [room('East shop', shops.east, ['W', 55.1]), room('West shop', shops.west, ['E', 55.1]), room('Lobby', [44.4, 1.3, 61, 67.4]), 
+      room('Bikes and services', [73.6, 128, 89.7, 148.7], ['W', 132]), room('Waste room', [1.3, 31.3, 15.9, 41.8], ['E', 36.5]), room('Building services', [1.3, 41.8, 15.9, 56.2], ['E', 49])],
+    strips: [strip('S', 61, 1.3, 89.7, 28.7), strip('E', 70.2, 28.7, 89.7, 97.8), strip('S', 1.3, 1.3, 44.4, 28.7, [true, false])],
+    flex: [['N', 12.1, 129.3, 35.3, 148.7, 'st'], ['N', 35.3, 129.3, 58.5, 148.7, 'st']],
   },
   columns: COLUMNS, colors: project.colors, sf: project.finance.sf, price: project.finance.inputs.price, cost: project.cost, start: project.start, pictures: project.pictures, notes: NOTES,
 };
@@ -197,5 +198,4 @@ const well = [39.7, 36, 59.3, 60.1];
 export default designs(base, [
   { key: 'project', name: 'Project', note: 'The design of the original project, with its own unit mix.', site: project },
   { key: 'yard', name: 'Courtyard', note: 'The support room in the middle of the floors becomes a garden on the roof of the ground floor. The corridors get daylight. The homes keep their places on the outer walls, with the mix that returns the most.', courts: [well] },
-  { key: 'atrium', name: 'Atrium', note: 'The same opening under a glass roof, with railed galleries around it. With three floors, daylight should reach level 2.', atria: [[38.4, 34.7, 60.6, 61.4]] },
 ]);

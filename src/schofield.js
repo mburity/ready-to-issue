@@ -18,16 +18,17 @@ const faces = f => (street(f) ? { bay: 15.8, floor: front, parapet: 3.4, bands: 
 
 export default study({
   id: 'schofield', name: 'Schofield Building', address: '2000 E 9th St, Cleveland', size: [W, D], levels: LEVELS, top: TOP,
-  blocks: [[0, 0, 50, 76], [0, 76, 76, 116], [0, 116, 66, 134], [0, 134, W, D]], faces, core, homes: [{ levels: Array.from({ length: FLOORS - 1 }, (_, i) => i + 2), strips }], rooms: () => closets,
+  blocks: [[0, 0, 50, 76], [0, 76, 76, 116], [0, 116, 66, 134], [0, 134, W, D]], faces, core, homes: [{ levels: Array.from({ length: FLOORS - 1 }, (_, i) => i + 2), strips }], rooms: level => [closets[0], room(level === 2 ? 'Fitness room' : 'Storage lockers', [39, 120.2, 64.7, 139], ['S', 50]), closets[2]],
   ground: {
     rooms: [
       room('Euclid corner shop', [1.3, 1.3, 32, 28], ['N', 16]), room('Lobby', [32, 1.3, 48.7, 28], ['N', 36, 6]), room('East 9th restaurant', [1.3, 33.5, 28, 90], ['E', 64]), room('East 9th market', [1.3, 90, 28, 144.5], ['E', 116]), room('Alpha Court shop', [1.3, 150, 49, 176.7], ['S', 26]),
-      room('Laundry', [49.5, 77.3, 74.7, 94], ['W', 84]), room('Fitness room', [49.5, 94, 74.7, 114.7], ['W', 103]), room('Waste room', [33.5, 77.3, 44, 95], ['W', 85]), room('Building services', [33.5, 95, 44, 114.7], ['W', 104]),
-      room('Administration', [39, 120.2, 64.7, 139], ['S', 50]), room('Bike room', [64.7, 135.3, 78, 144.5], ['N', 70]), room('Indoor parking', [49, 150, 98.7, 176.7], ['S', 60]),
+      room('Waste room', [33.5, 77.3, 44, 95], ['W', 85]), room('Building services', [33.5, 95, 44, 114.7], ['W', 104]),
+      room('Laundry', [39, 120.2, 52, 139], ['S', 44]), room('Administration', [52, 120.2, 64.7, 139], ['S', 57]), room('Bike room', [64.7, 135.3, 78, 144.5], ['N', 70]),
     ],
     strips: [strip('S', 1.3, 1.3, 32, 28, [true, false]), strip('W', 1.3, 33.5, 28, 90), strip('W', 1.3, 90, 28, 144.5), strip('N', 1.3, 150, 49, 176.7, [true, false])],
+    flex: [['E', 49.5, 77.3, 74.7, 114.7, 'b2'], ['N', 49, 150, 73.85, 176.7], ['N', 73.85, 150, 98.7, 176.7]],
   },
-  garage: [['N', D, 66, 82]], door: 36, doorWidth: 9, units: [[14, 60], [14, 120], [54, 90], [40, 160]], streets: ['S', 'W', 'N'], trees: [[14, -9]], view: [-0.62, 0.36, 0.9],
+  door: 36, doorWidth: 9, units: [[14, 60], [14, 120], [54, 90], [40, 160]], streets: ['S', 'W', 'N'], trees: [[14, -9]], view: [-0.62, 0.36, 0.9],
   colors: { brick: 0x8a4436, stone: 0xd0bfa4 }, sf: 177500, price: 18823100,
   cost: 'The last renovation cost about $50 million, for a hotel and 52 apartments, and ended in 2016.',
   pictures: [['assets/buildings/schofield-study.jpg', 1440, 1080, '3D study made for this site. No photo with an open license was found.']],

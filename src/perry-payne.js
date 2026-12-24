@@ -21,12 +21,11 @@ const base = {
   ground: {
     rooms: [
       room('West restaurant', [1.3, 1.3, 61, 28.5], ['E', 14]), room('Lobby', [61, 1.3, 79, 28.5], ['N', 67, 6]), room('East shop', [79, 1.3, 138.7, 28.5], ['W', 14]), room('Storage', closet, 'E'),
-      room('Laundry', [23.5, 34.2, 46, 66.8], ['S', 32]), room('Fitness room', [46, 34.2, 84, 66.8], ['S', 66]), room('Bike room', [84, 34.2, 104.5, 66.8], ['E', 50]),
-      room('Administration', [110.5, 42.4, 138.7, 66.8], ['W', 52]), room('Building services', [1.3, 72.5, 30, 99.7], ['S', 14]), room('Waste room', [30, 72.5, 48, 99.7], ['S', 37]), room('Indoor parking', [48, 72.5, 138.7, 99.7], ['S', 90]),
+      room('Laundry', [23.5, 34.2, 39, 66.8], ['S', 30]), room('Fitness room', [39, 34.2, 62, 66.8], ['S', 50]), room('Bike room', [62, 34.2, 76, 66.8], ['S', 68]), room('Waste room', [76, 34.2, 84.8, 66.8], ['N', 80]), room('Building services', [84.8, 34.2, 104.5, 50.5], ['E', 40]), room('Administration', [84.8, 50.5, 104.5, 66.8], ['E', 56]),
     ],
     strips: [strip('S', 1.3, 1.3, 61, 28.5), strip('S', 79, 1.3, 138.7, 28.5, [false, true])],
+    flex: [['E', 110.5, 42.4, 138.7, 66.8], ...[0, 1, 2, 3, 4].map(i => ['N', 1.3 + i * 27.48, 72.5, 28.78 + i * 27.48, 99.7])],
   },
-  garage: [['E', W, 76, 94]],
   columns: grid([30, 110], [15]), door: 70, doorWidth: 12, units: [[20, 14], [110, 14], [60, 84], [108, 84]], streets: ['S'], view: [0.55, 0.4, 0.9],
   extra: bins => bins.stone.push([48, -1, 92, 1, TOP + 2, TOP + 9], [50, -1.4, 90, 1.2, TOP + 9, TOP + 10.2], [50, -3.4, 90, 0, 56.4, 59], [50, -3.4, 90, 0, 83.4, 86]),
   colors: { brick: 0x8a4f3d, stone: 0x94604f, pale: 0xe3dccd }, sf: 113100, price: 6400000,
@@ -44,5 +43,4 @@ const levels = [2, 3, 4, 5, 6, 7, 8], small = room('Storage', closet, 'E'), midd
 export default designs(base, [
   { key: 'yard', name: 'Courtyard', note: 'The first light court opens again as a garden above the ground floor, and homes look into it from two sides.', courts: [COURT], homes: [{ levels, strips: [...strips, ...around] }], rooms: () => [small] },
   { key: 'solid', name: 'No courtyard', note: 'The floors stay closed. The middle has no windows, so it holds storage lockers.', homes: [{ levels, strips }], rooms: () => [small, room('Storage lockers', middle, ['S', 60])] },
-  { key: 'atrium', name: 'Atrium', note: 'The middle opens from level 2 to a glass roof, with railed galleries around it. With 7 floors, the lowest get little daylight.', atria: [[29, 34.2, 99, 66.8]], homes: [{ levels, strips }], rooms: () => [small] },
 ]);

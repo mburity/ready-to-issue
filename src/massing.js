@@ -1,7 +1,8 @@
 // Exterior of a building without a surveyed model: floors, walls and windows as plain boxes, in feet.
-import { openings, mullions } from './windows.js';
+import { openings } from './windows.js';
 
 const T = 1.3;                                       // wall thickness
+const tidy = x => Math.round(x * 100) / 100;         // edges that are meant to meet do meet
 
 /**
  * blocks: [[x0, y0, x1, y1]] floor plan; levels: floor heights; top: roof height;
@@ -10,27 +11,23 @@ const T = 1.3;                                       // wall thickness
  * windows are [start, end] pairs inside one bay. Returns { material: [box, …] }.
  */
 export function massing({ blocks, levels, top, faces, wells = [] }) {
+  blocks = blocks.map(b => b.map(tidy));
   const bins = {}, add = (mat, ...b) => (bins[mat] ??= []).push(b);
-  // floors leave out the open wells: [x0, y0, x1, y1, level of the floor of the well]
-  const floor = (mat, x0, y0, x1, y1, z0, z1, level) => {
-    let parts = [[x0, y0, x1, y1]];
-    for (const [a, b, c, d, from = 2] of wells) if (level > from) parts = parts.flatMap(r => { const [p, q, u, v] = r, m = Math.max(q, b), n = Math.min(v, d); return c <= p || a >= u || n <= m ? [r] : [[p, q, u, m], [p, m, Math.min(u, a), n], [Math.max(p, c), m, u, n], [p, n, u, v]].filter(k => k[2] - k[0] > 0.01 && k[3] - k[1] > 0.01); });
-    for (const r of parts) add(mat, ...r, z0, z1);
-  };
-  for (const [x0, y0, x1, y1] of blocks) {
-    levels.forEach((z, i) => floor('slab', x0 + 0.4, y0 + 0.4, x1 - 0.4, y1 - 0.4, z - 0.9, z, i + 1));
-    floor('roof', x0 + 0.4, y0 + 0.4, x1 - 0.4, y1 - 0.4, top - 1, top - 0.2, 99);
-  }
-  // floors and roofs meet where two blocks touch
-  blocks.forEach((p, i) => blocks.slice(0, i).forEach(q => {
-    for (const [k, l] of [[0, 1], [1, 0]]) for (const e of [p[k] === q[k + 2] ? p[k] : null, q[k] === p[k + 2] ? q[k] : null]) {
-      const lo = Math.max(p[l], q[l]) + 0.4, hi = Math.min(p[l + 2], q[l + 2]) - 0.4;
-      if (e === null || hi - lo < 0.5) continue;
-      const at = k ? [lo, e - 0.4, hi, e + 0.4] : [e - 0.4, lo, e + 0.4, hi];
-      levels.forEach((z, i) => floor('slab', ...at, z - 0.9, z, i + 1));
-      floor('roof', ...at, top - 1, top - 0.2, 99);
+  // One floor plate from all the blocks: whole inside, 0.4 ft short of the outer edge. The open wells are left out: [x0, y0, x1, y1, level of the floor of the well].
+  const plates = level => {
+    const holes = wells.filter(([, , , , from = 2]) => level > from), line = k => [...new Set([...blocks, ...holes].flatMap(r => [r[k], r[k + 2]]).map(tidy))].sort((p, q) => p - q), xs = line(0), ys = line(1), out = [];
+    const within = (list, x, y) => list.some(([a, b, c, d]) => x > a && x < c && y > b && y < d), mid = (list, i) => (i < 0 || i > list.length - 2 ? -1e6 : (list[i] + list[i + 1]) / 2);
+    const solid = (i, j) => within(blocks, mid(xs, i), mid(ys, j)), open = (i, j) => within(holes, mid(xs, i), mid(ys, j));
+    for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) {
+      if (!solid(i, j) || open(i, j)) continue;
+      const edge = [solid(i - 1, j) ? 0 : 0.4, solid(i, j - 1) ? 0 : 0.4, solid(i + 1, j) ? 0 : 0.4, solid(i, j + 1) ? 0 : 0.4], last = out.at(-1);
+      const next = [xs[i] + edge[0], ys[j] + edge[1], xs[i + 1] - edge[2], ys[j + 1] - edge[3]];
+      if (last && last[2] === next[0] && last[1] === next[1] && last[3] === next[3]) last[2] = next[2]; else out.push(next);
     }
-  }));
+    return out;
+  };
+  levels.forEach((z, i) => { for (const r of plates(i + 1)) add('slab', ...r, z - 0.9, z); });
+  for (const r of plates(99)) add('roof', ...r, top - 1, top - 0.2);
   for (const f of faces) {
     // a, b: along the wall; d0, d1: depth from the outer face, negative when it projects
     const put = (mat, a, b, d0, d1, z0, z1) => {
@@ -44,15 +41,15 @@ export function massing({ blocks, levels, top, faces, wells = [] }) {
       const next = levels[i + 1] ?? top, s = f.floor(i), z0 = z + s.sill, z1 = z + s.head;
       put(s.mat, f.from, f.to, 0, T, i ? z : 0, z0); put(s.mat, f.from, f.to, 0, T, z1, next);
       let at = f.from;
-      const holes = openings(f, i);
-      holes.forEach(([a, b], j) => {
+      const panes = openings(f, i);
+      panes.forEach(([a, b, bars], j) => {
         put(s.mat, at, a, 0, T, z0, z1); at = b;
         put('glass', a, b, 0.6, 0.75, z0, z1);
         const mid = (z0 + z1) / 2;
         put('frame', a, b, 0.52, 0.9, mid - 0.12, mid + 0.12);
         put('frame', a, b, 0.52, 0.9, z0, z0 + 0.25); if (!s.arch) put('frame', a, b, 0.52, 0.9, z1 - 0.25, z1);
         put('frame', a, a + 0.22, 0.52, 0.9, z0, z1); put('frame', b - 0.22, b, 0.52, 0.9, z0, z1);
-        for (const m of mullions(a, b)) put('frame', m - 0.18, m + 0.18, 0.5, 0.92, z0, z1);
+        for (const m of bars) put('frame', m - 0.18, m + 0.18, 0.5, 0.92, z0, z1);
         // some blinds, so the windows do not all look the same
         const v = Math.abs(Math.sin((i + 1) * 12.9 + j * 78.2 + f.at) * 43758.5) % 1;
         if (i && v < 0.5) put('blind', a + 0.22, b - 0.22, 0.54, 0.58, z1 - (z1 - z0) * (0.2 + v), z1 - 0.2 - (s.arch ?? 0));

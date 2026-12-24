@@ -20,10 +20,10 @@ const base = {
       room('Superior Avenue shop', [1.3, 1.3, 52, 28], ['N', 30]), room('Lobby', [52, 1.3, 70, 28], ['N', 58, 6]), room('Corner restaurant', [70, 1.3, 120.7, 28], ['N', 90]),
       room('Fitness room', [1.3, 33.5, 28, 70], ['E', 50]), room('Laundry', [44.5, 33.5, 66, 60], ['S', 53]), room('Bike room', [66, 33.5, 88.5, 60], ['S', 76]),
       room('Waste room', [33.5, 78, 44.5, 96], ['W', 85]), room('Building services', [33.5, 96, 44.5, 116], ['W', 104]),
-      room('Storage', [33.5, 134.5, 44.5, 166.7], ['W', 150]), room('Indoor parking', [44.5, 60, 88.5, 166.7], ['E', 100]),
+      room('Storage', [33.5, 134.5, 44.5, 166.7], ['W', 150]), room('Indoor parking', [44.5, 60, 88.5, 140], ['E', 100]), room('Garage entrance', [44.5, 140, 67, 166.7], ['S', 47, 17]),
     ],
     strips: [strip('S', 1.3, 1.3, 52, 28), strip('S', 70, 1.3, 120.7, 28, [false, true])],
-    flex: [...[0, 1, 2].map(i => ['W', 1.3, 70 + i * 32.2, 28, 102.2 + i * 32.2]), ...[0, 1, 2, 3].map(i => ['E', 94, 33.5 + i * 33.3, 120.7, 66.8 + i * 33.3])],
+    flex: [...[0, 1, 2].map(i => ['W', 1.3, 70 + i * 32.2, 28, 102.2 + i * 32.2]), ...[0, 1, 2, 3].map(i => ['E', 94, 33.5 + i * 33.3, 120.7, 66.8 + i * 33.3]), ['N', 67, 140, 88.5, 166.7, 'b1', 'high']],
   },
   garage: [['N', D, 50, 66]], columns: grid([20, 104], [14]).concat(grid([66], [80, 100, 120, 145])), door: 56, doorWidth: 10, units: [[60, 20], [100, 60], [10, 90], [60, 150]], streets: ['S', 'E'], view: [0.62, 0.42, 0.9],
   colors: { brick: 0x7d4c3c, stone: 0xcbbfa9 }, sf: 60450, price: 965800,
@@ -41,5 +41,4 @@ const levels = [2, 3];
 export default designs(base, [
   { key: 'yard', name: 'Courtyard', note: 'A garden above the ground floor opens the dark middle. Homes look into it from both ends.', courts: [court], homes: [{ levels, strips: [...ends, ...sides, ...around] }], rooms: () => closets },
   { key: 'solid', name: 'No courtyard', note: 'The floors stay whole. The middle has no windows, so it holds storage lockers.', homes: [{ levels, strips: [...ends, ...sides] }], rooms: () => [...closets, room('Storage lockers', [44.5, 33.5, 88.5, 84], ['E', 58]), room('Storage lockers', [44.5, 84, 88.5, 134.5], ['E', 108])] },
-  { key: 'glazed', name: 'Glass-roofed court', note: 'The same court under a glass roof, so residents can use it all year. The homes around it get daylight through the glass.', glazed: true, courts: [court], homes: [{ levels, strips: [...ends, ...sides, ...around] }], rooms: () => closets },
 ]);

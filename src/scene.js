@@ -37,7 +37,7 @@ const SOLID = ['brick', 'stone', 'pale'];
 // Where two materials meet on the same plane, the one later in this list always wins, so surfaces never flicker.
 const ORDER = ['cut', 'slab', 'roof', 'glass', 'blind', 'frame', 'pale', 'brick', 'stone', 'green', 'lobby', 'court', 'support', 'stair', 'lift', 'retail', 'empty', 'free', 'st', 'b1', 'b2', 'b3', 'b4', 'of', 'sh', 'ho',
   'treadDown', 'tile', 'rug', 'lawn', 'trunk', 'wall', 'cabinet', 'shelf', 'fabric', 'white', 'wood', 'accent', 'sofa', 'metal', 'dark', 'water', 'plant', 'tread', 'glassWall', 'wallTop', 'outline'];
-const layer = name => ({ polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: name === 'cut' ? 40 : -3 * ORDER.indexOf(name) });
+const layer = name => ({ polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: name === 'cut' ? 160 : -12 * ORDER.indexOf(name) });
 
 export function createScene(canvas, handlers) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -80,6 +80,7 @@ export function createScene(canvas, handlers) {
     clearInterior();
     for (const old of [shell, proxy, context, site, parcel]) if (old) { world.remove(old); old.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); }
     building = next; high = next.height + 12; shell = new THREE.Group(); proxy = context = parcel = null; cuts = [];
+    for (const list of Object.values(boxes ?? {})) for (const q of list) high = Math.max(high, q[5] + 2);      // the cut starts above the highest tower
     solids = boxes ? SOLID.flatMap(name => boxes[name] ?? []) : [];
     const [w, d] = next.size, reach = Math.hypot(w, d) / 2 + next.height * 0.45 + 12;
     world.position.set(-w / 2, 0, d / 2);

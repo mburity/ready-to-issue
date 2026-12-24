@@ -18,14 +18,13 @@ const base = {
   ground: {
     rooms: [
       room('West 4th restaurant', [1.3, 1.3, 58, 28], ['N', 30]), room('Lobby', [58, 1.3, 78, 28], ['N', 65, 6]), room('Lakeside shop', [78, 1.3, 128, 28], ['N', 100]), room('Lakeside market', [128, 1.3, 170, 28], ['N', 150]), room('West 6th corner restaurant', [170, 1.3, 203.7, 28], ['N', 173]),
-      room('Storage', [68.5, 33.5, 87.5, 52.5], ['S', 76]), room('Waste room', [80.7, 58, 87.5, 68.7], ['E', 62]), room('Fitness room', [28, 58, 80.7, 84.7], ['S', 50]),
-      room('Laundry', [93, 33.5, 116, 51], ['W', 41]), room('Bike room', [93, 51, 116, 68.7], ['W', 58]), room('Building services', [116, 33.5, 130, 68.7], ['S', 121]),
-      room('Indoor parking', [130, 33.5, 171.5, 68.7], ['E', 36, 18]), room('Garage entrance', [177, 33.5, 203.7, 57.7], ['W', 36, 18]),
+      room('Waste room', [68.5, 33.5, 82, 52.5], ['S', 74]), room('Storage', [80.7, 58, 87.5, 68.7], ['E', 62]),
+      room('Laundry', [93, 33.5, 109, 68.7], ['S', 99]), room('Fitness room', [109, 33.5, 137, 68.7], ['S', 121]), room('Bike room', [137, 33.5, 154, 68.7], ['S', 144]), room('Building services', [154, 33.5, 171.5, 68.7], ['S', 161]),
     ],
     strips: [strip('S', 1.3, 1.3, 58, 28, [true, false]), strip('S', 78, 1.3, 128, 28), strip('S', 128, 1.3, 170, 28), strip('S', 170, 1.3, 203.7, 28, [false, true])],
-    flex: [['W', 1.3, 33.5, 28, 58, 'sh'], ['W', 1.3, 58, 28, 84.7]],
+    flex: [['W', 1.3, 33.5, 28, 58, 'sh'], ['W', 1.3, 58, 28, 84.7], ['N', 28, 58, 54.35, 84.7], ['N', 54.35, 58, 80.7, 84.7], ['E', 177, 33.5, 203.7, 57.7]],
   },
-  garage: [['E', W, 37, 53]], columns: grid([28, 100, 150], [14]).concat([[54, 71]]), door: 63, doorWidth: 10, units: [[20, 14], [100, 14], [30, 66], [180, 40]], streets: ['S', 'E', 'W'], view: [0.55, 0.42, 0.9],
+  columns: grid([28, 100, 150], [14]).concat([[54, 71]]), door: 63, doorWidth: 10, units: [[20, 14], [100, 14], [30, 66], [180, 40]], streets: ['S', 'E', 'W'], view: [0.55, 0.42, 0.9],
   colors: { brick: 0x86382c, stone: 0xb9a68c, frame: 0x3c4a48, pale: 0xd9ccb4 }, sf: 92800, price: 5422800,
   cost: 'The owner plans about $3.1 million of light interior updates. That is not a full conversion.',
   pictures: [['assets/buildings/stone-block-study.jpg', 1440, 1080, '3D study made for this site. No photo with an open license was found.']],
@@ -42,5 +41,4 @@ const levels = [2, 3, 4, 5, 6], dark = level => (level < FREE ? [room('Storage l
 export default designs(base, [
   { key: 'yard', name: 'Side courtyard', note: 'A garden above the ground floor, against the neighbor. Homes look into it from both sides on every upper floor.', courts: [court], homes: [{ levels, strips: [...outer, ...inner] }], rooms: () => closets },
   { key: 'solid', name: 'No courtyard', note: 'Levels 5 and 6 rise above the neighbor, so homes there use the rear wall. Below, that area has no windows and holds storage lockers.', homes: [{ levels: [2, 3, 4], strips: outer }, { levels: [5, 6], strips: [...outer, strip('N', 93, 33.5, 171.5, 68.7)] }], rooms: level => [...closets, ...dark(level)] },
-  { key: 'glazed', name: 'Glass-roofed court', note: 'The same court under a glass roof, so residents can use it all year. The homes on the lower floors get less daylight.', glazed: true, courts: [court], homes: [{ levels, strips: [...outer, ...inner] }], rooms: () => closets },
 ]);

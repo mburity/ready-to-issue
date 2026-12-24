@@ -63,7 +63,6 @@ const base = {
 <p>The seller's brochure suggests parking up to level 9, a hotel, offices and 333 homes above. This study uses the whole building for homes instead: they follow the street walls up to level 9, with parking in the dark middle, and also face the light courts above.</p>
 <p>Cars enter from Huron Road through two garage doors and climb a ramp in each parking hall. The listing counts about 205 spaces on four levels but does not say where the entrance is, so its place here is an assumption. The ramps are sized for the study, at a slope of about 14%.</p>
 <h3>The design options</h3>
-<p>The atrium is about 11 feet wide and 9 floors deep. As a rule of thumb, daylight is useful down to two or three times the width of a well, which here is two or three floors. Below that, the galleries would still need electric light.</p>
 <h3>The parcel is not drawn</h3>
 <p>The building shares stacked parcels with the Tower City complex, so the Parcel view shows its surroundings without a lot line.</p>
 <h3>Its costs</h3>
@@ -74,16 +73,10 @@ const today = { ...low(BASE), faces: faces(BASE) }, upperRooms = level => [...ba
 const side = 36.7, hall = 42.2, deepSouth = south.map(s => ({ ...s, y1: side })), streets = sides.map(s => ({ ...s, y0: hall }));
 const deepLower = [...deepSouth, ...streets, ...lower.slice(5)], deepUpper = [...deepSouth, ...streets, strip('N', 83, hall, 153.5, 77.7), strip('N', 236.5, hall, 307, 77.7), ...upper.slice(7)];
 const taller = r => ({ ...r, pts: r.pts.map(([x, y]) => [x, y === 50.7 ? hall : y]) });
-const WELLS = [[62, 33.8, 174.5, 45.2, BASE + 1], [215.5, 33.8, 328, 45.2, BASE + 1]];
 export default designs(base, [
-  { key: 'cut', name: 'Deeper courtyards', note: 'The two light courts go down from level 10 to level 4, with gardens at the bottom, so six more floors have homes on them. Parking stays on the ground and levels 2 and 3.',
-    ...low(3), faces: faces(3), homes: [{ levels: levels(2, 3), strips: lower }, { levels: levels(4, FLOORS), strips: upper }], rooms: level => [...bands, ...lockers, ...(level <= 3 ? parking : closets)] },
-  { key: 'today', name: 'Current courts', note: 'The light courts stop at level 9, as today, with a garden on that roof. Parking fills the dark middle below.',
+  { key: 'cut', name: 'Courtyards, deeper', note: 'The two courtyards go down to level 4, and on the Prospect Avenue side a single corridor replaces the two around the storage band. The homes there grow from 27 to 35 feet deep.',
+    ...low(3), faces: faces(3), homes: [{ levels: levels(2, 3), strips: deepLower }, { levels: levels(4, FLOORS), strips: deepUpper }],
+    rooms: level => [...lockers, ...wings.map(([a, b]) => room('Storage', [a, hall, b, 50.7], ['S', a + 6])), ...(level <= 3 ? parking : closets).map(taller)] },
+  { key: 'today', name: 'Courtyards, as today', note: 'The light courts stop at level 9, as today, with a garden on that roof. Parking fills the dark middle below.',
     ...today, homes: [{ levels: levels(2, BASE), strips: lower }, { levels: levels(BASE + 1, FLOORS), strips: upper }], rooms: upperRooms },
-  { key: 'atrium', name: 'Atrium', note: 'From level 10 up, the storage band on Prospect Avenue opens to a glass roof, and its corridors become galleries with railings. Useful daylight reaches about the top two or three floors.',
-    ...today, atria: WELLS, homes: [{ levels: levels(2, BASE), strips: lower }, { levels: levels(BASE + 1, FLOORS), strips: upper }], rooms: level => (level <= BASE ? upperRooms(level)
-      : [room('Storage lockers', [33.8, 33.8, 62, 45.2], ['N', 40]), room('Storage lockers', [174.5, 33.8, 181.8, 45.2], ['N', 176]), bands[2], room('Storage lockers', [208.2, 33.8, 215.5, 45.2], ['N', 210]), room('Storage lockers', [328, 33.8, 356.2, 45.2], ['N', 340]), ...lockers, ...closets]) },
-  { key: 'deep', name: 'Single corridor', note: 'On the Prospect Avenue side, a single corridor replaces the two around the storage band, and the homes grow from 27 to 35 feet deep.',
-    ...today, homes: [{ levels: levels(2, BASE), strips: deepLower }, { levels: levels(BASE + 1, FLOORS), strips: deepUpper }],
-    rooms: level => [...lockers, ...wings.map(([a, b]) => room('Storage', [a, hall, b, 50.7], ['S', a + 6])), ...(level <= BASE ? parking : closets).map(taller)] },
 ]);

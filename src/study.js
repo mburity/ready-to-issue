@@ -2,10 +2,11 @@
 // and runs of facade are filled with homes. Feet: x along the main street, y away from it. See "Add a building" in the README.
 import { makeLayout, typicalFloors, strip, pair, needed, TYPES } from './layout.js';
 import { shelves, cafe, plant, sofaSet, table, shopFloor, stool } from './fittings.js';
-import { windowsOf } from './windows.js';
+import { windowsOf, mark } from './windows.js';
 import { massing, entrance } from './massing.js';
 import { START_COST } from './costs.js';
 import BEST from './best.js';
+import { settled } from './settle.js';
 
 const T = 1.3, H = 0.2;                              // thickness of a facade; half a wall
 const sum = (list, f) => list.reduce((s, x) => s + f(x), 0);
@@ -149,13 +150,14 @@ export function outline(blocks) {
   return faces;
 }
 
+const tidy = x => Math.round(x * 100) / 100;         // edges that are meant to meet do meet
 /** Takes the courtyards out of the floor blocks. */
 export function cut(blocks, holes) {
-  return holes.reduce((list, [a, b, c, d]) => list.flatMap(r => {
+  return holes.map(h => h.map(tidy)).reduce((list, [a, b, c, d]) => list.flatMap(r => {
     const [x0, y0, x1, y1] = r, y2 = Math.max(y0, b), y3 = Math.min(y1, d);
     if (c <= x0 || a >= x1 || y3 <= y2) return [r];
     return [[x0, y0, x1, y2], [x0, y2, Math.min(x1, a), y3], [Math.max(x0, c), y2, x1, y3], [x0, y3, x1, y1]].filter(([p, q, u, v]) => u - p > 0.01 && v - q > 0.01);
-  }), blocks);
+  }), blocks.map(r => r.map(tidy)));
 }
 const HALL = 5.5;                                    // width of a corridor
 /** Homes and courtyards in turns along a dark band between two corridors: homes of the given depth look into a yard from both of its ends, and a short passage reaches their doors. Both ends of the band need a corridor. */
@@ -209,7 +211,8 @@ export const COMMONS = (file, by, license, url) => `Photo: ${by}, ${url ? `<a hr
  * b: { size, levels, top, blocks, low: { levels, blocks } for lower wings, faces(face) => style of a facade (see massing.js), core: rooms on every level, rooms(level): more rooms,
  *   homes: [{ levels, strips, mix or shares }], courts: [[x0, y0, x1, y1, from]] opened in the blocks, from a level (2 when left out, on the roof of the ground floor), atria: [[x0, y0, x1, y1, from]] open wells under a glass roof with galleries around, glazed: true to cover the courtyards with glass, gardens: [[x0, y0, x1, y1, level]] on the roof of a lower wing, garage: [[side, line, from, to]] car doors, ground: { rooms, strips, flex: [[side, x0, y0, x1, y1, type]] }, columns, door, doorY: place of the entrance, decks: courts that the ground floor runs under (atrium: true leaves its hall open above), extra(bins), price, inputs, published: a sentence about the real costs behind the inputs, … }.
  */
-export function study(b) {
+export function study(given) {
+  let b = given;
   const [W, D] = b.size, { levels, top } = b, low = b.low?.levels ?? 0, holes = b.courts ?? [], gardens = [...holes, ...(b.gardens ?? [])], yard = level => gardens.filter(c => (c[4] ?? 2) === level);
   const wells = b.atria ?? [], floored = level => wells.filter(c => (c[4] ?? 2) === level), above = level => wells.filter(c => (c[4] ?? 2) < level);
   const upperBlocks = cut(b.blocks, holes), lowBlocks = low ? cut(b.low.blocks, holes) : [], decks = [...(b.decks ?? []), ...holes.filter(c => (c[4] ?? 2) > 1).map(c => c.slice(0, 4))];
@@ -227,11 +230,17 @@ export function study(b) {
   };
   const dress = (list, extra) => outline(list).map(f => { const g = { ...f, ...extra }, y = inYard(g); return y ? { ...g, ...y, base: Math.max(y.base, g.base ?? 0) } : { ...g, ...b.faces(g) }; });
   // Blocks of two heights: the low ones stop at a level, and the walls of the others start again above their roof.
-  const faces = low ? [...dress([...upperBlocks, ...lowBlocks], { upto: low }), ...dress(upperBlocks, { base: low })] : dress(upperBlocks), windows = windowsOf(faces);
+  const faces = low ? [...dress([...upperBlocks, ...lowBlocks], { upto: low }), ...dress(upperBlocks, { base: low })] : dress(upperBlocks);
   const solidAt = level => (low && level <= low ? [...upperBlocks, ...lowBlocks] : upperBlocks);
   const edge = level => (up, at, along) => faces.some(f => level > (f.base ?? 0) && level <= (f.upto ?? 99) && (up ? f.side === 'W' || f.side === 'E' : f.side === 'S' || f.side === 'N') && Math.abs(f.at + (f.side === 'S' || f.side === 'W' ? T : -T) - at) < 0.3 && along > f.from && along < f.to);
+  const onFacade = (axis, at, from, to, level) => [from + 0.5, (from + to) / 2, to - 0.5].some(q => edge(level)(axis === 0, at, q));
+  const moved = settled(b, windowsOf(faces), onFacade, wells);
+  b = { ...b, ...moved };
+  mark(faces, moved.ends);
+  const windows = windowsOf(faces);
   const best = BEST[b.id]?.[b.design ?? 'plan'];
-  const homes = b.homes.map((h, i) => ({ ...h, mix: b.mixes?.[i] ?? (best?.[i]?.length === h.strips.length ? best[i] : null) ?? h.mix ?? fill(h.strips, h.shares ?? b.shares) })), upper = homes.flatMap(h => h.levels).sort((p, q) => p - q);
+  const holds = (mix, h) => mix?.length === h.strips.length && h.strips.every((s, i) => { const x = s.side === 'N' || s.side === 'S', length = x ? s.x1 - s.x0 : s.y1 - s.y0; return needed(Object.entries(mix[i]).flatMap(([k, n]) => Array(n).fill(k)), { ...s, floor: 2, length, depth: x ? s.y1 - s.y0 : s.x1 - s.x0 }) <= length + 1e-6; });
+  const homes = b.homes.map((h, i) => ({ ...h, mix: b.mixes?.[i] ?? (holds(best?.[i], h) ? best[i] : null) ?? h.mix ?? fill(h.strips, h.shares ?? b.shares) })), upper = homes.flatMap(h => h.levels).sort((p, q) => p - q);
   const project = homes.flatMap(h => typicalFloors(h.levels, h.strips, h.mix)), count = list => Object.fromEntries(['st', 'b1', 'b2', 'b3'].map(k => [k, sum(list, u => +(u.type === k))]));
   // in residential use, the spaces that can be shops or homes become homes too
   const runs = [];
@@ -260,7 +269,9 @@ export function study(b) {
       const [x0, y0, x1, y1] = rectOf(r.pts), z = top + (kindOf(r.name) === 'lift' ? 13 : 9);
       bins[b.bulkhead ?? 'brick'].push([x0, y0, x1, y1, top - 0.2, z]); bins.stone.push([x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3, z, z + 0.5]);
     }
-    for (const [x, y] of b.units ?? []) bins.metal.push([x, y, x + 11, y + 7, top - 0.2, top + 5.5]);
+    // rooftop units, left out where a courtyard or a stair takes their place
+    const taken = [...holes, ...wells, ...b.core.filter(c => ['lift', 'stair'].includes(kindOf(c.name))).map(c => rectOf(c.pts))];
+    for (const [x, y] of (b.units ?? []).filter(([p, q]) => !taken.some(c => p < c[2] + 2 && p + 11 > c[0] - 2 && q < c[3] + 2 && q + 7 > c[1] - 2))) bins.metal.push([x, y, x + 11, y + 7, top - 0.2, top + 5.5]);
     for (const [x0, y0, x1, y1] of decks) for (const z of levels.slice(0, b.atrium ? 1 : 2)) bins.slab.push([x0 - 0.4, y0 - 0.4, x1 + 0.4, y1 + 0.4, z - 0.9, z]);
     // the gardens, seen from above: lawn and trees
     for (const [x0, y0, x1, y1, from = 2] of gardens) for (const [mat, a, c, d, e, z0, z1] of garden(x1 - x0, y1 - y0).flat()) {
@@ -284,8 +295,8 @@ export function study(b) {
   };
   const trees = b.trees ?? every(14, W - 8, 27).filter(x => Math.abs(x - (b.door ?? -99)) > 9).map(x => [x, -9]);
   return {
-    id: b.id, design: b.design, homes, redraw: mixes => study({ ...b, mixes }), footprint: { blocks: solidAt(2), courts: [...(b.decks ?? []), ...gardens], atria: [...wells, ...(b.glazed ? holes : [])] }, openings: [...wells.map(c => [...c.slice(0, 4), c[4] ?? 2]), ...(b.atrium ? b.decks.map(c => [...c, 1]) : [])], yard: Math.min(...gardens.map(c => c[4] ?? 2), 99), name: b.name, address: b.address, size: b.size, height: b.height ?? top + 4, streets: b.streets ?? ['S'], trees, view: b.view ?? [-0.6, 0.35, 0.9], levels, top, windows,
-    layout: makeLayout({ windows, upper, strips: floor => homes.find(h => h.levels.includes(floor)).strips, flex, project, projectMix, groundStrips }),
+    id: b.id, design: b.design, homes, redraw: mixes => study({ ...given, mixes }), footprint: { blocks: solidAt(2), courts: [...(b.decks ?? []), ...gardens], atria: [...wells, ...(b.glazed ? holes : [])] }, openings: [...wells.map(c => [...c.slice(0, 4), c[4] ?? 2]), ...(b.atrium ? b.decks.map(c => [...c, 1]) : [])], yard: Math.min(...gardens.map(c => c[4] ?? 2), 99), name: b.name, address: b.address, size: b.size, height: b.height ?? top + 4, streets: b.streets ?? ['S'], trees, view: b.view ?? [-0.6, 0.35, 0.9], levels, top, windows,
+    layout: makeLayout({ windows, upper, strips: floor => homes.find(h => h.levels.includes(floor)).strips, flex, project, projectMix, groundStrips, groundMixes: below }),
     residentialMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n + sum(below, m => m[k] ?? 0)])),
     solid: (x, y, level) => [...solidAt(level), ...(level === 1 ? decks : [])].some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1) && !above(level).some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1), plan, exterior, shell: b.shell, colors: b.colors, context: b.context,
     finance: { sf: b.sf, retail: Math.round(sum(b.ground.rooms.filter(r => kindOf(r.name) === 'retail'), r => areaOf(r.pts))), inputs: { price: b.price, hard: START_COST, ...b.inputs }, published: b.published },

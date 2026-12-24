@@ -32,7 +32,7 @@ const base = {
       room('Laundry', back, ['W', 142]), room('Rockwell Avenue shop', [1.3, 175.1, 60, 203.7], ['S', 50]), room('Rear lobby', [60, 175.1, 86.7, 203.7], ['S', 70, 5]),
     ],
     strips: [strip('S', 1.3, 1.3, 36, 27.6), strip('S', 50, 1.3, 86.7, 27.6), strip('N', 1.3, 175.1, 60, 203.7)],
-    flex: [['E', 26.6, 62, 46.7, 87.6], ['E', 26.6, 87.6, 46.7, 113.3, 'sh'], ['E', 26.6, 113.3, 46.7, 139], ['N', 48.6, 33.4, 86.7, 60.7, 'b2'], ['S', 48.6, 140.3, 86.7, 169.3, 'b2']],
+    flex: [['E', 26.6, 62, 46.7, 87.6, 'st'], ['E', 26.6, 87.6, 46.7, 113.3, 'sh'], ['E', 26.6, 113.3, 46.7, 139], ['N', 48.6, 33.4, 86.7, 60.7, 'b2'], ['S', 48.6, 140.3, 86.7, 169.3, 'b2']],
   },
   columns: grid([18, 68], [12, 190]), door: 43, units: [[60, 20], [60, 180], [14, 70], [14, 110]], streets: ['S', 'N'], view: [0.62, 0.24, 0.9],
   colors: { brick: 0x8d6f5e, pale: 0xe0ddd6, stone: 0xcbc3b4 }, sf: 322000, price: 3435300,
@@ -48,9 +48,7 @@ const base = {
 };
 const upper = { levels: levels(FREE, 22), strips: high }, below = level => level < FREE;
 export default designs(base, [
-  { key: 'deep', name: 'Single corridor', note: 'Up to level 9 the neighbor covers the west wall. The corridor moves next to that wall, and the homes on the light court grow to 36 feet deep, with less light at the back.',
+  { key: 'deep', name: 'No courtyard', note: 'Up to level 9 the neighbor covers the west wall. The corridor moves next to that wall, and the homes on the light court grow to 36 feet deep, with less light at the back.',
     homes: [{ levels: levels(2, FREE - 1), strips: [front, rear, ...court, strip('E', 10.8, 67.5, 46.7, 139)] }, upper],
     rooms: level => [...locker, ...(below(level) ? [room('Shafts', [1.3, 62, 5.3, 159.3]), room('Storage', [10.8, 139, 26.6, 153.8], ['W', 146])] : [])] },
-  { key: 'today', name: 'West storage', note: 'All homes keep the same depth. Up to level 9 the side against the neighbor has no windows, so it holds storage lockers.',
-    homes: [{ levels: levels(2, FREE - 1), strips: [front, rear, ...court, neck] }, upper], rooms: level => [...locker, ...(below(level) ? [room('Storage lockers', west, ['E', 100])] : [])] },
 ]);

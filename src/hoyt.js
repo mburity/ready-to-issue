@@ -20,10 +20,10 @@ const base = {
   ground: {
     rooms: [
       room('St. Clair restaurant', [1.3, 1.3, 47.3, 28.5], ['E', 14]), room('Lobby', [47.3, 1.3, 63.3, 28.5], ['N', 52, 6]), room('Corner shop', [63.3, 1.3, 110.7, 28.5], ['W', 14]),
-      room('Bike room', [25.3, 119, 40, 146.7], ['S', 31]), room('Laundry', [40, 119, 52, 146.7], ['S', 45]), room('Waste room', [52, 119, 62, 133], 'S'), room('Building services', [52, 133, 62, 146.7]), room('Rear shop', [62, 119, 110.7, 146.7], ['S', 72]),
+      room('Bike room', [25.3, 119, 46, 146.7], ['S', 34]), room('Laundry', [46, 119, 60, 146.7], ['S', 51]), room('Waste room', [60, 119, 72, 133], 'S'), room('Building services', [60, 133, 83.7, 146.7], ['S', 74]), room('Storage lockers', [72, 119, 83.7, 133], 'S', ['N', 74]),
     ],
     strips: [strip('S', 1.3, 1.3, 47.3, 28.5), strip('S', 63.3, 1.3, 110.7, 28.5, [false, true])],
-    flex: [['E', 83.7, 34.5, 110.7, 62.6, 'sh'], ['E', 83.7, 62.6, 110.7, 90.8], ['E', 83.7, 90.8, 110.7, 113, 'st']],
+    flex: [['E', 83.7, 34.5, 110.7, 62.6, 'sh'], ['E', 83.7, 62.6, 110.7, 90.8], ['E', 83.7, 90.8, 110.7, 113, 'st'], ['E', 83.7, 119, 110.7, 146.7]],
   },
   columns: grid([23.4, 86.8], [15]), door: 55, units: [[60, 20], [62, 108], [90, 60]], streets: ['S', 'E'], trees: [[121, 24], [121, 52], [121, 80], [121, 108]], view: [0.62, 0.42, 0.9],
   colors: { brick: 0x8a5a48, stone: 0xc5cbbf, pale: 0xe4ded0, frame: 0x6f8f86 }, sf: 59200, price: 3543600,
@@ -40,9 +40,11 @@ const base = {
 // The rear neighbor hides level 2, so its windowless side holds the one fitness room and the lockers.
 const upstairs = level => (level === 2 ? [room('Fitness room', [25.3, 119, 54, 146.7], ['S', 36]), room('Storage lockers', [54, 119, 83.7, 146.7], ['S', 66])] : []);
 const homes = strips => [{ levels: [2], strips: [...strips, side2] }, { levels: [3, 4], strips: [...strips, rear] }], street = base.ground.flex;
+const lockers = room('Storage lockers', [[1.3, 45.7], [78, 45.7], [78, 113], [28.7, 113], [28.7, 102.3], [1.3, 102.3]], ['E', 74]);
 const garden = [['E', 1.3, 47, 28.7, 74, 'b1', 'low'], ['E', 1.3, 74, 28.7, 101, 'b1', 'high'], ['W', 55.3, 47, 78, 80], ['W', 55.3, 80, 78, 113]];
 export default designs(base, [
   { key: 'yard', name: 'Courtyard', note: 'The atrium becomes an open garden from the ground up. Homes look into it from two sides, and those on the west reach the outer wall.', courts: [COURT], homes: homes([...outer, west, middle]), rooms: upstairs,
     ground: { ...base.ground, flex: [...street, ...garden] } },
-  { key: 'atrium', name: 'Atrium', note: 'The middle stays an atrium under a glass roof, as today, with railed galleries around it. Homes stay on the street sides.', atria: [[12.8, 47, 72, 101, 1]], homes: homes(outer), rooms: upstairs },
+  { key: 'solid', name: 'No courtyard', note: 'The floors close over the atrium. The middle has no windows, so it holds storage lockers, and homes stay on the outer walls.', homes: homes(outer), rooms: level => [...upstairs(level), lockers],
+    ground: { ...base.ground, rooms: [...base.ground.rooms, lockers] } },
 ]);

@@ -21,12 +21,12 @@ const base = {
     core: [lifts, room('Stair 1', [34, 34, 58, 44], ['N', 53]), room('Stair 2', [90, 34, 114, 44], ['N', 92]), room('Shafts', [58, 34, 62, 42.6])],
     rooms: [
       room('West shop', west, ['E', 14]), room('East shop', west.map(([x, y]) => [W - x, y]).reverse(), ['W', 14]), room('Lobby', [62, 1.3, 86, 34], ['N', 79, 6]), room('Shafts', [86, 34, 90, 44]),
-      room('West shop support', [34, 49, 55.8, 76], ['W', 60]), room('Laundry', [55.8, 49, 78, 76], ['E', 58]), room('Building services', [84, 49, 92, 62], ['W', 54]), room('Waste room', [84, 62, 92, 76], ['N', 86.5]), room('East shop support', [92, 49, 114, 76], ['E', 60]),
-      room('Bike room', [1.3, 82, 33.8, 108.7], ['S', 20]), room('Building services', [33.8, 82, 50, 108.7], ['S', 40]), room('Loading', [50, 82, 78, 108.7], ['S', 61, 6]), room('Storage lockers', [78, 82, 98, 108.7], ['S', 86]), room('Fitness room', [98, 82, 146.7, 108.7], ['S', 120]),
+      room('West shop support', [34, 49, 45, 76], ['W', 60]), room('Laundry', [45, 49, 58, 76], ['N', 50]), room('Fitness room', [58, 49, 78, 76], ['E', 58]), room('Building services', [84, 49, 92, 62], ['W', 54]), room('Waste room', [84, 62, 92, 76], ['N', 86.5]), room('Bike room', [92, 49, 103, 76], ['N', 96]), room('East shop support', [103, 49, 114, 76], ['E', 60]),
     ],
     strips: [strip('S', 1.3, 1.3, 61.6, 28, [true, false]), strip('S', 86.4, 1.3, 146.7, 28, [false, true]), strip('W', 1.3, 34, 28.3, 76), strip('E', 119.7, 34, 146.7, 76)],
+    flex: [0, 1, 2, 3, 4].map(i => ['N', 1.3 + i * 29.08, 82, 30.38 + i * 29.08, 108.7]),
   },
-  garage: [['N', D, 56, 72]], door: 74, units: [[22, 24], [112, 24], [68, 88]], columns: [18.5, 37, 55.5, 92.5, 111, 129.5].map(x => [x, 27.5]),
+  door: 74, units: [[22, 24], [112, 24], [68, 88]], columns: [18.5, 37, 55.5, 92.5, 111, 129.5].map(x => [x, 27.5]),
   streets: ['S', 'E'], trees: [[18, -9], [46, -9], [102, -9], [130, -9]], view: [0.62, 0.72, 0.9], height: 60, colors: { brick: 0x8a5442, stone: 0xd8cdb8, pale: 0xe2dccd },
   sf: 65188, price: 2000000, start: { t: { fed: false, ohio: false } },
   pictures: [['assets/payne/model.jpg', 960, 640, 'The 3D study on this site. No photo with an open license was found. The <a href="https://2630payne.com/">seller\'s page</a> shows the building.'], ['assets/payne/level-2.jpg', 960, 640, 'Level 2 of the study, with homes around the new courtyard'], ['assets/payne/ground.jpg', 960, 640, 'Ground floor of the study: shops with their own support rooms, and the laundry in the middle']],
@@ -46,6 +46,5 @@ export default designs(base, [
   { key: 'yard', name: 'Courtyard, more homes', note: 'A garden of 29 by 30 feet above the ground floor. Homes look into it from two sides, and most are studios, to fit as many as possible.', ...garden, mixes: [fill(garden.homes[0].strips, { st: 0.76, b1: 0.2, b2: 0.09, b3: 0.04 })] },
   { key: 'large', name: 'Courtyard, larger homes', note: 'The same garden with fewer, larger homes. This mix returns more.', ...garden },
   { key: 'solid', name: 'No courtyard', note: 'The floors stay whole, as today. The middle has no windows, so it holds storage lockers.', homes: [{ levels, strips }], rooms: () => [waste, room('Storage lockers', [34, 49, 114, 76], ['N', 70])] },
-  { key: 'atrium', name: 'Atrium', note: 'The middle opens from level 2 to a glass roof, with railed galleries around it. With three floors, daylight should reach level 2.', atria: [[34, 49, 114, 76]], homes: [{ levels, strips }], rooms: () => [waste] },
 ]);
 

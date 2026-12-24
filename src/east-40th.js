@@ -26,11 +26,11 @@ const base = {
     rooms: [
       rear, room('East 40th workshop and shop', [1.3, 1.3, 50, 29], ['N', 30]), room('Lobby', [50, 1.3, 68, 29], ['N', 56, 6]), room('Corner restaurant', [68, 1.3, 124.7, 29], ['N', 100]),
       room('Laundry', [50, 34.5, 72, 43.7], ['S', 60]), room('Bike room', [58, 43.7, 91.7, 74], ['E', 56]), room('Storage lockers', [6.8, 43.7, 58, 74], ['W', 56]),
-      room('Indoor parking', [6.8, 74, 91.7, 285.3], ['E', 170, 14]), room('Building services', [28, 285.3, 70, 298.5], ['N', 48]), room('Storage lockers', [6.8, 285.3, 28, 298.5], ['N', 20]),
-      room('Waste room', [1.3, 304, 24, 331.7], ['S', 12]), room('Rear workshop and shop', [24, 304, 74, 331.7], ['S', 50]), room('Corner workshop and shop', [74, 304, 124.7, 331.7], ['S', 100]),
+      room('Indoor parking', [6.8, 74, 91.7, 285.3], ['E', 170, 14]), room('Building services', [20, 285.3, 70, 298.5], ['N', 48]), room('Waste room', [6.8, 285.3, 20, 298.5], ['N', 13]),
+      room('Rear workshop and shop', [24, 304, 74, 331.7], ['S', 50]), room('Corner workshop and shop', [74, 304, 124.7, 331.7], ['S', 100]),
     ],
     strips: [strip('S', 1.3, 1.3, 50, 29), strip('S', 68, 1.3, 124.7, 29, [false, true]), strip('N', 24, 304, 74, 331.7), strip('N', 74, 304, 124.7, 331.7, [true, false])],
-    flex: Array.from({ length: 10 }, (_, i) => ['E', 97.2, 34.5 + i * 26.4, 124.7, 60.9 + i * 26.4, i % 3 ? 'b1' : 'sh']),
+    flex: [['N', 1.3, 304, 24, 331.7], ...Array.from({ length: 10 }, (_, i) => ['E', 97.2, 34.5 + i * 26.4, 124.7, 60.9 + i * 26.4, i % 3 ? 'b1' : 'sh'])],
   },
   columns: grid([28, 49, 70], [14, 95, 116, 137, 158, 179, 200, 221, 242, 263, 318]), door: 59, doorWidth: 12, units: [[60, 16], [96, 20]], streets: ['S', 'E'], trees: [[24, -9], [92, -9], ...[60, 100, 140, 180, 220, 260, 300].map(y => [136, y])], view: [0.75, 0.5, 0.9],
   colors: { brick: 0x9a5140, stone: 0xb9a890, pale: 0xe2dccd }, sf: 79905, price: 2400000, start: { t: { fed: false, ohio: false } },
@@ -52,5 +52,4 @@ const homes = strips => [{ levels: [2], strips }, { levels: [3], strips: [front]
 export default designs(base, [
   { key: 'yard', name: 'Courtyard', note: 'A long garden is cut into the second floor, on the roof of the parking, and homes look into it from two sides.', courts: [COURT], homes: homes([...second, ...around]), rooms: upstairs([]) },
   { key: 'solid', name: 'No courtyard', note: 'The second floor stays whole. Its middle has no windows, so it holds storage lockers.', homes: homes(second), rooms: upstairs([room('Storage lockers', [6.8, 43.7, 91.7, 285.3], ['E', 160])]) },
-  { key: 'winter', name: 'Winter garden', note: 'The long garden on the second floor is covered with glass, and the homes keep their inner windows.', courts: [COURT], glazed: true, homes: homes([...second, ...around]), rooms: upstairs([]) },
 ]);

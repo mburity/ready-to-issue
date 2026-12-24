@@ -19,12 +19,12 @@ const base = {
   ground: {
     rooms: [
       room('Corner restaurant', [1.3, 1.3, 46, 28], ['N', 29.5]), room('Lobby', [46, 1.3, 64, 28], ['N', 52, 6]), room('West 6th shop', [64, 1.3, 110.7, 28], ['N', 84]),
-      room('Laundry', [44.5, 33.5, 66, 60], ['S', 53]), room('Fitness room', [66, 33.5, 110.7, 60], ['S', 86]), room('Bike room', [44.5, 60, 72, 92.5], ['S', 60]),
-      room('Waste room', [72, 60, 105.2, 92.5], ['N', 80]), room('Indoor parking', [44.5, 92.5, 110.7, 148.7], ['W', 122, 18]), room('Garage entrance', [1.3, 112, 44.5, 148.7], ['E', 122, 18]),
+      room('Laundry', [44.5, 33.5, 66, 60], ['S', 53]), room('Fitness room', [66, 33.5, 110.7, 60], ['S', 86]), room('Bike room', [44.5, 60, 66, 92.5], ['N', 54]),
+      room('Waste room', [66, 60, 72.4, 92.5], ['N', 68]), room('Indoor parking', [[44.5, 92.5], [72.4, 92.5], [72.4, 60], [110.7, 60], [110.7, 148.7], [44.5, 148.7]], ['W', 124, 18]), room('Garage entrance', [1.3, 122, 44.5, 148.7], ['E', 124, 18]),
       room('Building services', [33.5, 88, 44.5, 93], ['W', 89]),
     ],
     strips: [strip('S', 1.3, 1.3, 46, 28, [true, false]), strip('S', 64, 1.3, 110.7, 28)],
-    flex: [['W', 1.3, 33.5, 28, 59.6], ['W', 1.3, 59.6, 28, 85.8], ['W', 1.3, 85.8, 28, 112]],
+    flex: [0, 1, 2].map(i => ['W', 1.3, 33.5 + i * 29.5, 28, 63 + i * 29.5]),
   },
   garage: [['W', 0, 124, 140]], columns: grid([20, 88], [14]).concat(grid([60, 88], [100, 124])), door: 50, doorWidth: 10, units: [[70, 14], [10, 60], [70, 125], [10, 120]], streets: ['S'], view: [-0.62, 0.42, 0.9],
   colors: { brick: 0x96543f, stone: 0xcdbfa6 }, sf: 100800, price: 3724500,
@@ -42,5 +42,4 @@ const levels = [2, 3, 4, 5, 6];
 export default designs(base, [
   { key: 'yard', name: 'Courtyard', note: 'A garden above the ground floor, against the wall of the neighbor. Without it, two sides of the building have no daylight.', courts: [court], homes: [{ levels, strips: [...outer, ...around] }], rooms: () => closets },
   { key: 'solid', name: 'No courtyard', note: 'Homes only on the street and on the lane. More than half of each floor has no windows, so it holds storage lockers.', homes: [{ levels, strips: outer }], rooms: () => [room('Storage', [33.5, 112, 44.5, 148.7], ['W', 126]), room('Storage lockers', [44.5, 33.5, 110.7, 91], ['S', 80]), room('Storage lockers', [44.5, 91, 110.7, 148.7], ['S', 80])] },
-  { key: 'glazed', name: 'Glass-roofed court', note: 'The same court under a glass roof, so residents can use it all year. The homes on the lower floors get little daylight.', glazed: true, courts: [court], homes: [{ levels, strips: [...outer, ...around] }], rooms: () => closets },
 ]);

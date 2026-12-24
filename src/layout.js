@@ -158,18 +158,25 @@ function rooms(s) {
 
 /**
  * Layout for a building. plan: { upper: [levels], strips, groundStrips, project: units, projectMix }.
+ * groundMixes: the homes of each ground strip in residential use.
  * strips may be a function of the level, for buildings whose levels differ.
  * flex: optional ground-floor units, shops or homes at first, that a click switches. Residential use replaces them with homes.
  * windows: where the windows are (see windows.js), so that the walls between units end on piers or mullions.
  * hotel(n) returns the same layout with hotel rooms on the first n upper floors.
  * solve(mix, use) returns { units, free, project }, or null when the mix does not fit.
  */
-export function makeLayout({ upper, strips, groundStrips, flex: spaces = [], project: drawn, projectMix: given, windows }) {
+export function makeLayout({ upper, strips, groundStrips, groundMixes, flex: spaces = [], project: drawn, projectMix: given, windows }) {
   const project = align(drawn, windows), flex = align(spaces, windows);
   const settled = ({ units, free }) => { const all = align([...units, ...free], windows); return { units: all.slice(0, units.length), free: all.slice(units.length) }; };
   const projectMix = { ...NONE, ...given };
   const ground = () => groundStrips.map(s => open(s, 1));
   const all = () => upper.flatMap(f => (typeof strips === 'function' ? strips(f) : strips).map(s => open(s, f)));
+  /** The ground floor as the study fills it, when its homes are the ones asked for: no space is left over. */
+  const asDrawn = rest => {
+    if (!groundMixes || !HOMES.every(k => rest[k] === groundMixes.reduce((n, m) => n + (m[k] ?? 0), 0))) return null;
+    const list = ground();
+    return list.every((s, i) => pack(groundMixes[i], [s], false)) ? list : null;
+  };
   /** Starts from the study plan and changes as few homes as possible, for mixes that the general search does not fit. */
   const nearProject = (mix, strips) => {
     for (const s of strips) {
@@ -195,7 +202,7 @@ export function makeLayout({ upper, strips, groundStrips, flex: spaces = [], pro
       const residential = use === 'res';
       const rest = Object.fromEntries(HOMES.map(k => [k, (mix[k] ?? 0) - projectMix[k]])), more = HOMES.reduce((s, k) => s + rest[k], 0);
       if (HOMES.every(k => rest[k] >= 0) && (more === 0 || residential)) {
-        const g = residential ? attempt(rest, ground) : [];
+        const g = !residential ? [] : (more && asDrawn(rest)) || attempt(rest, ground);
         if (g) { const p = settled(place(g)); return { units: [...(residential ? [] : extra), ...p.units, ...project], free: p.free, project: true }; }
       }
       const build = () => [...all(), ...(residential ? ground() : [])], s = attempt(mix, build) ?? nearProject(mix, build());
@@ -208,7 +215,7 @@ export function makeLayout({ upper, strips, groundStrips, flex: spaces = [], pro
     if (!n) return self;
     if (!hotels.has(n)) {
       const taken = stack.slice(0, n), off = drawn.filter(u => taken.includes(u.floor));
-      const rest = makeLayout({ upper: stack.slice(n), strips, groundStrips, flex: spaces, windows, project: drawn.filter(u => !taken.includes(u.floor)), projectMix: Object.fromEntries(HOMES.map(k => [k, projectMix[k] - off.filter(u => u.type === k).length])) });
+      const rest = makeLayout({ upper: stack.slice(n), strips, groundStrips, groundMixes, flex: spaces, windows, project: drawn.filter(u => !taken.includes(u.floor)), projectMix: Object.fromEntries(HOMES.map(k => [k, projectMix[k] - off.filter(u => u.type === k).length])) });
       const guests = align(taken.flatMap(f => (typeof strips === 'function' ? strips(f) : strips).flatMap(s => rooms(open(s, f))).map((u, i) => ({ ...u, tag: `${f * 100 + i + 1}` }))), windows);
       hotels.set(n, { ...rest, taken, solve: (mix, use) => { const s = rest.solve(mix, use); return s && { ...s, units: [...s.units, ...guests] }; } });
     }

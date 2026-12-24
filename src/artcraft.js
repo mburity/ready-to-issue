@@ -25,12 +25,12 @@ const base = {
   ground: {
     rooms: [
       room('Superior restaurant', [1.3, 1.3, 62, 32.3], ['N', 40]), room('Gallery shop', [62, 1.3, 124, 32.3], ['N', 90]), room('Lobby', [124, 1.3, 146, 32.3], ['N', 131, 8]), room('Maker market', [146, 1.3, 208, 32.3], ['N', 180]), room('Corner shop', [208, 1.3, 268.7, 32.3], ['N', 235]),
-      room('Fitness room', middle[0], ['E', 80]), room('Bike room', middle[1], ['W', 80]), room('Administration', [74.7, 37.8, 107, 52], ['W', 42]), room('Building services', [167, 37.8, 198.3, 52], ['E', 42]),
+      room('Fitness room', [37.8, 49.8, 69.2, 78], ['E', 64]), room('Laundry', [37.8, 78, 69.2, 102.2], ['E', 90]), room('Bike room', [203.8, 49.8, 232.2, 81.5], ['W', 65]), room('Waste room', [203.8, 81.5, 232.2, 102.2], ['W', 90]), room('Administration', [74.7, 37.8, 107, 52], ['W', 42]), room('Building services', [167, 37.8, 198.3, 52], ['E', 42]),
       room('Indoor parking', [[107, 37.8], [167, 37.8], [167, 52], [198.3, 52], [198.3, 112.2], [168.3, 112.2], [168.3, 105.7], [105.7, 105.7], [105.7, 112.2], [74.7, 112.2], [74.7, 52], [107, 52]], ['W', 84, 14], ['E', 84, 14]),
-      room('Laundry', [1.3, 117.7, 54, 148.7], ['S', 24]), room('Rear workshop and shop', [54, 117.7, 105.7, 148.7], ['S', 78]), room('Rear workshop and shop', [168.3, 117.7, 220, 148.7], ['S', 185]), room('Waste room', [220, 117.7, 268.7, 148.7], ['S', 240]),
+      room('Rear workshop and shop', [54, 117.7, 105.7, 148.7], ['S', 78]), room('Rear workshop and shop', [168.3, 117.7, 220, 148.7], ['S', 185]),
     ],
     strips: [strip('S', 1.3, 1.3, 62, 32.3, [true, false]), strip('S', 62, 1.3, 124, 32.3), strip('S', 146, 1.3, 208, 32.3), strip('S', 208, 1.3, 268.7, 32.3, [false, true]), strip('N', 54, 117.7, 105.7, 148.7, [false, true]), strip('N', 168.3, 117.7, 220, 148.7, [true, false])],
-    flex: [0, 1, 2].flatMap(i => [['W', 1.3, 37.8 + i * 24.8, 32.3, 62.6 + i * 24.8, i ? 'b1' : 'sh'], ['E', 237.7, 37.8 + i * 24.8, 268.7, 62.6 + i * 24.8, i ? 'b1' : 'sh']]),
+    flex: [0, 1, 2].flatMap(i => [['W', 1.3, 37.8 + i * 24.8, 32.3, 62.6 + i * 24.8, i ? 'b1' : 'sh'], ['E', 237.7, 37.8 + i * 24.8, 268.7, 62.6 + i * 24.8, i ? 'b1' : 'sh']]).concat([['N', 1.3, 117.7, 27.6, 148.7], ['N', 27.6, 117.7, 54, 148.7], ['N', 220, 117.7, 244.4, 148.7], ['N', 244.4, 117.7, 268.7, 148.7]]),
   },
   garage: [['N', YARD, 129, 145]],
   columns: grid([90, 126, 148, 184], [60, 84]).concat(grid([36, 90, 162, 234], [16])), door: 135, doorWidth: 14, units: [[60, 60], [130, 40], [215, 70], [90, 125]], streets: ['S', 'E', 'W'], view: [0.62, 0.42, 0.9],
@@ -54,8 +54,7 @@ const base = {
 };
 const levels = [2, 3, 4, 5, 6, 7], locker = [...middle, ...nooks].map((r, i) => room('Storage lockers', r, [['E', 80], ['W', 80], ['S', 88], ['S', 180]][i])), courts = [[C[0], CUT, C[1], YARD]];
 export default designs(base, [
-  { key: 'deep', name: 'Deeper court', note: 'The rear court grows 41 feet toward the street, with a garden on the roof of the parking. Homes look into it from three sides.', courts, homes: [{ levels, strips: [...strips, ...around] }], rooms: () => locker },
-  { key: 'atrium', name: 'Court and two atriums', note: 'The deeper court, and the dark middle of each wing opens from level 2 to a glass roof. The corridors along it become galleries with daylight, and the storage goes away.', courts, atria: middle, homes: [{ levels, strips: [...strips, ...around] }], rooms: () => locker.slice(2) },
-  { key: 'today', name: 'Current court', note: 'The rear court keeps its size. The middle of the floors has no windows, so it holds storage lockers.', homes: [{ levels, strips }],
+  { key: 'deep', name: 'Courtyard, deeper', note: 'The rear court grows 41 feet toward the street, with a garden on the roof of the parking. Homes look into it from three sides.', courts, homes: [{ levels, strips: [...strips, ...around] }], rooms: () => locker },
+  { key: 'today', name: 'Courtyard, as today', note: 'The rear court keeps its size. The middle of the floors has no windows, so it holds storage lockers.', homes: [{ levels, strips }],
     rooms: () => [...locker.slice(0, 2), room('Storage lockers', [[74.7, 37.8], [198.3, 37.8], [198.3, 112.2], [168.3, 112.2], [168.3, 105.7], [105.7, 105.7], [105.7, 112.2], [74.7, 112.2]], ['S', 135])] },
 ]);

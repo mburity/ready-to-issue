@@ -1,6 +1,6 @@
 import { makeLayout, typicalFloors, strip, box, roomWalls } from './layout.js';
 import { cafe, plant, sofaSet, table, shopFloor, stool } from './fittings.js';
-import { windowsOf } from './windows.js';
+import { mark, windowsOf } from './windows.js';
 import { massing, gable } from './massing.js';
 import { START_COST } from './costs.js';
 
@@ -21,7 +21,7 @@ const UPPER = {
 };
 const shopSF = 38.3 * 72.4 + 28.2 * 32.6 + 38.7 * 34;
 const GROUND = {
-  spaces: [box('retail', 'River restaurant', 1.3, 1.3, 39.6, 73.7), box('retail', 'Street shop', 58.4, 1.3, 86.6, 33.9), box('retail', 'River shop', 58.4, 39.7, 97.1, 73.7), box('lobby', 'Lobby', 40, 1.3, 58, 39.3), ...CORE, box('support', 'Mail and bikes', 40, 60.4, 58, 73.7)],
+  spaces: [box('retail', 'River restaurant', 1.3, 1.3, 39.6, 73.7), box('retail', 'Street shop', 58.4, 1.3, 86.6, 33.9), box('retail', 'River shop', 58.4, 39.7, 97.1, 73.7), box('lobby', 'Lobby', 40, 1.3, 58, 39.3), ...CORE, box('support', 'Bikes and waste', 40, 60.4, 58, 73.7)],
   walls: [...FIXED, [39.6, 1.3, 40, 12], [39.6, 15, 40, 73.7], [58, 1.3, 58.4, 12], [58, 15, 58.4, 34.2], [58, 60.2, 58.4, 73.7], [58.4, 33.8, 86.6, 34.2], [58, 39.4, 74, 39.8], [77, 39.4, 97.1, 39.8]],
   fittings: [...sofaSet(43, 8), ['wood', 53.6, 24, 56, 32, 0, 3.4], ...plant(42, 4), ...plant(56, 4), ...Array.from({ length: 6 }, (_, i) => ['metal', 43 + i * 2.2, 66, 43.3 + i * 2.2, 72, 0, 3])],
   shops: [...[8, 20, 32].flatMap(x => [...cafe(x, 8), ...cafe(x, 54), ...cafe(x, 66)]), ['cabinet', 4, 40, 34, 42, 0, 4], ['wood', 4, 32, 34, 34.6, 0, 3.5], ...Array.from({ length: 10 }, (_, i) => stool(5 + i * 2.9, 30.2)).flat(), ['metal', 4, 35.6, 34, 37.6, 0, 3],
@@ -34,6 +34,9 @@ const FACES = [{ side: 'S', at: 0, from: 0, to: W, bay: 7, parapet: 0, bands, fl
       { side: 'N', at: D, from: 0, to: W, bay: 10, parapet: 0, bands: [bands[1]], floor: () => ({ mat: 'brick', windows: [[2.2, 7.8]], sill: 2.2, head: 9.8, stone: true }) },
       { side: 'W', at: 0, from: 0, to: D, bay: 15, parapet: 0, floor: () => ({ mat: 'brick', windows: [[5, 10]], sill: 2.6, head: 9.4, stone: true }) },
       { side: 'E', at: W, from: 0, to: D, bay: 15, parapet: 0, floor: () => ({ mat: 'brick', windows: [], sill: 3, head: 9 }) }];
+// Walls that end on a window: a bar stands there. [side, facade, place, levels]
+const WALLS = [['S', 1.3, 86.8, [1, 2, 3]], ['S', 1.3, 39.8, [1]], ['S', 1.3, 58.2, [1]], ['W', 1.3, 39.5, [2, 3]]];
+mark(FACES, WALLS.flatMap(([side, line, at, floors]) => floors.map(floor => [floor, side, line, at])));
 const windows = windowsOf(FACES);
 const exterior = () => {
   const bins = massing({

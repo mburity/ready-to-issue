@@ -6,17 +6,38 @@ export const STEP = 1.1;                             // depth of the sideways st
 /** The bars that divide a wide window into panes of about five feet. */
 export const mullions = (a, b) => (b - a > 6 ? Array.from({ length: Math.max(2, Math.round((b - a) / 5)) - 1 }, (_, i, n = Math.max(2, Math.round((b - a) / 5))) => a + (b - a) * (i + 1) / n) : []);
 
-/** Windows of one face of a building at a level (from 0), as [start, end] along the wall. */
+/** The bars of a window. marks: where walls end on it; the nearest bar moves there, so that a wide window is divided at the wall. */
+function barsOf(a, b, marks = []) {
+  const bars = mullions(a, b), here = marks.filter(m => m > a && m < b), free = [...bars];
+  if (!here.length) return bars;
+  for (const m of here) { const k = free.reduce((best, x, i) => (Math.abs(x - m) < Math.abs((free[best] ?? Infinity) - m) ? i : best), 0); if (Math.abs((free[k] ?? Infinity) - m) < 3) free.splice(k, 1); }
+  return [...free, ...here].sort((p, q) => p - q);
+}
+
+const SLIVER = 1.6;
+/** A window as [start, end, bars]. A wall that ends close to its edge makes it narrower, and any other wall gets a bar of its own. */
+function paneOf(a, b, marks = []) {
+  for (const m of marks) if (m > a && m < b && b - a - SLIVER > 2.4) { if (m - a < SLIVER) a = m + 0.25; else if (b - m < SLIVER) b = m - 0.25; }
+  return [a, b, barsOf(a, b, marks)];
+}
+
+/** Windows of one face of a building at a level (from 0), as [start, end, bars] along the wall. */
 export function openings(face, i) {
   const length = face.to - face.from, n = Math.max(1, Math.round(length / face.bay)), w = length / n, k = w / face.bay;
-  return Array.from({ length: n }, (_, j) => face.floor(i).windows.map(([a, b]) => [face.from + j * w + a * k, face.from + j * w + b * k])).flat();
+  return Array.from({ length: n }, (_, j) => face.floor(i).windows.map(([a, b]) => { const p = face.from + j * w + a * k, q = face.from + j * w + b * k; return paneOf(p, q, face.marks?.[i]); })).flat();
+}
+
+const faceAt = (faces, floor, side, line, at) => faces.findIndex(f => f.side === side && Math.abs(f.at - line) < 2.2 && at > f.from && at < f.to && floor > (f.base ?? 0) && floor <= (f.upto ?? Infinity));
+/** Tells the faces where walls end on their windows: [[floor, side, line, at]]. Ask before windowsOf. */
+export function mark(faces, ends) {
+  for (const [floor, side, line, at] of ends) { const f = faces[faceAt(faces, floor, side, line, at)], list = f && ((f.marks ??= {})[floor - 1] ??= []); if (list && !list.some(m => Math.abs(m - at) < 0.3)) list.push(at); }
 }
 
 /** Looks up the windows of a building: (floor, side, line, at) => [[start, end]], or null where there is no facade. line: across, at: along. */
 export function windowsOf(faces) {
   const known = new Map();
   return (floor, side, line, at) => {
-    const i = faces.findIndex(f => f.side === side && Math.abs(f.at - line) < 2.2 && at > f.from && at < f.to && floor > (f.base ?? 0) && floor <= (f.upto ?? Infinity));
+    const i = faceAt(faces, floor, side, line, at);
     if (i < 0) return null;
     const key = `${i}-${floor}`;
     if (!known.has(key)) known.set(key, openings(faces[i], floor - 1));

@@ -45,6 +45,4 @@ export default designs(base, [
   { key: 'yard', name: 'Courtyard', note: 'A garden of 76 by 30 feet above the ground floor. Homes look into it from the front and from both short ends.',
     courts: [[62, 62, 138, 92]], homes: [{ levels, strips: [...outer, ...around] }], rooms: () => [] },
   { key: 'solid', name: 'No courtyard', note: 'The floors stay whole. The middle has no windows, so it holds storage lockers.', homes: [{ levels, strips: outer }], rooms: () => [front, ...ends, room('Storage lockers', [60.7, 62, 139.3, 93.3], ['N', 98])] },
-  { key: 'atrium', name: 'Atrium', note: 'The middle opens from level 2 to a glass roof, with railed galleries around it. Daylight fades on the way down: with 10 floors, the lower ones get little of it.',
-    atria: [[66.2, 40, 133.8, 93.3]], homes: [{ levels, strips: outer }], rooms: () => ends },
 ]);

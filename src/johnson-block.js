@@ -45,12 +45,12 @@ const base = {
 <p>Purchase: $3,869,900, the value of the parcels in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>. Construction, $219 per SF, is what is left of the published total after the purchase and the other costs, which are estimated.</p>`,
 };
 const single = {
-  key: 'single', name: 'One corridor', note: 'A single corridor in the middle and deeper homes on both sides. The stairs and elevators move to the ends.',
+  key: 'single', name: 'No courtyard', note: 'A single corridor in the middle and deeper homes on both sides. The stairs and elevators move to the ends.',
   core: ends, homes: deep, rooms: () => [room('Storage', [28.3, 41.4, 35, 75.7], ['S', 30])],
     ground: {
       rooms: [
         room('West 6th restaurant', [1.3, 1.3, 58, 35.9], ['N', 40]), room('Lobby', [58, 1.3, 78, 35.9], ['N', 65, 6]), room('West 6th shop', [78, 1.3, 114, 35.9], ['N', 96]), room('St. Clair corner restaurant', [114, 1.3, 153.7, 35.9], ['N', 124]),
-        room('Waste room', [28.3, 41.4, 48, 75.7], ['S', 36]), room('Laundry', [48, 41.4, 68, 75.7], ['S', 56]), room('Bike room', [68, 41.4, 90, 75.7], ['S', 78]), room('Fitness room', [90, 41.4, 122, 75.7], ['S', 104]), room('Building services', [122, 41.4, 142.7, 75.7], ['S', 130]),
+        room('Waste room', [28.3, 41.4, 34.3, 75.7], ['S', 30]), room('Laundry', [34.3, 41.4, 57, 75.7], ['S', 44]), room('Bike room', [57, 41.4, 82, 75.7], ['S', 68]), room('Fitness room', [82, 41.4, 120, 75.7], ['S', 100]), room('Building services', [120, 41.4, 142.7, 75.7], ['S', 130]),
       ],
       strips: [strip('S', 1.3, 1.3, 58, 35.9), strip('S', 78, 1.3, 114, 35.9), strip('S', 114, 1.3, 153.7, 35.9, [false, true])],
     },
@@ -58,6 +58,4 @@ const single = {
 export default designs(base, [
   { ...single, key: 'real', name: 'Published program', note: 'The 54 market-rate apartments of the real project, 18 on each of the three upper floors. That leaves about 500 SF for each, so most are studios here. No floor plan has been published, and the size and place of the homes are a guess.', mixes: [[{ st: 8, b1: 2 }, { st: 6, b1: 2 }]] },
   single,
-  { key: 'double', name: 'Two corridors', note: 'Homes on both long sides, each with its own corridor. Stairs, elevators and lockers fill the dark middle.', rooms: () => [room('Storage lockers', [25.3, 32, 60, 45], ['S', 42]), ...lockers] },
-  { key: 'atrium', name: 'Atrium', note: 'The dark middle opens from level 2 to a glass roof, and the two corridors become galleries with railings. The well is 13 feet wide.', atria: [[25.3, 32, 60, 45], [121, 32, 148.2, 45]], rooms: () => lockers.slice(0, 1) },
 ]);

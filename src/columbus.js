@@ -12,10 +12,10 @@ const faces = f => (f.side === 'S' ? { bay: BAY, floor: front, parapet: 3.6, ban
 
 export default study({
   id: 'columbus', name: '1720 Columbus Road', address: '1720 Columbus Rd, Cleveland', size: [W, D], levels: LEVELS, top: TOP, blocks: [[0, 0, W, D]], faces, core, homes: [{ levels: [2, 3], strips }],
-  rooms: () => [room('Storage lockers', [31.7, 29.4, 52.7, 37.6], ['N', 40])],
+  rooms: level => [room(level === 2 ? 'Laundry' : 'Storage lockers', [31.7, 29.4, 52.7, 37.6], ['N', 40])],
   ground: {
-    rooms: [room('Columbus Road shop', [1.3, 1.3, 32, 23.9], ['N', 16]), room('Lobby', [32, 1.3, 44, 23.9], ['N', 35, 6]), room('Corner cafe restaurant', [44, 1.3, 74.7, 23.9], ['N', 58]), room('Waste room', [31.7, 29.4, 52.7, 37.6], ['N', 40]), room('Bike room', [1.3, 43.1, 14, 65.7], ['S', 6]), room('Building services', [14, 43.1, 26.3, 65.7], ['S', 18])],
-    strips: [strip('S', 1.3, 1.3, 32, 23.9), strip('S', 44, 1.3, 74.7, 23.9)], flex: [['N', 26.3, 43.1, 50.5, 65.7], ['N', 50.5, 43.1, 74.7, 65.7]],
+    rooms: [room('Columbus Road shop', [1.3, 1.3, 32, 23.9], ['N', 16]), room('Lobby', [32, 1.3, 44, 23.9], ['N', 35, 6]), room('Corner cafe restaurant', [44, 1.3, 74.7, 23.9], ['N', 58]), room('Waste room', [31.7, 29.4, 42, 37.6], ['N', 35]), room('Bike room', [42, 29.4, 52.7, 37.6], ['N', 46])],
+    strips: [strip('S', 1.3, 1.3, 32, 23.9), strip('S', 44, 1.3, 74.7, 23.9)], flex: [0, 1, 2].map(i => ['N', 1.3 + i * 24.467, 43.1, 25.767 + i * 24.467, 65.7]),
   },
   door: 38, doorWidth: 6, units: [[10, 12], [54, 48]], streets: ['S'], view: [-0.62, 0.4, 0.9], trees: [],
   extra: bins => {                                   // a pressed metal hood with a small gable over every window of the front

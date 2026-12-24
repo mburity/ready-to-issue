@@ -95,9 +95,11 @@ if (process.argv[1]?.endsWith('optimize.mjs')) {
   const wanted = process.argv.slice(2), names = wanted.length ? wanted : readdirSync(new URL('../src/', import.meta.url)).map(f => f.slice(0, -3)).filter(f => /designs\(|study\(\{/.test(readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')) && f !== 'study');
   for (const name of names) {
     const first = (await import(`../src/${name}.js`)).default;
-    for (const d of first.designs ?? [{ key: 'plan', site: first }]) {
+    const options = first.designs ?? [{ key: 'plan', site: first }];
+    for (const k of Object.keys(BEST[first.id] ?? {})) if (!options.some(d => d.key === k)) delete BEST[first.id][k];
+    for (const d of options) {
       const old = d.site;
-      if (!old.redraw) continue;
+      if (!old.redraw || d.key === 'real') continue;               // a published program keeps its own mix
       const got = optimize(old);
       if (!got) { console.log(`${first.id}/${d.key}: no mix fits the limits, kept as drawn`); continue; }
       const r = returnOf(got.site), m = got.site.layout.projectMix;

@@ -28,10 +28,11 @@ const base = {
   faces: f => (f.side === 'W' ? end : long), core: [room('Stair 1', [1.3, 32.3, 13.7, 56.7], ['S', 8.5]), room('Stair 2', [236, 32.3, 246, 56.7], ['S', 241.5]), room('Stair 3', [383.3, 32.3, 395.7, 56.7], ['S', 385]), ...lifts],
   ground: {
     rooms: [
-      room('West shops', west, ['E', 14]), room('East shops', east, ['W', 14]), room('Lobby', [180, 1.3, 236, 26.3], ['N', 205, 6]), room('Administration', [236, 1.3, 290, 26.3], ['N', 258]), room('Storage', [99.8, 32.3, 110, 56.7], ['S', 103]),
-      room('Laundry', [118, 32.3, 148, 56.7], ['S', 130]), room('Fitness room', [148, 32.3, 190, 56.7], ['S', 166]), room('Bike room', [190, 32.3, 218, 56.7], ['S', 203]), room('Waste room', [218, 32.3, 236, 56.7], ['S', 225]), room('Building services', [262, 32.3, 290, 56.7], ['S', 274]),
+      room('West shops', west, ['E', 14]), room('East shops', east, ['W', 14]), room('Administration', [180, 1.3, 196, 26.3], ['N', 187]), room('Lobby', [196, 1.3, 224, 26.3], ['N', 206, 6]),
+      room('Bike room', [99.8, 32.3, 110, 56.7], ['S', 103]), room('Fitness room', [172, 32.3, 194, 56.7], ['S', 182]), room('Laundry', [194, 32.3, 209, 56.7], ['S', 200]), room('Building services', [209, 32.3, 222, 56.7], ['S', 214]), room('Waste room', [222, 32.3, 236, 56.7], ['S', 228]),
     ],
     strips: [strip('S', 1.3, 1.3, 180, 26.3, [true, false]), strip('S', 290, 1.3, 395.7, 26.3, [false, true]), strip('N', 13.7, 32.3, 99.8, 56.7), strip('N', 290, 32.3, 383.3, 56.7)],
+    flex: [['S', 224, 1.3, 246, 26.3], ['S', 246, 1.3, 268, 26.3], ['S', 268, 1.3, 290, 26.3], ['N', 118, 32.3, 145, 56.7], ['N', 145, 32.3, 172, 56.7], ['N', 262, 32.3, 290, 56.7]],
   },
   columns: Array.from({ length: 23 }, (_, i) => [22.5 + i * 16, 29.3]).filter(([x]) => x < 178 || x > 292), door: 208, streets: ['S', 'W'], trees: Array.from({ length: 13 }, (_, i) => [18 + i * 30, -9]).filter(([x]) => Math.abs(x - 208) > 12), view: [-0.62, 0.42, 0.9],
   colors: { brick: 0x7f453b, stone: 0xcfc0a2, pale: 0xe4e5e8 }, context: { pts: [[238, 58.5], [238, 204], [257, 204], [351, 88], [277, 86], [277, 58.5]], height: 44 },
@@ -85,7 +86,5 @@ const real = {
 const levels = [2, 3, 4, 5], rear = (...runs) => [front, ...runs.map(([a, b]) => strip('N', a, 32.3, b, 56.7))];
 export default designs(base, [
   real,
-  { key: 'homes', name: 'Homes on every window', note: 'The upper floors keep only stairs and elevators. Laundry and the other shared rooms move to the ground floor, and homes take their windows. The building is only 58 feet deep, so a courtyard would not fit.', homes: [{ levels, strips: rear([13.7, 110], [118, 236], [262, 383.3]) }], rooms: () => [] },
-  { key: 'today', name: 'Shared rooms upstairs', note: 'Every upper floor has its own laundry, storage and community room, on the rear windows.', homes: [{ levels, strips: rear([13.7, 100], [128, 236], [279, 383.3]) }],
-    rooms: () => [room('Storage', [100, 32.3, 110, 56.7], ['S', 103]), room('Laundry', [118, 32.3, 128, 56.7], ['S', 121]), room('Community room', [262, 32.3, 279, 56.7], ['S', 268])] },
+  { key: 'homes', name: 'No courtyard', note: 'The upper floors keep only stairs and elevators. Laundry and the other shared rooms move to the ground floor, and homes take their windows. The building is only 58 feet deep, so a courtyard would not fit.', homes: [{ levels, strips: rear([13.7, 110], [118, 236], [262, 383.3]) }], rooms: () => [] },
 ]);

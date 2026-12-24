@@ -1,6 +1,6 @@
 import { makeLayout, typicalFloors, strip, box, poly, roomWalls } from './layout.js';
 import { shelves, cafe, plant, sofaSet, table, shopFloor } from './fittings.js';
-import { windowsOf } from './windows.js';
+import { mark, windowsOf } from './windows.js';
 import { massing, entrance } from './massing.js';
 import { START_COST } from './costs.js';
 
@@ -40,7 +40,8 @@ const UPPER = { 2: upperPlan(laundry), 3: upperPlan(gym), 4: upperPlan(laundry),
 
 // Ground floor. The former workshops are eight spaces that work as a shop or as a home; cars take the rooms along the two courts.
 const flex = both(Array.from({ length: 4 }, (_, i) => [1.3, 65.7 + i * 22.7, 27, 65.7 + (i + 1) * 22.7]))
-  .map(([x0, y0, x1, y1], i) => ({ tag: `G${i + 1}`, type: 'sh', side: i % 2 ? 'E' : 'W', floor: 1, x0, y0, x1, y1, corner: false, flip: false }));
+  .concat([[127.5, 113.2, 155.6, 133], [162.4, 113.2, 190.7, 132.8]])
+  .map(([x0, y0, x1, y1], i) => ({ tag: `G${i + 1}`, type: i < 8 ? 'sh' : 'b1', side: i % 2 ? 'E' : 'W', floor: 1, x0, y0, x1, y1, corner: false, flip: false }));
 const shopSF = 2 * 57.4 * 64;
 const wing = [...shopFloor(4, 24, 57, 63), ...[10, 24, 38, 50].flatMap(x => cafe(x, 10))];
 const paint = ['white', 'metal', 'dark', 'sofa', 'accent'];
@@ -52,13 +53,13 @@ const cars = [
 const PARKING = [[33.2, 65.7], [58.7, 65.7], [58.7, 134.3], [125.5, 134.3], [125.5, 156.6], [44.4, 156.6], [44.4, 132.8], [33.2, 132.8]];
 const GROUND = {
   spaces: [box('retail', 'South shop', 1.3, 1.3, 58.7, 65.3), box('retail', 'North shop', 259.3, 1.3, 316.7, 65.3), box('lobby', 'Lobby', 127.3, 81.3, 190.7, 112.8), ...CORE,
-    box('support', 'Mail and parcels', 127.5, 113.2, 155.6, 133), box('support', 'Building services', ...ROOM), box('support', 'Waste room', 162.4, 113.2, 190.7, 132.8),
+    box('support', 'Waste room', 127.5, 133.4, 155.6, 143.8), box('support', 'Building services', 127.5, 144.2, 155.6, 156.6),
     poly('support', 'Indoor parking', ...PARKING), poly('support', 'Indoor parking', ...PARKING.map(([x, y]) => [W - x, y])), box('support', 'Indoor parking', 1.3, 163.2, 316.7, 187.7)],
   walls: [...FIXED, ...both([[1.3, 65.3, 28.6, 65.7], [31.6, 65.3, 58.7, 65.7], [32.8, 65.5, 33.2, 90], [32.8, 93, 33.2, 133], [44.2, 156.6, 90, 157], [93, 156.6, 125.5, 157], [1.3, 162.8, 70, 163.2], [82, 162.8, 159, 163.2]]),
-    [127.3, 112.6, 156, 113], [162, 112.8, 190.7, 113.2], ...roomWalls(127.3, 133.2, 155.8, 157, 'E', 143), [155.6, 113, 156, 121], [155.6, 124, 156, 133], [161.8, 113, 162.2, 121], [161.8, 124, 162.2, 133]],
+    [127.3, 112.6, 156, 113], [162, 112.8, 190.7, 113.2], ...roomWalls(127.3, 133.2, 155.8, 144.2, 'E', 137), ...roomWalls(127.3, 143.8, 155.8, 157, 'E', 149)],
   fittings: [...sofaSet(136, 88), ...sofaSet(170, 88), ['wood', 153, 96, 165, 98.6, 0, 3.4], ...plant(131, 85), ...plant(187, 85),
-    ...shelves(128, 114, 130, 132, 6), ...shelves(132, 130.6, 152, 132.4, 5), ...table(137, 119, 146, 122, 3), ...[0, 1, 2, 3, 4].map(i => ['dark', 186.6, 114.6 + i * 3.6, 190, 117.6 + i * 3.6, 0, 3.6]),
-    ...[130, 137, 144].map(x => ['metal', x, 137, x + 4.6, 146, 0, 4]),
+    ...[0, 1, 2, 3, 4].map(i => ['dark', 128.4 + i * 3.6, 134, 131.4 + i * 3.6, 137.4, 0, 3.6]),
+    ...[130, 137, 144].map(x => ['metal', x, 147, x + 4.6, 155, 0, 4]),
     ...both(Array.from({ length: 7 }, (_, i) => [46 + i * 1.9, 137, 46.3 + i * 1.9, 143])).map(r => ['metal', ...r, 0, 3]),
     ...both(cars).map((r, i) => [paint[i % 5], ...r, 0.7, 4.2])],
   shops: both(wing.map(([, ...b]) => b)).map((b, i) => [wing[i >> 1][0], b[0], b[1], b[2], b[3], wing[i >> 1][5], wing[i >> 1][6]]),
@@ -72,6 +73,11 @@ const garage = (f, width) => ({ ...f, floor: i => (i ? f.floor(i) : { mat: 'bric
 const FACES = [{ side: 'S', at: 0, from: 0, to: 60, ...face }, { side: 'S', at: 0, from: 258, to: W, ...face }, { side: 'S', at: 80, from: 126, to: 192, ...face, bay: 22, floor: i => ({ ...factory(i), windows: [[2.2, 19.8]] }) },
       { side: 'S', at: 133, from: 60, to: 126, ...garage(court, 16.5) }, { side: 'S', at: 133, from: 192, to: 258, ...garage(court, 16.5) }, { side: 'N', at: D, from: 0, to: W, ...face }, { side: 'W', at: 0, from: 0, to: D, ...face }, { side: 'E', at: W, from: 0, to: D, ...face },
       { side: 'E', at: 60, from: 0, to: 76, ...face }, { side: 'W', at: 258, from: 0, to: 76, ...face }, { side: 'E', at: 60, from: 76, to: 133, ...garage(face, 19) }, { side: 'W', at: 258, from: 76, to: 133, ...garage(face, 19) }, { side: 'W', at: 126, from: 80, to: 133, ...court }, { side: 'E', at: 192, from: 80, to: 133, ...court }];
+// Walls that end on a window: a bar stands there. [side, facade, place, levels]
+const UP = [2, 3, 4, 5], ALL = [1, ...UP];
+const WALLS = [['W', 1.3, 65.5, [1]], ['E', 316.7, 65.5, [1]], ['E', 58.7, 65.5, [1]], ['W', 259.3, 65.5, [1]], ['W', 1.3, 163, ALL], ['E', 316.7, 163, ALL], ['W', 127.3, 112.8, [1]], ['E', 190.7, 113, [1]],
+  ...[27, 33, 285, 291].map(x => ['S', 1.3, x, UP]), ['S', 81.3, 155.8, UP], ['S', 81.3, 162, UP]];
+mark(FACES, WALLS.flatMap(([side, line, at, floors]) => floors.map(floor => [floor, side, line, at])));
 const windows = windowsOf(FACES);
 const exterior = () => {
   const bins = massing({
@@ -93,7 +99,7 @@ export default {
   windows, layout: makeLayout({
     windows, upper, strips, flex, project: typicalFloors(upper, strips, projectMix), projectMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n * upper.length])),
     groundStrips: [strip('W', 1.3, 1.3, 27, 65.3, [true, false]), strip('E', 33, 1.3, 58.7, 65.3, [true, false]), strip('W', 259.3, 1.3, 285, 65.3, [true, false]), strip('E', 291, 1.3, 316.7, 65.3, [true, false]),
-      strip('W', 1.3, 65.7, 27, 156.6), strip('E', 291, 65.7, 316.7, 156.6)],
+      strip('W', 1.3, 65.7, 27, 156.6), strip('E', 291, 65.7, 316.7, 156.6), strip('W', 127.5, 113.2, 155.6, 133), strip('E', 162.4, 113.2, 190.7, 132.8)],
   }),
   residentialMix: { st: 69, b1: 79, b2: 38, b3: 12 },
   plan: level => (level === 1 ? GROUND : UPPER[level]),

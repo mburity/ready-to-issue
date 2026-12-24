@@ -1,4 +1,4 @@
-import { designs, room, strip, grid, every, COMMONS } from './study.js';
+import { designs, room, strip, pair, grid, every, COMMONS } from './study.js';
 
 // Bingham Company Warehouse, 1915. Outline and floors come from public sources; the inside is a study with two new light courts.
 const W = 198, D = 432, X = 3.5, COURTS = [[57.3, 158, 80, 262], [57.3, 282, 80, 386]], LEVELS = [1, ...Array.from({ length: 7 }, (_, i) => 15 + i * 12.3)], TOP = 101;
@@ -16,7 +16,7 @@ const core = [
   room('Stair 3', [80, 386, 100, 397], ['N', 90]), room('Stair 4', [170, 383, 196.7, 397], ['S', 188]),
 ];
 const rear = [room('Storage lockers', [105.5, 383, 170, 397], ['S', 135]), room('Storage', [105.5, 346, 132, 377], ['N', 116])];
-const closets = [...rear, room('Storage', [36.5, 144, 57.3, 158], ['S', 45]), room('Storage lockers', [36.5, 386, 80, 397], ['N', 56]), room('Storage lockers', [36.5, 262, 100, 282], ['E', 270])];
+const closets = [...rear, room('Storage', [36.5, 144, 57.3, 158], ['S', 45]), room('Storage lockers', [36.5, 386, 80, 397], ['N', 56])], between = [36.5, 262, 100, 282];
 const LEDGE = [{ mat: 'stone', out: 0.7, z0: 13.6, z1: 14.8 }, { mat: 'stone', out: 0.9, z0: TOP - 1.4, z1: TOP }];
 const mill = i => ({ mat: 'brick', windows: [[1.8, 9], [10.4, 17.6]], sill: i ? 3 : 2.4, head: i ? 10 : 11.4, stone: true });
 const faces = () => ({ bay: 19.4, floor: mill, parapet: 3.4, bands: LEDGE, piers: [{ mat: 'brick', width: 2.6, out: 0.5, z0: 0, z1: TOP - 1.4 }] });
@@ -28,11 +28,11 @@ const base = {
       room('West 9th restaurant', [36.3, 1.3, 75, 29], ['E', 14]), room('Lobby', [75, 1.3, 93, 29], ['N', 81, 6]), room('East shop', [93, 1.3, 130.7, 29], ['W', 14]),
       room('Administration', [67.5, 63.5, 100, 76], ['E', 68]), room('Laundry', [67.5, 76, 100, 94], ['E', 84]), room('Fitness room', [67.5, 94, 100, 115], ['E', 104]), room('Bike room', [67.5, 115, 100, 137], ['E', 125]),
       room('Building services', [36.5, 144, 57.3, 158], ['S', 45]), room('Indoor parking', [36.5, 158, 100, 386], ['E', 262, 5]), room('Garage entrance', [57.3, 386, 80, 430.7], ['S', 59, 19]), room('Storage lockers', [36.5, 386, 57.3, 397], ['N', 45]),
-      room('Waste room', [4.8, 340, 31, 397], ['E', 366]), ...rear,
-      room('West 10th market', [4.8, 403, 57.3, 430.7], ['S', 45]), room('West 10th shop', [80, 403, 100, 430.7], ['S', 88]), room('Rear lobby', [100, 403, 120, 430.7], ['S', 107, 6]), room('Rear shop', [120, 403, 196.7, 430.7], ['S', 150]),
+      room('Waste room', [105.5, 383, 170, 397], ['S', 135]), rear[1],
+      room('West 10th market', [4.8, 403, 57.3, 430.7], ['S', 45]), room('Rear lobby', [100, 403, 120, 430.7], ['S', 107, 6]), room('Rear shop', [120, 403, 196.7, 430.7], ['S', 150]),
     ],
     strips: [strip('S', 36.3, 1.3, 75, 29, [true, false]), strip('S', 93, 1.3, 130.7, 29, [false, true]), strip('N', 4.8, 403, 57.3, 430.7), strip('N', 120, 403, 196.7, 430.7)],
-    flex: [...every(0, 10, 1).map(i => ['E', 105.5, 34.5 + i * 28.31, 130.7, 34.5 + (i + 1) * 28.31, i % 2 ? 'b1' : 'sh']), ['S', 133.3, 349.3, 165, 377], ['S', 165, 349.3, 196.7, 377], ['W', 36.3, 34.5, 62, 85.7, 'sh'], ['W', 36.3, 85.7, 62, 137, 'sh'], ...every(0, 6, 1).map(i => ['W', 4.8, 144.3 + i * 27.95, 31, 172.25 + i * 27.95])],
+    flex: [...every(0, 10, 1).map(i => ['E', 105.5, 34.5 + i * 28.31, 130.7, 34.5 + (i + 1) * 28.31, i % 2 ? 'b1' : 'sh']), ['S', 133.3, 349.3, 165, 377], ['S', 165, 349.3, 196.7, 377], ['W', 36.3, 34.5, 62, 85.7, 'sh'], ['W', 36.3, 85.7, 62, 137, 'sh'], ...every(0, 8, 1).map(i => ['W', 4.8, 144.3 + i * 28.08, 31, 172.38 + i * 28.08]), ['N', 80, 403, 100, 430.7, 'sh']],
   },
   garage: [['N', D, 60, 77]],
   columns: grid([48, 68, 100, 120], [15]), door: 84, doorWidth: 12, units: [[44, 14], [112, 120], [16, 220], [16, 320], [150, 410], [112, 260]], streets: ['S', 'N'], view: [0.7, 0.55, 0.9],
@@ -49,8 +49,6 @@ const base = {
 };
 const levels = [2, 3, 4, 5, 6, 7, 8], frontRoom = room('Storage lockers', [67.5, 63.5, 100, 137], ['E', 100]), halls = COURTS.map(([, y0, , y1]) => room('Storage lockers', [36.5, y0, 100, y1], ['E', (y0 + y1) / 2]));
 export default designs(base, [
-  { key: 'yards', name: 'Three courtyards', note: 'Three gardens above the ground floor open the deep middle, and homes look into all of them.', courts: [frontYard, ...COURTS], homes: [{ levels, strips: [...strips, ...around, ...frontHomes] }], rooms: () => closets },
-  { key: 'solid', name: 'No courtyard', note: 'The floors stay whole. The middle has no windows, so it holds storage lockers.', homes: [{ levels, strips }], rooms: () => [...closets, frontRoom, ...halls] },
-  { key: 'atrium', name: 'Two atriums', note: 'The middle opens from level 2 to two glass roofs, with railed galleries around them. Homes stay on the outer walls. With 7 floors, the lowest get little daylight.',
-    atria: COURTS.map(([, y0, , y1]) => [36.5, y0 + 5.5, 100, y1 - 5.5]), homes: [{ levels, strips }], rooms: () => [...closets, frontRoom] },
+  { key: 'yards', name: 'Three courtyards', note: 'Three gardens above the ground floor open the deep middle, and homes look into all of them.', courts: [frontYard, ...COURTS], homes: [{ levels, strips: [...strips, ...around, ...frontHomes, pair('S', ...between)] }], rooms: () => closets },
+  { key: 'solid', name: 'No courtyard', note: 'The floors stay whole. The middle has no windows, so it holds storage lockers.', homes: [{ levels, strips }], rooms: () => [...closets, room('Storage lockers', between, ['E', 270]), frontRoom, ...halls] },
 ]);

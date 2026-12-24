@@ -19,11 +19,11 @@ const base = {
   ground: {
     rooms: [
       room('West 3rd restaurant', [1.3, 1.3, 30, 28], ['N', 14]), room('Lobby', [30, 1.3, 46, 28], ['N', 35, 6]), room('West 3rd shop', [46, 1.3, 76.7, 28], ['N', 60]),
-      room('Administration', [1.3, 33.5, 28, 56], ['E', 44]), room('Laundry', [1.3, 56, 28, 90], ['E', 72]), room('Bike room', [1.3, 90, 28, 128], ['E', 108]), room('Building services', [1.3, 128, 28, 165.5], ['E', 145]), ...band,
+      room('Administration', [1.3, 33.5, 28, 56], ['E', 44]), room('Laundry', [1.3, 56, 28, 90], ['E', 72]), room('Bike room', [1.3, 90, 28, 128], ['E', 108]), room('Building services', [1.3, 128, 28, 165.5], ['E', 145]), room('Waste room', [33.5, 84, 44.5, 112], ['W', 95]), band[1],
       room('Fitness room', [50, 33.5, 76.7, 70], ['W', 56]), room('Indoor parking', [50, 70, 76.7, 171], ['W', 130]), room('Garage entrance', [57, 171, 76.7, 197.7], ['S', 58, 18]),
-      room('West 4th shop', [1.3, 171, 40, 197.7], ['S', 20]), room('Waste room', [40, 171, 57, 197.7], ['S', 44]),
+      room('West 4th shop', [1.3, 171, 57, 197.7], ['S', 20]),
     ],
-    strips: [strip('S', 1.3, 1.3, 30, 28, [true, false]), strip('S', 46, 1.3, 76.7, 28, [false, true]), strip('N', 1.3, 171, 40, 197.7, [true, false])],
+    strips: [strip('S', 1.3, 1.3, 30, 28, [true, false]), strip('S', 46, 1.3, 76.7, 28, [false, true]), strip('N', 1.3, 171, 57, 197.7, [true, false])],
   },
   garage: [['N', D, 59, 75]],
   columns: grid([14, 64], [14, 184]), door: 38, doorWidth: 10, units: [[54, 40], [10, 60], [54, 110], [10, 150]], streets: ['S', 'N'], trees: [[14, -9], [64, -9]], view: [0.62, 0.42, 0.9],

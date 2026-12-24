@@ -13,8 +13,8 @@ const faces = f => (f.side === 'S' ? { bay: 16, floor: front, parapet: 3.6, band
 const base = {
   id: 'superior-1231', name: '1231 Superior', address: '1231 Superior Ave E, Cleveland', size: [W, D], levels: LEVELS, top: TOP, blocks: [[0, 0, W, D]], faces, core,
   ground: {
-    rooms: [room('Street shop', [1.3, 1.3, 34, 28], ['N', 14]), room('Lobby', [34, 1.3, 46.7, 28], ['N', 38, 5]), room('Building services', [6.8, 33.5, 28, 52], ['W', 42]), room('Bike room', [6.8, 68, 22, 86.5], ['W', 76]), room('Waste room', [22, 68, 36, 86.5], ['N', 27])],
-    strips: [strip('S', 1.3, 1.3, 34, 28)], flex: [['N', 1.3, 92, 24, 118.7], ['N', 24, 92, 46.7, 118.7]],
+    rooms: [room('Street shop', [1.3, 1.3, 26, 28], ['N', 12]), room('Lobby', [[26, 1.3], [46.7, 1.3], [46.7, 28], [34, 28], [34, 14], [26, 14]], ['N', 38, 5]), room('Waste room', [26, 14, 34, 28], 'N')],
+    strips: [strip('S', 1.3, 1.3, 26, 28)], flex: [['N', 1.3, 92, 24, 118.7], ['N', 24, 92, 46.7, 118.7], ['N', 6.8, 33.5, 28, 52, 'st'], ['S', 6.8, 68, 36, 86.5, 'st']],
   },
   door: 40, doorWidth: 7, units: [[10, 14], [10, 100]], streets: ['S'], view: [0.55, 0.62, 0.9], trees: [[12, -9]],
   colors: { brick: 0xb5a48e, stone: 0xe6e2d8, pale: 0xe4dccd }, sf: 17298, price: 1399000, start: { t: { fed: false, ohio: false } },
@@ -32,7 +32,5 @@ const levels = [2, 3], middle = [6.8, 52, 46.7, 68];
 export default designs(base, [
   { key: 'yard', name: 'Courtyard', note: 'A garden cut in the middle, from the ground up. Without it the building has windows only at its two ends. Two more homes per floor look into it.', courts: [[8.1, 53.3, W, 66.7, 1, [['W', 58]]]], homes: [{ levels, strips: [...ends, ...around] }] },
   { key: 'solid', name: 'No courtyard', note: 'Homes only on the street and at the rear. The middle has no windows, so it holds storage lockers.', homes: [{ levels, strips: ends }], rooms: () => [room('Storage lockers', [6.8, 33.5, 28, 52], ['W', 42]), room('Storage lockers', [6.8, 68, 36, 86.5], ['W', 76]), room('Storage', middle, ['W', 58])],
-    ground: { ...base.ground, rooms: [...base.ground.rooms, room('Storage lockers', middle, ['W', 58])] } },
-  { key: 'atrium', name: 'Atrium', note: 'The middle opens from level 2 to a glass roof, with railed galleries around it. The homes stay at the two ends.', atria: [middle], homes: [{ levels, strips: ends }], rooms: () => [room('Storage lockers', [6.8, 33.5, 28, 52], ['W', 42]), room('Storage lockers', [6.8, 68, 36, 86.5], ['W', 76])],
-    ground: { ...base.ground, rooms: [...base.ground.rooms, room('Storage lockers', middle, ['W', 58])] } },
+    ground: { ...base.ground, flex: base.ground.flex.slice(0, 2), rooms: [...base.ground.rooms, room('Laundry', [6.8, 33.5, 28, 52], ['W', 42]), room('Bike room', middle, ['W', 58]), room('Building services', [6.8, 68, 36, 86.5], ['W', 76])] } },
 ]);

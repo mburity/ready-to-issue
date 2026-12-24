@@ -24,13 +24,13 @@ const base = {
   ground: {
     rooms: [
       room('Prospect corner restaurant', [1.3, 1.3, 60, 28], ['N', 30]), room('East 9th shop', [60, 1.3, 108, 28], ['N', 84]), room('Lobby', [108, 1.3, 130, 28], ['N', 115, 8]), room('East 9th market', [130, 1.3, 188, 28], ['N', 160]), room('Alpha Court shop', [188, 1.3, 235.7, 28], ['N', 198]),
-      room('Administration', [66.5, 33.5, 90, 60.5], ['N', 78]), room('Laundry', [90, 33.5, 118, 60.5], ['N', 104]), room('Fitness room', [118, 33.5, 158, 60.5], ['N', 138]), room('Bike room', [158, 33.5, 190, 60.5], ['N', 174]), room('Building services', [209, 33.5, 235.7, 60.5], ['W', 45]),
-      room('Indoor parking', [101.3, 66, 235.7, 92.7], ['S', 193]), room('Waste room', [72, 66, 101.3, 94], ['W', 72]), ...closets.slice(0, 2),
+      room('Administration', [66.5, 33.5, 88, 60.5], ['N', 76]), room('Laundry', [88, 33.5, 118, 60.5], ['N', 104]), room('Fitness room', [118, 33.5, 158, 60.5], ['N', 138]), room('Bike room', [158, 33.5, 190, 60.5], ['N', 174]),
+      room('Waste room', [72, 66, 90, 94], ['W', 72]), room('Building services', [90, 66, 101.3, 94], ['S', 94]), ...closets.slice(0, 2),
     ],
     strips: [strip('S', 1.3, 1.3, 60, 28, [true, false]), strip('S', 60, 1.3, 108, 28), strip('S', 130, 1.3, 188, 28), strip('S', 188, 1.3, 235.7, 28, [false, true])],
-    flex: [['W', 1.3, 33.5, 28, 60.5, 'sh'], ['W', 1.3, 66, 28, 92.7, 'sh'], ['W', 21.3, 95.3, 48, 121], ['W', 21.3, 121, 48, 146.7], ['E', 72, 95.3, 98.7, 121], ['E', 72, 121, 98.7, 146.7]],
+    flex: [['E', 209, 33.5, 235.7, 60.5], ...[0, 1, 2, 3, 4].map(i => ['N', 101.3 + i * 26.88, 66, 128.18 + i * 26.88, 92.7]), ['W', 1.3, 33.5, 28, 60.5, 'sh'], ['W', 1.3, 66, 28, 92.7, 'sh'], ['W', 21.3, 95.3, 48, 121], ['W', 21.3, 121, 48, 146.7], ['E', 72, 95.3, 98.7, 121], ['E', 72, 121, 98.7, 146.7]],
   },
-  garage: [['E', W, 72, 88]], columns: grid([40, 80, 160, 200], [15]).concat(grid([140, 180], [79])), door: 119, doorWidth: 14, units: [[20, 70], [150, 72], [80, 110]], streets: ['S', 'W'], view: [-0.62, 0.42, 0.9],
+  columns: grid([40, 80, 160, 200], [15]), door: 119, doorWidth: 14, units: [[20, 70], [150, 72], [80, 110]], streets: ['S', 'W'], view: [-0.62, 0.42, 0.9],
   colors: { brick: 0xa9785c, stone: 0xddd4c4, pale: 0xe6dfd2, frame: 0x3c4340 }, sf: 318000, price: 9217513, inputs: { hard: 167.37, tmudAward: 7000000, ohioMax: 5000000, aff: 0 }, start: { t: { tmud: true } }, published: 'It is set so that the total matches the $79.0 million published for this building.',
   cost: 'The state lists $79.0 million for this building.',
   pictures: [['assets/buildings/rose-study.jpg', 1440, 1080, '3D study made for this site. No photo with an open license was found.']],
@@ -58,5 +58,4 @@ export default designs(base, [
     mixes: [[{ st: 3, b1: 4, b2: 2 }, { b1: 1 }, { b1: 1 }, { b1: 1 }, { st: 1, b1: 2, b2: 2 }, { b3: 1 }, { b3: 1 }]], rooms: () => [...closets, room('Storage lockers', hall, ['N', 120])] },
   { key: 'yard', name: 'Courtyard', note: 'A long garden opens the dark middle above the ground floor. Homes look into it from both ends, and the corridors along it get daylight on the upper floors.', courts: [[92.8, 34.8, 163.7, 59.2]], homes: [{ levels, strips: [...strips, ...around] }], rooms: () => closets },
   { key: 'solid', name: 'No courtyard', note: 'The floors stay whole. The middle has no windows, so it holds storage lockers.', homes: [{ levels, strips }], rooms: () => [...closets, room('Storage lockers', hall, ['N', 120])] },
-  { key: 'atrium', name: 'Atrium', note: 'The middle opens from level 2 to a glass roof, with railed galleries around it. It is 27 feet wide and 9 floors deep, so useful daylight should reach only the top 4 or 5 floors.', atria: [hall], homes: [{ levels, strips }], rooms: () => closets },
 ]);

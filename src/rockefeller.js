@@ -1,6 +1,6 @@
 import { makeLayout, typicalFloors, strip, box, poly, roomWalls } from './layout.js';
 import { shelves, cafe, plant, sofaSet, table, shopFloor, stool } from './fittings.js';
-import { windowsOf } from './windows.js';
+import { mark, windowsOf } from './windows.js';
 import { massing, entrance } from './massing.js';
 
 // Rockefeller Building. Overall size, floor count and E-shaped plan come from the broker's brochure;
@@ -105,6 +105,10 @@ const FACES = [
     ...[[29, 75], [114, 160]].map(([from, to]) => ({ side: 'N', at: FRONT, from, to, bay: 15, floor: i => (i ? rear('pale')(i) : { mat: 'brick', windows: [[1, 14]], sill: 0.1, head: 11 }) })),
     ...[[29, 'E'], [75, 'W'], [114, 'E'], [160, 'W']].map(([at, side]) => ({ side, at, from: FRONT, to: D - 1.3, bay: 14.2, floor: rear('pale') })),
   ];
+// Walls that end on a window: a bar stands there. [side, facade, place, levels]
+const ALL = Array.from({ length: 17 }, (_, i) => i + 1), UP = ALL.slice(1);
+const WALLS = [['W', 1.3, 114.6, [1, 2, 3]], ['E', 187.7, 114.6, [1, 2, 3]], ['W', 1.3, 27.5, ALL], ['E', 187.7, 27.5, ALL], ['N', 124.9, 91.5, [1]], ['N', 124.9, 97.5, [1]], ['N', 124.7, 91.7, UP], ['N', 124.7, 97.3, UP], ['S', 1.3, 160.4, [15]]];
+mark(FACES, WALLS.flatMap(([side, line, at, floors]) => floors.map(floor => [floor, side, line, at])));
 const windows = windowsOf(FACES);
 const exterior = () => {
   const bins = massing({

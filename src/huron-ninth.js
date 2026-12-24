@@ -59,5 +59,4 @@ export default designs(base, [
     mixes: [[{ st: 5 }, { b1: 3 }, { b1: 1 }, { b1: 1 }], [{ st: 2 }, { st: 2 }]], rooms: shared([room('Storage lockers', [33, 33.5, 63.3, 85.8], ['W', 45])]) },
   { key: 'yard', name: 'Courtyard', note: 'A garden opens the dark middle of the corner building above the ground floor, and a new home on each floor looks into it.', ...garden },
   { key: 'solid', name: 'No courtyard', note: 'The floors stay whole. The middle has no windows, so it holds storage lockers.', homes: homes([]), rooms: shared([room('Storage lockers', [33, 33.5, 63.3, 85.8], ['W', 45])]) },
-  { key: 'winter', name: 'Winter garden', note: 'The same garden under a glass roof, so it can be used all year.', ...garden, glazed: true },
 ]);

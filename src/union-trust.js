@@ -65,6 +65,5 @@ const base = {
 const levels = Array.from({ length: FLOORS - 1 }, (_, i) => i + 2);
 export default designs(base, [
   { key: 'yards', name: 'Two courtyards', note: 'The two light courts of the building become gardens on the roof of the ground floor.', gardens: [[...C1, 2], [...C2, 2]], homes: [{ levels, strips: [...strips, ...around] }] },
-  { key: 'winter', name: 'Winter gardens', note: 'The same two courts under glass roofs. With 21 floors, the lowest homes on them get little daylight.', extra: bins => [C1, C2].forEach(c => glassRoof(bins, c, TOP)), homes: [{ levels, strips: [...strips, ...around] }] },
   { key: 'one', name: 'One courtyard', note: 'Only the west court becomes a garden. No homes look into the east court, so its two ends hold storage lockers.', gardens: [[...C1, 2]], homes: [{ levels, strips }], rooms: () => [...rooms(), room('Storage lockers', [145.3, 190.7, 168.7, 243.3], ['W', 220]), room('Storage lockers', [308.3, 190.7, 334, 243.3], ['E', 220])] },
 ]);

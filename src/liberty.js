@@ -13,8 +13,8 @@ const faces = f => (f.side === 'S' ? { bay: W / 4, floor: front, parapet: 3.6, b
 const base = {
   id: 'liberty', name: 'Liberty Textiles Building', address: '1277 W 6th St, Cleveland', size: [W, D], levels: LEVELS, top: TOP, blocks: [[0, 0, W, D]], faces, core, homes: [{ levels: [2, 3, 4], strips }],
   ground: {
-    rooms: [room('West 6th restaurant', [1.3, 1.3, 34, 28], ['N', 17]), room('Lobby', [34, 1.3, 47.7, 28], ['N', 38, 6]), room('Bike room', [21, 33.5, 47.7, 42], ['W', 37]), room('Building services', [21, 42, 47.7, 49], ['W', 44]), room('Waste room', [21, 49, 47.7, 56], ['W', 51])],
-    strips: [strip('S', 1.3, 1.3, 34, 28)], flex: [['E', 21, 56, 47.7, 78.5], ['N', 1.3, 84, 24.5, 110.7], ['N', 24.5, 84, 47.7, 110.7]],
+    rooms: [room('West 6th restaurant', [1.3, 1.3, 34, 28], ['N', 17]), room('Lobby', [34, 1.3, 47.7, 28], ['N', 38, 6]), room('Waste room', [21, 33.5, 47.7, 41.5], ['W', 36])],
+    strips: [strip('S', 1.3, 1.3, 34, 28)], flex: [['E', 21, 41.5, 47.7, 78.5, 'b2'], ['N', 1.3, 84, 24.5, 110.7], ['N', 24.5, 84, 47.7, 110.7]],
   },
   door: 38, doorWidth: 8, units: [[24, 14], [28, 60], [8, 92]], streets: ['S'], view: [0.62, 0.45, 0.9], trees: [[12, -9]],
   colors: { brick: 0x9a5a44, stone: 0xc4b7a2, pale: 0xd3c7b4, frame: 0x34403c }, sf: 26701, price: 414600, inputs: { hard: 319.32, ohioMax: 868472, aff: 0, rb1: 2.48 }, published: 'It is set so that the total matches the $11 million announced in 2021.',
@@ -37,6 +37,6 @@ const base = {
 };
 const flex = base.ground.flex;
 export default designs(base, [
-  { key: 'real', name: 'Published program', note: 'The 20 apartments of the real project. The ones listed for rent have one bedroom and 604 to 779 SF, and this plan follows that size. No floor plan was found, so their place is a guess. In reality some space is in the basement.', ground: { ...base.ground, flex: [[...flex[0], 'sh'], flex[1], flex[2]] }, mixes: [[{ b1: 2 }, { b1: 2 }, { b1: 2 }]] },
-  { key: 'plan', name: 'Study plan', note: 'The mix of homes with the best return on the same floors.' },
+  { key: 'real', name: 'Published program', note: 'The 20 apartments of the real project. The ones listed for rent have one bedroom and 604 to 779 SF, and this plan follows that size. No floor plan was found, so their place is a guess. In reality some space is in the basement.', ground: { ...base.ground, flex: [[...flex[0].slice(0, 5), 'sh'], flex[1], flex[2]] }, mixes: [[{ b1: 2 }, { b1: 2 }, { b1: 2 }]] },
+  { key: 'plan', name: 'No courtyard', note: 'The mix of homes with the best return on the same floors.' },
 ]);

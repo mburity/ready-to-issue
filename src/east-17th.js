@@ -12,8 +12,8 @@ const faces = f => (f.side === 'S' ? { bay: W / 3, floor: front, parapet: 3.2, b
 export default study({
   id: 'east-17th', name: '1740 East 17th', address: '1740 E 17th St, Cleveland', size: [W, D], levels: LEVELS, top: TOP, blocks: [[0, 0, W, D]], faces, core, homes: [{ levels: [2, 3], strips, mix: [{ b2: 1 }, { b1: 1 }, { b1: 1 }] }],
   ground: {
-    rooms: [room('Tavern restaurant', [1.3, 1.3, 19.5, 27.3], ['N', 3]), room('Lobby', [19.5, 1.3, 30.7, 27.3], ['N', 23]), room('Bike room', [6.8, 41.5, 30.7, 51.5], ['W', 45]), room('Building services', [6.8, 51.5, 30.7, 61], ['W', 55]), room('Waste room', [6.8, 61, 30.7, 70.5], ['W', 64])],
-    strips: [strip('S', 1.3, 1.3, 19.5, 27.3, [true, false])], flex: [['N', 1.3, 84.6, 30.7, 110.7]],
+    rooms: [room('Tavern restaurant', [1.3, 1.3, 19.5, 27.3], ['N', 3]), room('Lobby', [19.5, 1.3, 30.7, 27.3], ['N', 23]), room('Waste room', [6.8, 63.5, 30.7, 70.5], ['W', 65])],
+    strips: [strip('S', 1.3, 1.3, 19.5, 27.3, [true, false])], flex: [['E', 6.8, 41.5, 30.7, 63.5, 'st'], ['N', 1.3, 84.6, 30.7, 110.7]],
   },
   door: 23, doorWidth: 5, units: [[12, 14], [12, 90]], streets: ['S', 'E'], view: [0.62, 0.45, 0.9], trees: [[8, -9]],
   colors: { brick: 0x743f33, stone: 0xcabca3, frame: 0x373c3a }, sf: 10813, price: 585000, start: { t: { fed: false, ohio: false } },

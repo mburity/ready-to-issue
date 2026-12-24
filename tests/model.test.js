@@ -75,11 +75,15 @@ test('every accepted mix has the homes asked for, without overlaps', () => {
   }
 });
 
+/** Rooms with several corners: looks for a point of the home inside the room. */
+const within = (pts, x, y) => pts.reduce((on, [x0, y0], i) => { const [x1, y1] = pts[(i + 1) % pts.length]; return (y0 > y) !== (y1 > y) && x < x0 + (x1 - x0) * (y - y0) / (y1 - y0) ? !on : on; }, false);
+const touches = (u, pts) => { for (let x = u.x0 + 0.4; x < u.x1; x += 1) for (let y = u.y0 + 0.4; y < u.y1; y += 1) if (within(pts, x, y)) return true; return false; };
+
 test('homes stay clear of stairs, elevators and support rooms', () => {
   for (const s of SITES) for (const unit of s.layout.solve(s.layout.projectMix, 'mix').units.filter(u => u.floor <= 3 || u.floor === 15)) for (const room of s.plan(unit.floor).spaces) {
     const xs = room.pts.map(p => p[0]), ys = room.pts.map(p => p[1]);
     const r = { floor: unit.floor, x0: Math.min(...xs) + 0.3, x1: Math.max(...xs) - 0.3, y0: Math.min(...ys) + 0.3, y1: Math.max(...ys) - 0.3 };
-    assert.ok(!crossing(unit, r), `${s.id} ${unitId(unit)} and ${room.name}`);
+    assert.ok(!crossing(unit, r) || !touches(unit, room.pts), `${s.id} ${unitId(unit)} and ${room.name}`);
   }
 });
 

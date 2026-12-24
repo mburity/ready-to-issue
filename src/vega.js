@@ -25,8 +25,8 @@ const base = {
   ground: {
     rooms: [
       room('Vega shop', [45.3, 1.3, 88, 27.3], ['N', 60]), room('Lobby', [88, 1.3, 105, 27.3], ['N', 93, 6]), room('Building services', [45.3, 32.8, 71.3, 59.3], ['E', 45]),
-      room('Fitness room', [102.7, 32.8, 122, 59.3], ['S', 110]), room('Laundry', [122, 32.8, 138, 59.3], ['S', 128]), room('Administration', [138, 32.8, 152.8, 59.3], ['S', 144]),
-      room('Bike room', [158.3, 59.3, 183.4, 84], ['E', 70]), room('Waste room', [158.3, 84, 183.4, 100], ['E', 91]),
+      room('Fitness room', [102.7, 32.8, 132, 59.3], ['S', 114]), room('Laundry', [132, 32.8, 152.8, 59.3], ['S', 140]),
+      room('Bike room', [158.3, 59.3, 183.4, 91.6], ['E', 74]), room('Waste room', [158.3, 91.6, 183.4, 100], ['E', 94]),
       room('Taproom restaurant', [1.3, 31.3, 45.3, 59.3]), room('Garage entrance', [1.3, 59.3, 45.3, 86.7], ['E', 62, 20]), room('Indoor parking', [45.3, 59.3, 158.3, 116.2], ['W', 62, 20], ['N', 120]),
     ],
     strips: [strip('S', 45.3, 1.3, 88, 27.3, [true, false])],

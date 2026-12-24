@@ -26,7 +26,7 @@ export default study({
     rooms: [
       room('Corner cafe restaurant', [1.3, 1.3, 27, 23.8], ['N', 12]), room('Lobby', [27, 1.3, 39.3, 23.8], ['N', 30, 6]), room('Lorain shop', [39.3, 1.3, 67, 23.8], ['N', 52]), room('Side shop', [67, 1.3, 95.7, 23.8], ['N', 80]),
       room('Fitness room', [1.3, 29.3, 39.3, 45], ['E', 36]), room('Bike room', [1.3, 45, 39.3, 57], ['E', 49]), room('Laundry', [1.3, 57, 39.3, 68.5], ['E', 61]),
-      room('Storage lockers', [44.8, 43.2, 69, 68.5], ['S', 55]), room('Building services', [69, 43.2, 84, 68.5], ['S', 75]), room('Waste room', [84, 43.2, 95.7, 68.5], ['S', 88]),
+      room('Storage lockers', [44.8, 43.2, 69, 68.5], ['S', 55]), room('Building services', [69, 43.2, 87.2, 68.5], ['S', 75]), room('Waste room', [87.2, 43.2, 95.7, 68.5], ['S', 90]),
     ],
     strips: [strip('S', 1.3, 1.3, 27, 23.8), strip('S', 39.3, 1.3, 95.7, 23.8)], flex: [['N', 1.3, 74, 25.55, 98.7], ['N', 25.55, 74, 49.8, 98.7], ['N', 49.8, 74, 72.7, 98.7], ['N', 72.7, 74, 95.7, 98.7]],
   },

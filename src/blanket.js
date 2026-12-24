@@ -12,7 +12,7 @@ const tower = ([x0, y0, x1, y1], i) => {
 };
 const [m1, m2] = TOWERS.map(([, y0, , y1]) => (y0 + y1) / 2 - 2.75);
 const core = [...TOWERS.flatMap(tower), room('Stair 3', [187.3, 1.3, 213, 12.3], ['E', 6]), room('Stair 4', [1.3, 226.3, 12.3, 252], ['N', 6]), room('Shafts', [187.3, 187, 213, m2])];
-const behind = [room('Storage', [187.3, 73, 213, m1], ['E', 78]), room('Storage', [187.3, m1 + 5.5, 213, 103], ['E', 95])], corner = [187.3, m2 + 5.5, 213, 252];
+const behind = [room('Storage', [187.3, 73, 213, m1], ['E', 78]), room('Storage', [187.3, m1 + 5.5, 213, 103], ['E', 95])];
 // Homes 25.7 feet deep on both sides of the wings.
 const westA = strip('W', 187.3, 12.3, 213, 73), westB = strip('W', 187.3, 103, 213, 187), yardSide = strip('S', 12.3, 226.3, 184.7, 252);
 const outer = [westA, westB, strip('E', 239, 1.3, 264.7, 160, [true, false]), strip('E', 255, 166.3, 280.7, 303.7, [false, true]), yardSide, strip('N', 1.3, 278, 249.5, 303.7, [true, false])];
@@ -31,11 +31,11 @@ const base = {
   ground: {                                          // shared rooms in the windowless middle, cars in the deep corner by Paris Avenue
     rooms: [
       ...behind, room('Laundry', [218.5, 6.8, 233.5, 60], ['W', 40]), room('Fitness room', [218.5, 60, 233.5, 110], ['W', 80]), room('Bike room', [218.5, 110, 233.5, 160], ['W', 130]),
-      room('Indoor parking', [218.5, 166.3, 280.7, 252], ['W', 172]), room('Waste room', corner, ['E', 210]),
-      room('Lobby', [80, 226.3, 104, 252], ['N', 88, 6]), room('Building services', [6.8, 257.5, 78, 272.5], ['S', 50]), room('Administration', [78, 257.5, 112, 272.5], ['S', 88]), room('Storage lockers', [112, 257.5, 233.5, 272.5], ['S', 170]),
+      room('Indoor parking', [218.5, 166.3, 280.7, 252], ['W', 172]), room('Waste room', [187.3, 232, 213, 241.5], ['E', 235]), room('Building services', [187.3, 241.5, 213, 252], ['E', 245]),
+      room('Lobby', [80, 226.3, 104, 252], ['N', 88, 6]), room('Storage lockers', [6.8, 257.5, 78, 272.5], ['S', 50]), room('Administration', [78, 257.5, 112, 272.5], ['S', 88]), room('Storage lockers', [112, 257.5, 233.5, 272.5], ['S', 170]),
     ],
     strips: [],
-    flex: [...run('W', 187.3, 12.3, 213, 73, 2), ...run('W', 187.3, 103, 213, 187, 3), ...run('E', 239, 1.3, 264.7, 160, 5), ...run('S', 12.3, 226.3, 80, 252, 2), ...run('S', 104, 226.3, 184.7, 252, 2),
+    flex: [...run('W', 187.3, 12.3, 213, 73, 2), ...run('W', 187.3, 103, 213, 187, 3), ['W', 187.3, m2 + 5.5, 213, 232, 'b1'], ...run('E', 239, 1.3, 264.7, 160, 5), ...run('S', 12.3, 226.3, 80, 252, 2), ...run('S', 104, 226.3, 184.7, 252, 2),
       ...run('N', 1.3, 278, 249.5, 303.7, 8, 'b1'), ...run('E', 255, 257.5, 280.7, 303.7, 1)],
   },
   garage: [['E', W, 194, 210]],
@@ -69,7 +69,7 @@ const base = {
 <p>The New Markets credits and local money of the real project are not modeled. Try them under Inputs, in "Grants".</p>`,
 };
 
-const levels = [2, 3], east = yards(legE, 2, 26), north = yards(legN, 2, 26), cornerStore = room('Storage lockers', corner, ['E', 210]);
+const levels = [2, 3], east = yards(legE, 2, 26), north = yards(legN, 2, 26), cornerHome = strip('W', 187.3, m2 + 5.5, 213, 232), cornerStore = room('Storage lockers', [187.3, 232, 213, 252], ['E', 240]);
 const south = strip('N', 218.5, 166.3, 249.5, 191.3), far = strip('S', 218.5, 227, 249.5, 252);       // around the courtyard in the deep corner
 const deep = [
   strip('W', 187.3, 12.3, 223.2, 73), strip('W', 187.3, 103, 223.2, 187), strip('E', 228.7, 1.3, 264.7, 160, [true, false]), strip('E', 244.7, 166.3, 280.7, 303.7, [false, true]),
@@ -84,10 +84,8 @@ export default designs(base, [
   { key: 'real', name: 'Published program', note: 'The 60 family apartments of the real project on the two upper floors, 6, 21 and 3 with one, two and three bedrooms on each, as listed in its proposal to the state. The ground floor holds community services. The proposal has no floor plan, so the place of each home is a guess.',
     ground: { ...base.ground, flex: base.ground.flex.map(x => [...x.slice(0, 5), 'sh']) }, homes: [{ levels, strips: listed }], mixes: [[{ b2: 2 }, { b1: 1, b2: 2 }, { b1: 3, b2: 4 }, { b2: 3, b3: 1 }, { b1: 1, b2: 5 }, { b1: 1, b2: 5, b3: 2 }]], rooms: alongCorridor },
   { key: 'yards', name: 'Five courtyards', note: 'Five gardens above the ground floor open the dark middle of the wings, and the homes in the middle look into them.',
-    courts: [...east.courts, ...north.courts, [219.8, 192.6, 248.2, 225.7]], homes: [{ levels, strips: [...outer, ...east.strips, ...north.strips, south, far] }],
+    courts: [...east.courts, ...north.courts, [219.8, 192.6, 248.2, 225.7]], homes: [{ levels, strips: [...outer, ...east.strips, ...north.strips, south, far, cornerHome] }],
     rooms: () => [...behind, cornerStore, room('Storage lockers', [218.5, 257.5, 249.5, 272.5], ['S', 230])] },
-  { key: 'solid', name: 'No courtyard', note: 'The floors stay whole. The middle has no windows, so it holds storage lockers.', homes: [{ levels, strips: outer }],
+  { key: 'solid', name: 'No courtyard', note: 'The floors stay whole. The middle has no windows, so it holds storage lockers.', homes: [{ levels, strips: [...outer, cornerHome] }],
     rooms: () => [...behind, cornerStore, room('Storage lockers', [218.5, 6.8, 233.5, 160.8], ['E', 90]), room('Storage lockers', heart, ['W', 200]), room('Storage lockers', [6.8, 257.5, 249.5, 272.5], ['S', 120])] },
-  { key: 'deep', name: 'Single corridor', note: 'A single corridor per wing replaces the two around the storage band, and the homes grow to 36 feet deep.', homes: [{ levels, strips: deep }],
-    rooms: () => [room('Storage', [187.3, 73, 223.2, m1], ['E', 78]), room('Storage', [187.3, m1 + 5.5, 223.2, 103], ['E', 95]), room('Storage', [213, 187, 223.2, m2], ['E', 190]), room('Storage lockers', [187.3, m2 + 5.5, 223.2, 262.2], ['E', 230]), room('Storage lockers', [228.7, 166.3, 239.2, 262.2], ['W', 210])] },
 ]);

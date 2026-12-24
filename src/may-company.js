@@ -32,7 +32,7 @@ const base = {
       room('Public Square restaurant', [1.3, 1.3, 64, 29], ['N', 46]), room('West shop', [64, 1.3, 86, 29], ['N', 74]), room('Lobby', [86, 1.3, 109, 29], ['N', 94, 6]), room('Market', [109, 1.3, 193.7, 29], ['N', 150]),
       room('Bike room', [33.5, 34.5, 65.3, 63], ['S', 48]), room('Laundry', [65.3, 34.5, 104, 63], ['S', 84]), room('Administration', [104, 34.5, 142.7, 63], ['S', 122]), room('Building services', [142.7, 34.5, 173.5, 63], ['S', 158]),
       room('Indoor parking', [[33.5, 63], [173.5, 63], [173.5, 384], [33.5, 384], [33.5, 230.2], [65.3, 230.2], [65.3, 202], [33.5, 202]], ['W', 130, 5], ['E', 300, 5]),
-      room('Storage lockers', [179, 112, 193.7, 246], ['W', 180]), room('Storage lockers', [179, 246, 193.7, 380], ['W', 310]), room('Storage lockers', [43, 384, 96, 415.5], ['N', 60]), room('Waste room', [120, 384, 173.5, 415.5], ['N', 150]),
+      room('Storage lockers', [179, 112, 193.7, 246], ['W', 180]), room('Storage lockers', [179, 246, 193.7, 380], ['W', 310]), room('Storage lockers', [43, 384, 96, 415.5], ['N', 60]), room('Waste room', [120, 384, 144, 415.5], ['N', 135]), room('Loading', [144, 384, 173.5, 415.5], ['N', 160, 6]),
       room('Prospect Avenue shop', [1.3, 421, 70, 448.7], ['S', 40]), room('Rear lobby', [70, 421, 96, 448.7], ['S', 80, 6]), room('Garage entrance', [96, 384, 120, 448.7], ['S', 98, 20]), room('Prospect Avenue market', [120, 421, 193.7, 448.7], ['S', 160]),
     ],
     strips: [strip('S', 1.3, 1.3, 64, 29, [true, false]), strip('S', 109, 1.3, 193.7, 29), strip('N', 1.3, 421, 70, 448.7, [true, false]), strip('N', 120, 421, 193.7, 448.7)],
@@ -61,6 +61,4 @@ export default designs(base, [
     courts: COURTS, homes: [{ levels, strips: [...outer, ...around] }], rooms: corners },
   { key: 'solid', name: 'No courtyard', note: 'The floors stay whole. The middle has no windows, so it holds storage lockers.',
     homes: [{ levels, strips: outer }], rooms: level => [...corners(level), hall, rear, ...bar, room('Storage lockers', [33.5, 63, 173.5, 202], ['W', 130]), room('Storage lockers', [33.5, 264, 173.5, 384], ['W', 320])] },
-  { key: 'atrium', name: 'Two atriums', note: 'The middle opens from level 2 to two glass roofs, with railed galleries around them. Homes stay on the street walls only.',
-    atria: [[39, 68.5, 168, 202], [39, 264, 168, 378.5]], homes: [{ levels, strips: outer }], rooms: level => [...corners(level), hall, rear, ...bar] },
 ]);
