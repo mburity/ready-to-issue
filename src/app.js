@@ -7,6 +7,7 @@ import warnerSwasey from './warner-swasey.js';
 import richman from './richman.js';
 import payne from './payne.js';
 import oldRiver from './old-river.js';
+import landmark from './landmark.js';
 import east40th from './east-40th.js';
 import arcade from './arcade.js';
 import mayCompany from './may-company.js';
@@ -23,7 +24,7 @@ import superiorBuilding from './superior-building.js';
 import PARCELS from './parcels.js';
 import { development, running, yearly, YEARS } from './breakdown.js';
 
-export const SITES = Object.fromEntries([superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham, josephFeiss, blanket, halle, mayCompany, arcade, east40th].map(b => [b.id, b]));
+export const SITES = Object.fromEntries([superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham, josephFeiss, blanket, halle, mayCompany, arcade, east40th, landmark].map(b => [b.id, b]));
 const PARCEL_NOTE = `<h3>The parcel view</h3>
 <p>Parcel lines come from the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a> of the City of Cleveland and the Western Reserve Land Conservancy. Streets, parking lots and the buildings around come from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors through Overture Maps, December 2026. Heights are estimated where the map gives none, and tall buildings across the street are cut low so they do not hide the site. None of this replaces a land survey.</p>`;
 const USES = ['mix', 'res', 'com'];

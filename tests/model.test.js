@@ -13,6 +13,7 @@ import warnerSwasey from '../src/warner-swasey.js';
 import richman from '../src/richman.js';
 import payne from '../src/payne.js';
 import oldRiver from '../src/old-river.js';
+import landmark from '../src/landmark.js';
 import east40th from '../src/east-40th.js';
 import arcade from '../src/arcade.js';
 import mayCompany from '../src/may-company.js';
@@ -27,7 +28,7 @@ import hoyt from '../src/hoyt.js';
 import caxton from '../src/caxton.js';
 import superiorBuilding from '../src/superior-building.js';
 
-const SITES = [superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham, josephFeiss, blanket, halle, mayCompany, arcade, east40th];
+const SITES = [superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham, josephFeiss, blanket, halle, mayCompany, arcade, east40th, landmark];
 const T = { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true, retailSpace: true };
 const P = { ...DEFAULTS, ...superior.finance.inputs };
 const project = superior.layout.solve(superior.layout.projectMix, 'mix').units;
@@ -210,7 +211,7 @@ test('walls between homes and inside them end on a pier, a mullion or a step', (
 });
 
 test('every building has a parcel, and the neighbors stay out of the model', () => {
-  for (const s of SITES) { const p = PARCELS[s.id]; assert.ok(p.lot.length && p.sf > 3000 && p.roads.length, s.id); }
+  for (const s of SITES) { const p = PARCELS[s.id]; assert.ok((s.id === 'landmark' || (p.lot.length && p.sf > 3000)) && p.roads.length, s.id); }  // the Landmark shares stacked parcels, so it has no lot line
 });
 
 test('the version stamp is up to date (run npm run version)', () => assert.equal(stamp(page()), page()));
