@@ -1,6 +1,6 @@
 # Ready to Issue
 
-A catalogue of historic buildings in Cleveland. The first page shows 18 buildings on a map or in a grid. Six of them open as an interactive study, with a 3D model, furnished floors, an editable unit mix, homes that can become offices or shops, and returns with each tax incentive on or off:
+A catalogue of historic buildings in Cleveland. The first page shows 18 buildings on a map or in a grid. All of them open as an interactive study, with a 3D model, furnished floors, an editable unit mix, homes that can become offices or shops, and returns with each tax incentive on or off:
 
 - **Superior Lofts**, a four-floor paper box factory, drawn from the project's Rhino model.
 - **Rockefeller Building**, a 17-floor office tower, and **Warner & Swasey**, a five-floor factory. Both are drawn from published measurements, with estimated floor plans, and already belong to other developers. The studies are independent.

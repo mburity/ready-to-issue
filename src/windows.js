@@ -16,7 +16,7 @@ export function openings(face, i) {
 export function windowsOf(faces) {
   const known = new Map();
   return (floor, side, line, at) => {
-    const i = faces.findIndex(f => f.side === side && Math.abs(f.at - line) < 2.2 && at > f.from && at < f.to && floor > (f.base ?? 0));
+    const i = faces.findIndex(f => f.side === side && Math.abs(f.at - line) < 2.2 && at > f.from && at < f.to && floor > (f.base ?? 0) && floor <= (f.upto ?? Infinity));
     if (i < 0) return null;
     const key = `${i}-${floor}`;
     if (!known.has(key)) known.set(key, openings(faces[i], floor - 1));

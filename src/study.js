@@ -78,7 +78,7 @@ function furnish(name, w, d) {
   if (is(/mail|parcel/i)) return [...every(0.4, w - 0.4, 3, u => shelves(u, d - 2.2, u + 3, d - 0.4, 1)), ...(d > 12 ? [table(w / 2 - 3, d / 2 - 1.4, w / 2 + 3, d / 2 + 1.4, 2)] : [])];
   if (is(/waste/i)) return every(0.6, w - 0.6, 4, u => [['dark', u + 0.2, d - 4, u + 3.6, d - 0.6, 0, 3.6]]);
   if (is(/services|shaft|loading/i)) return is(/services/i) ? every(1, w - 1, 9, u => [['metal', u + 1, d - 8, u + 6, d - 1.5, 0, 4]]) : [];
-  if (is(/parking/i)) { const rows = [d - 17, ...(d > 58 ? [d - 17 - 16.4 - 22.6] : [])]; return rows.flatMap((v, k) => every(1, w - 1, 9, (u, i) => [[PAINT[(i + 2 * k) % 5], u + 1.5, v, u + 7.5, v + 15.4, 0.7, 4.2]])); }
+  if (is(/parking/i)) { const rows = [d - 17]; for (let v = d - 57; v > 1; v -= 57) rows.push(v, ...(v > 18 ? [v - 16.5] : [])); return rows.flatMap((v, k) => every(1, w - 1, 9, (u, i) => [[PAINT[(i + 2 * k) % 5], u + 1.5, v, u + 7.5, v + 15.4, 0.7, 4.2]])); }
   if (is(/court/i)) return every(1, d - 1, 12, v => every(1, w - 1, 12, (u, i) => ((i + Math.round(v)) % 2 ? cafe(u + 6, v + 6) : [['wood', u + 2, v + 5, u + 10, v + 6.8, 1.3, 1.5], ['dark', u + 2.4, v + 5.2, u + 2.8, v + 6.6, 0, 1.3], ['dark', u + 9.2, v + 5.2, u + 9.6, v + 6.6, 0, 1.3], ...plant(u + 6, v + 9)]))).flat();
   if (is(/restaurant/i)) return [...every(5, d - 14, 10.5, v => every(1, w - 1, 11, u => cafe(u + 5.5, v + 5))).flat(), [['wood', 4, d - 9, w - 6, d - 6.6, 0, 3.5]], ...every(4, w - 6, 3.2, u => stool(u + 1, d - 11.4)), [['metal', 4, d - 2.6, w - 6, d - 0.6, 0, 3]]];
   if (is(RETAIL)) return shopFloor(0, 0, w, d).map(b => [b]);
@@ -149,12 +149,16 @@ export const every = (from, to, step) => Array.from({ length: Math.floor((to - f
 export const COMMONS = (file, by, license, url) => `Photo: ${by}, ${url ? `<a href="${url}">${license}</a>` : license}, <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replaceAll(' ', '_'))}">Wikimedia Commons</a>`;
 
 /**
- * b: { size, levels, top, blocks, faces(face) => style of a facade (see massing.js), core: rooms on every level, rooms(level): more rooms,
- *   homes: [{ levels, strips, mix or shares }], ground: { rooms, strips, flex: [[side, x0, y0, x1, y1, type]] }, columns, door: x of the entrance, decks: courts that the ground floor runs under, extra(bins), price, inputs, … }.
+ * b: { size, levels, top, blocks, low: { levels, blocks } for lower wings, faces(face) => style of a facade (see massing.js), core: rooms on every level, rooms(level): more rooms,
+ *   homes: [{ levels, strips, mix or shares }], ground: { rooms, strips, flex: [[side, x0, y0, x1, y1, type]] }, columns, door, doorY: place of the entrance, decks: courts that the ground floor runs under (atrium: true leaves its hall open above), extra(bins), price, inputs, … }.
  */
 export function study(b) {
-  const [W, D] = b.size, { levels, top } = b, faces = outline(b.blocks).map(f => ({ ...f, ...b.faces(f) })).concat(b.more ?? []), windows = windowsOf(faces);
-  const edge = level => (up, at, along) => faces.some(f => level > (f.base ?? 0) && (up ? f.side === 'W' || f.side === 'E' : f.side === 'S' || f.side === 'N') && Math.abs(f.at + (f.side === 'S' || f.side === 'W' ? T : -T) - at) < 0.3 && along > f.from && along < f.to);
+  const [W, D] = b.size, { levels, top } = b, low = b.low?.levels ?? 0;
+  const dress = (list, extra) => outline(list).map(f => ({ ...f, ...extra, ...b.faces({ ...f, ...extra }) }));
+  // Blocks of two heights: the low ones stop at a level, and the walls of the others start again above their roof.
+  const faces = low ? [...dress([...b.blocks, ...b.low.blocks], { upto: low }), ...dress(b.blocks, { base: low })] : dress(b.blocks), windows = windowsOf(faces);
+  const solidAt = level => (low && level <= low ? [...b.blocks, ...b.low.blocks] : b.blocks);
+  const edge = level => (up, at, along) => faces.some(f => level > (f.base ?? 0) && level <= (f.upto ?? 99) && (up ? f.side === 'W' || f.side === 'E' : f.side === 'S' || f.side === 'N') && Math.abs(f.at + (f.side === 'S' || f.side === 'W' ? T : -T) - at) < 0.3 && along > f.from && along < f.to);
   const homes = b.homes.map(h => ({ ...h, mix: h.mix ?? fill(h.strips, h.shares ?? b.shares) })), upper = homes.flatMap(h => h.levels).sort((p, q) => p - q);
   const project = homes.flatMap(h => typicalFloors(h.levels, h.strips, h.mix)), count = list => Object.fromEntries(['st', 'b1', 'b2', 'b3'].map(k => [k, sum(list, u => +(u.type === k))]));
   const groundStrips = b.ground.strips, below = fill(groundStrips, b.shares, 1), projectMix = count(project);
@@ -165,8 +169,12 @@ export function study(b) {
     return plans.get(level);
   };
   const exterior = () => {
-    const bins = massing({ blocks: b.blocks, levels, top, faces });
-    if (b.door !== undefined) entrance(bins, b.door, levels[0], b.doorWidth ?? 10);
+    const bins = massing({ blocks: b.blocks, levels, top, faces: faces.filter(f => !f.upto) });
+    if (low) {
+      const under = massing({ blocks: b.low.blocks, levels: levels.slice(0, low), top: levels[low], faces: faces.filter(f => f.upto) });
+      for (const [mat, list] of Object.entries(under)) (bins[mat] ??= []).push(...list);
+    }
+    if (b.door !== undefined) entrance(bins, b.door, levels[0], b.doorWidth ?? 10, b.doorY ?? 0);
     (bins.pale ??= []); (bins.metal ??= []); (bins.brick ??= []); (bins.stone ??= []);
     // stairs and elevators come out on the roof; sizes are estimated
     for (const r of b.core) if (['lift', 'stair'].includes(kindOf(r.name))) {
@@ -174,7 +182,7 @@ export function study(b) {
       bins[b.bulkhead ?? 'brick'].push([x0, y0, x1, y1, top - 0.2, z]); bins.stone.push([x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3, z, z + 0.5]);
     }
     for (const [x, y] of b.units ?? []) bins.metal.push([x, y, x + 11, y + 7, top - 0.2, top + 5.5]);
-    for (const [x0, y0, x1, y1] of b.decks ?? []) for (const z of levels.slice(0, 2)) bins.slab.push([x0 - 0.4, y0 - 0.4, x1 + 0.4, y1 + 0.4, z - 0.9, z]);
+    for (const [x0, y0, x1, y1] of b.decks ?? []) for (const z of levels.slice(0, b.atrium ? 1 : 2)) bins.slab.push([x0 - 0.4, y0 - 0.4, x1 + 0.4, y1 + 0.4, z - 0.9, z]);
     b.extra?.(bins);
     return bins;
   };
@@ -183,7 +191,7 @@ export function study(b) {
     id: b.id, name: b.name, address: b.address, size: b.size, height: top + 4, streets: b.streets ?? ['S'], trees, view: b.view ?? [-0.6, 0.35, 0.9], levels, top, windows,
     layout: makeLayout({ windows, upper, strips: floor => homes.find(h => h.levels.includes(floor)).strips, flex, project, projectMix, groundStrips }),
     residentialMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n + sum(below, m => m[k] ?? 0)])),
-    solid: (x, y, level) => [...b.blocks, ...(level === 1 ? b.decks ?? [] : [])].some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1), plan, exterior, colors: b.colors, context: b.context,
+    solid: (x, y, level) => [...solidAt(level), ...(level === 1 ? b.decks ?? [] : [])].some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1), plan, exterior, colors: b.colors, context: b.context,
     finance: { sf: b.sf, retail: Math.round(sum(b.ground.rooms.filter(r => kindOf(r.name) === 'retail'), r => areaOf(r.pts))), inputs: { price: b.price, hard: START_COST, ...b.inputs } },
     cost: b.cost ?? 'No cost has been published for this building.', start: b.start ?? {}, pictures: b.pictures, notes: b.notes,
   };

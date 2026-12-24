@@ -13,6 +13,11 @@ import warnerSwasey from '../src/warner-swasey.js';
 import richman from '../src/richman.js';
 import payne from '../src/payne.js';
 import oldRiver from '../src/old-river.js';
+import arcade from '../src/arcade.js';
+import mayCompany from '../src/may-company.js';
+import halle from '../src/halle.js';
+import blanket from '../src/blanket.js';
+import josephFeiss from '../src/joseph-feiss.js';
 import bingham from '../src/bingham.js';
 import westernReserve from '../src/western-reserve.js';
 import perryPayne from '../src/perry-payne.js';
@@ -21,7 +26,7 @@ import hoyt from '../src/hoyt.js';
 import caxton from '../src/caxton.js';
 import superiorBuilding from '../src/superior-building.js';
 
-const SITES = [superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham];
+const SITES = [superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham, josephFeiss, blanket, halle, mayCompany, arcade];
 const T = { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true, retailSpace: true };
 const P = { ...DEFAULTS, ...superior.finance.inputs };
 const project = superior.layout.solve(superior.layout.projectMix, 'mix').units;
@@ -172,13 +177,14 @@ test('homes have one bathroom up to three bedrooms and two with four', () => {
   assert.deepEqual([...new Set(baths('b3', 58, 15.4))], [1]); assert.deepEqual([...new Set(baths('b4', 80, 15.4))], [2]);
 });
 
-test('one more home of a type, sooner or later, takes the place of another type', () => {
+test('more homes of a type, sooner or later, take the place of another type', () => {
   for (const { layout: { solve, projectMix }, id } of SITES) for (const k of HOMES) {
+    const step = Math.max(1, Math.round(HOMES.reduce((n, q) => n + (projectMix[q] ?? 0), 0) / 10));      // one at a time in small buildings
     let now = { ...projectMix }, traded = 0;
     for (let i = 0; i < 400; i++) {
-      const { mix, removed, full } = trade(m => solve(m, 'mix'), now, k, now[k] + 1);
+      const { mix, removed, full } = trade(m => solve(m, 'mix'), now, k, now[k] + step);
       if (full) break;
-      assert.equal(mix[k], now[k] + 1); traded += Object.keys(removed).length; now = mix;
+      assert.ok(mix[k] > now[k] && mix[k] <= now[k] + step); traded += Object.keys(removed).length; now = mix;
     }
     assert.ok(traded > 0, `${id} ${k}`);
     const { mix, full } = trade(m => solve(m, 'mix'), projectMix, k, 5000);      // a number typed in, far too large

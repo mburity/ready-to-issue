@@ -421,7 +421,9 @@ function surroundingsOf(data) {
       m.castShadow = m.receiveShadow = true; group.add(m);
     }
   };
-  volumes(near.filter(b => !b.own), 0xdfe1e6, 0.7); volumes(near.filter(b => b.own), 0xcdb9ae);
+  // towers across the street would hide the site, so they are cut low
+  const front = b => (Math.max(...b.p.map(q => q[1])) < 5 ? { ...b, h: Math.min(b.h, 70) } : b);
+  volumes(near.filter(b => !b.own).map(front), 0xdfe1e6, 0.7); volumes(near.filter(b => b.own), 0xcdb9ae);
   // the outline of the lot, as a ribbon just above the ground
   const line = new THREE.MeshBasicMaterial({ color: 0x0071e3 }), wide = Math.max(1.6, (x1 - x0) / 260);
   for (const pts of lot) pts.forEach((a, i) => {
