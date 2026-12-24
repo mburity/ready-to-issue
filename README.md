@@ -42,7 +42,14 @@ There is no build step: the site is plain HTML, CSS and JavaScript. Whatever lan
 
 ## Add a building
 
-Copy `src/warner-swasey.js`, change the measurements, rooms, costs and sources, then add it to `SITES` in `src/app.js` and give its entry in `src/buildings.js` an `href`.
+Copy `src/hoyt.js`. `study()` in `src/study.js` builds everything from a short description, in feet:
+
+- `blocks`: rectangles of the plan. The facades follow from them, and `faces` gives each one its windows. `low` holds wings with fewer floors.
+- `homes`: levels and runs of facade (`strip`). They fill with homes on their own.
+- `core`, `rooms` and `ground.rooms`: rooms with their doors, such as `room('Laundry', [x0, y0, x1, y1], 'S')`. The name decides the furniture. Leave the corridors empty.
+- price, area, pictures and notes with their sources.
+
+Then add it to `SITES` in `src/app.js` and in the tests, add its entry with an `href` to `src/buildings.js`, and add its outline to `src/parcels.js`. The first six buildings are written out by hand.
 
 ## Credits
 
