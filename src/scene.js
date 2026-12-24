@@ -277,12 +277,14 @@ export function createScene(canvas, handlers) {
       const map = (u0, v0, u1, v1) => toBuilding(unit, u0, v0, u1, v1);
       plate(unit.type, rect(unit), 0.08, { unit });
       const door = [local.entry - 1.5, local.entry + 1.5];
-      if (unit.extra) { wall(...map(0, -0.2, 1, 0.2)); wall(...map(4.4, -0.2, door[0], 0.2)); } else wall(...map(0, -0.2, door[0], 0.2));
-      wall(...map(door[1], -0.2, w, 0.2));
+      if (unit.gate) {                                                                    // entered through the side wall; behind it stands the outer wall
+        lining(...map(0, -0.2, w, 0.2)); wall(...map(w - 0.2, 0, w + 0.2, 0.5)); add('wood', ...map(w - 3.1, 0.35, w - 0.2, 0.5), 0.05, CUT - 0.1);
+      } else if (unit.extra) { wall(...map(0, -0.2, 1, 0.2)); wall(...map(4.4, -0.2, door[0], 0.2)); } else wall(...map(0, -0.2, door[0], 0.2));
+      if (!unit.gate) wall(...map(door[1], -0.2, w, 0.2));
       const hinge = unit.wing ? door[0] : door[1];                                        // the open entry door leaves the doorway to the wing free
-      add('wood', ...map(hinge - 0.1, 0.2, hinge + 0.05, 3.1), 0.05, CUT - 0.1);
+      if (!unit.gate) add('wood', ...map(hinge - 0.1, 0.2, hinge + 0.05, 3.1), 0.05, CUT - 0.1);
       lining(...map(-0.2, 0, 0.2, d));
-      if (unit.wing) { wall(...map(w - 0.2, 0, w + 0.2, DOORWAY[0])); lining(...map(w - 0.2, DOORWAY[1], w + 0.2, d)); } else lining(...map(w - 0.2, 0, w + 0.2, d));
+      if (unit.wing) { wall(...map(w - 0.2, 0, w + 0.2, DOORWAY[0])); lining(...map(w - 0.2, DOORWAY[1], w + 0.2, d)); } else lining(...map(w - 0.2, unit.gate ? 3.5 : 0, w + 0.2, d));
       for (const b of local.walls) wall(...map(...b));
       for (const b of local.boxes) add(b.mat, ...map(b.u0, b.v0, b.u1, b.v1), b.z0 + 0.08, Math.min(CUT - 0.05, b.z1 + 0.08), 0.16);
       if (unit.wing) {
@@ -330,6 +332,7 @@ export function createScene(canvas, handlers) {
       plan.liftDoors.forEach(r => door(r, 'metal'));
       for (const [mat, x0, y0, x1, y1, z0, z1] of [...plan.fittings, ...(level === 1 ? plan.shops : [])]) if (near([x0, y0, x1, y1], 3)) add(mat, x0, y0, x1, y1, z0 + 0.05, z1 + 0.05, 0.14);
       for (const unit of units.units.filter(u => u.floor === level)) {
+        if (unit.gate) continue;                                                          // its door is not on the well
         const [w] = unitSize(unit), { entry } = layouts(unit)[0], at = (u0, u1) => toBuilding(unit, u0, -0.2, u1, 0.2);
         wall(at(0, entry - 1.5)); door(at(entry - 1.5, entry + 1.5), 'wood'); wall(at(entry + 1.5, w));
       }

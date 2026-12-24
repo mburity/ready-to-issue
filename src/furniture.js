@@ -553,6 +553,7 @@ const PLANS = { st: STUDIO, b1: ONE, b2: TWO, b3: THREE, b4: FOUR, living: LIVIN
 const known = new Map();
 /** Every interior layout that fits a unit: [{ name, boxes, walls, doors }]. The first one is the default. */
 export function layouts(unit) {
+  if (unit.gate) { const [w] = unitSize(unit), { gate, ...open } = unit, list = layouts(open), near = list.filter(l => l.entry > w - 3); return near.length ? near : list; }      // the door in the side wall opens where the one to the corridor would
   if (unit.wing) { const { wing, ...main } = unit, beds = BEDS[unit.type] ? split(unit, unit.type).main : null; return layouts({ ...main, type: beds === null ? unit.type : beds ? 'b' + beds : 'living' }).filter(l => l.entry > unitSize(main)[0] - 3); }
   const [w, d] = unitSize(unit), lit = unit.corner && unit.floor > 1, [front, side] = views({ ...unit, corner: lit }), short = list => list?.map(q => q.map(x => (x === true || x === false ? +x : x.toFixed(1)))),
     key = JSON.stringify([unit.type, w.toFixed(2), d.toFixed(2), lit, !!unit.extra, short(front?.filter(q => q[1] > 0 && q[0] < w)), short(side)]);

@@ -1,6 +1,6 @@
 // Builds a study from a short description: rooms become walls, doors, stairs, elevators and furniture, floor blocks become facades,
 // and runs of facade are filled with homes. Feet: x along the main street, y away from it. See "Add a building" in the README.
-import { makeLayout, typicalFloors, strip, needed, TYPES } from './layout.js';
+import { makeLayout, typicalFloors, strip, pair, needed, TYPES } from './layout.js';
 import { shelves, cafe, plant, sofaSet, table, shopFloor, stool } from './fittings.js';
 import { windowsOf } from './windows.js';
 import { massing, entrance } from './massing.js';
@@ -235,13 +235,13 @@ export function study(b) {
   const project = homes.flatMap(h => typicalFloors(h.levels, h.strips, h.mix)), count = list => Object.fromEntries(['st', 'b1', 'b2', 'b3'].map(k => [k, sum(list, u => +(u.type === k))]));
   // in residential use, the spaces that can be shops or homes become homes too
   const runs = [];
-  for (const [side, x0, y0, x1, y1] of b.ground.flex ?? []) {
+  for (const [side, x0, y0, x1, y1, , gate] of b.ground.flex ?? []) {
     if (b.ground.strips.some(s => s.side === side && Math.min(s.x1, x1) - Math.max(s.x0, x0) > 1 && Math.min(s.y1, y1) - Math.max(s.y0, y0) > 1)) continue;
     const last = runs.at(-1), next = last && last.side === side && (side === 'S' || side === 'N' ? Math.abs(last.x1 - x0) < 0.1 && Math.abs(last.y0 - y0) < 0.1 : Math.abs(last.y1 - y0) < 0.1 && Math.abs(last.x0 - x0) < 0.1);
-    if (next) Object.assign(last, { x1, y1 }); else runs.push(strip(side, x0, y0, x1, y1));
+    if (next) Object.assign(last, { x1, y1 }); else runs.push({ ...strip(side, x0, y0, x1, y1), ...(gate && { gates: true }) });
   }
   const groundStrips = [...b.ground.strips, ...runs], below = fill(groundStrips, b.shares, 1), projectMix = count(project);
-  const flex = (b.ground.flex ?? []).map(([side, x0, y0, x1, y1, type = 'b1'], i) => ({ tag: `G${i + 1}`, type, side, floor: 1, x0, y0, x1, y1, corner: false, flip: false }));
+  const flex = (b.ground.flex ?? []).map(([side, x0, y0, x1, y1, type = 'b1', gate], i) => ({ tag: `G${i + 1}`, type, side, floor: 1, x0, y0, x1, y1, corner: false, flip: gate === 'low', ...(gate && { gate: true }) }));     // gate: the end the home is entered from, when no corridor runs behind it
   const plans = new Map(), columns = b.columns ?? [];
   const plan = level => {
     if (!plans.has(level)) plans.set(level, planOf([...((level === 1 && b.ground.core) || b.core), ...courtRooms(level), ...wellRooms(level), ...(level === 1 ? b.ground.rooms : b.rooms?.(level) ?? [])], edge(level), level === 1 ? columns : [], level === 1 ? b.garage : []));
@@ -292,7 +292,7 @@ export function study(b) {
     cost: b.cost ?? 'No cost has been published for this building.', start: b.start ?? {}, pictures: b.pictures, notes: b.notes,
   };
 }
-export { strip };
+export { strip, pair };
 
 /**
  * The design options of a building: [{ key, name, note, ...changes to the plan, or site: a finished site }]. The first one is what the page opens with.
