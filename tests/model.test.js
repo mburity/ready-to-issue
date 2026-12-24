@@ -34,7 +34,7 @@ test('every accepted mix has the homes asked for, without overlaps', () => {
     for (const a of [0, 0.3, 0.6, 1]) for (const b of [0, 0.3, 0.6, 1]) for (const c of [0, 0.15, 0.4]) for (const e of [0, 0.1, 0.25]) for (const use of ['mix', 'res']) {
       const want = [a, b, c, e].map(x => Math.round(x * total)), s = solve({ st: want[0], b1: want[1], b2: want[2], b3: want[3] }, use);
       if (!s) continue;
-      const got = mixAreas(s.units);
+      const got = mixAreas(s.units.filter(x => !x.flex));
       assert.deepEqual([got.st.n, got.b1.n, got.b2.n, got.b3.n], want);
       noOverlaps(s);
     }
@@ -42,7 +42,7 @@ test('every accepted mix has the homes asked for, without overlaps', () => {
 });
 
 test('homes stay clear of stairs, elevators and support rooms', () => {
-  for (const s of SITES) for (const unit of s.layout.solve(s.layout.projectMix, 'mix').units.filter(u => u.floor <= 3)) for (const room of s.plan(unit.floor).spaces) {
+  for (const s of SITES) for (const unit of s.layout.solve(s.layout.projectMix, 'mix').units.filter(u => u.floor <= 3 || u.floor === 15)) for (const room of s.plan(unit.floor).spaces) {
     const xs = room.pts.map(p => p[0]), ys = room.pts.map(p => p[1]);
     const r = { floor: unit.floor, x0: Math.min(...xs) + 0.3, x1: Math.max(...xs) - 0.3, y0: Math.min(...ys) + 0.3, y1: Math.max(...ys) - 0.3 };
     assert.ok(!crossing(unit, r), `${s.id} ${unitId(unit)} and ${room.name}`);
@@ -156,4 +156,10 @@ test('the starting cost inputs keep the results of the project model', () => {
   const r = run(P, T), sf = superior.finance.sf, hard = P.hard * sf;
   assert.ok(Math.abs(r.cost - (P.price * 1.02 + hard * 1.09 + 8 * sf + 0.075 * (hard + 8 * sf) + 14.4 * sf + 1500 * r.n)) < 1);
   assert.ok(Math.abs(r.fed - 1.0575 * hard * 0.17) < 1);
+});
+
+test('Rockefeller: laundry rooms follow the number of homes, with one gym on level 15', () => {
+  const upper = homes => rockefeller.levels.map((_, i) => i + 1).filter(f => f > 1 && rockefeller.plan(f, homes).spaces.some(x => x.name === 'Laundry'));
+  for (const [homes, rooms] of [[0, 0], [70, 0], [71, 1], [272, 3], [351, 5]]) assert.equal(upper(homes).length, rooms, `${homes} homes`);
+  assert.deepEqual(rockefeller.levels.map((_, i) => i + 1).filter(f => rockefeller.plan(f, 300).spaces.some(x => x.name === 'Gym')), [15]);
 });

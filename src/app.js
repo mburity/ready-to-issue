@@ -25,6 +25,7 @@ let site = superior;
 const solve = (mix, use) => site.layout.solve(mix, use);
 const defaults = () => ({ ...DEFAULTS, ...site.finance.inputs, ...site.start.p });
 const fresh = () => ({
+  drawn: KEYS.map(k => site.layout.projectMix[k]).join(),      // tells which drawing the saved changes belong to
   use: 'mix',
   mix: { mix: { ...site.layout.projectMix }, res: { ...site.layout.projectMix, ...site.residentialMix } },
   t: { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true, ...site.start.t },
@@ -42,7 +43,10 @@ function load() {
     // Version 4 had another starting construction cost in each building.
     if (!s && (s = JSON.parse(localStorage.getItem(store(4))))) delete s.p?.hard;
     if (!s) return base;
+    // Unit changes saved for an earlier drawing of the building do not fit the new one.
+    if (s.drawn ? s.drawn !== base.drawn : site.redrawn) s.mix = s.changed = s.plans = null;
     const merged = {
+      drawn: base.drawn,
       use: USES.includes(s.use) ? s.use : 'mix', affBefore: s.affBefore ?? null,
       mix: { mix: { ...base.mix.mix, ...s.mix?.mix }, res: { ...base.mix.res, ...s.mix?.res } },
       t: { ...base.t, ...s.t }, p: { ...base.p, ...s.p },
@@ -220,7 +224,8 @@ function render() {
   const free = solution.free.reduce((s, f) => s + unitArea(f), 0);
   const changes = solution.units.filter(x => x.was).length;
   const plan = com ? 'One open suite on each side of the floor.' : solution.project ? `${site.planNote}${flexible().length ? ` ${site.flexNote}` : ''}` : `Floors redrawn to fit${free > 60 ? `, with ${nf(free)} SF left free` : ''}.`;
-  $('mix-note').textContent = `${plan} ${changes ? `${changes} ${changes > 1 ? 'units' : 'unit'} changed by you.` : com ? 'Click one to change its use or its layout.' : 'Click a home to change its type or its layout.'}`;
+  const shared = site.sharedNote?.(solution.units.filter(isHome).length) ?? '';
+  $('mix-note').textContent = `${plan} ${shared} ${changes ? `${changes} ${changes > 1 ? 'units' : 'unit'} changed by you.` : com ? 'Click one to change its use or its layout.' : 'Click a home to change its type or its layout.'}`;
   $('mix-reset').hidden = !changes && !solution.units.some(x => x.plan) && (com || same(state.mix[state.use], fresh().mix[state.use]));
 
   $('irr').textContent = r.irr === null ? 'No return' : pct(r.irr);

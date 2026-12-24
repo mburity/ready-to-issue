@@ -257,6 +257,27 @@ const THREE = [
   }],
 ];
 
+/** Wide homes with little depth: every room lines up along the windows. */
+const WIDE_STUDIO = [
+  ['Bed by the window', STUDIO[0][1]],
+  ['Bed behind a bookcase', s => {
+    const { w, d } = s;
+    s.bath(0, 6, 8, 'side'); s.kitchenBack(9.6, w - 5.4); s.bed(0.3, d - 6.4);
+    s.box('shelf', 8.6, d - 5.6, 9.6, d - 0.4, 4.4); s.take(8.6, d - 5.6, 9.6, d);
+    s.living(w - 11, w, d - 8, d - 0.4, 'R'); s.dining(13, d - 4, undefined, 2); s.plant(10, d - 2);
+  }],
+];
+const wideOne = work => s => {
+  const { w, d } = s, b = 12;
+  s.wallV(b, 0, d, d - 5.6); s.closet(0.35, 0.3, b - 0.5, 2.2); s.bed(0.3, 4.6);
+  s.bath(b, b + 6, 8, 'side'); s.kitchenBack(b + 8.8, w - 5.4);
+  s.clear.push([b, 8.2, b + 9, 11.2], [b + 6, 2.5, b + 9, 11.2]);  // the way from the entry to the bedroom
+  if (work) { s.desk(w - 2.4, d - 6.6, w - 0.4, d - 1.4, 'L'); s.living(b + 5, w - 8, d - 7.4, d - 0.2, 'L'); s.dining(w - 7, d - 4, undefined, 2); }
+  else { s.living(w - 13, w, d - 8, d - 0.4, 'R'); s.dining(b + 13, d - 4, undefined, 4); }
+  s.plant(b + 0.7, d - 2);
+};
+const WIDE_ONE = [['Bedroom at the end', wideOne(false)], ['Work corner', wideOne(true)]];
+
 const pair = (s, u, v) => {                                          // two desks facing each other, two seats a side
   s.may([u, v - 1, u + 6, v + 5.8], () => {
     s.box('white', u, v, u + 6, v + 4.8, 0.18, 2.3); s.box('metal', u + 0.4, v + 2.2, u + 5.6, v + 2.6, 2.3);
@@ -319,6 +340,8 @@ export function layouts(unit) {
   const [w, d] = unitSize(unit), lit = unit.corner && unit.floor > 1, key = [unit.type, w.toFixed(2), d.toFixed(2), lit, !!unit.extra].join();
   if (known.has(key)) return known.get(key);
   let list = unit.type === 'b2' && lit && d > 22 && w > 26.5 ? [...TWO_CORNER, ...TWO] : PLANS[unit.type];
+  if (d < 18 && w > 24 && unit.type === 'st') list = WIDE_STUDIO;
+  if (d < 18 && w > 30 && unit.type === 'b1') list = WIDE_ONE;
   if (unit.extra && unit.type === 'b2') list = TWO_CORNER;           // the side room opens where the other layouts have a bathroom
   const out = list.flatMap(([name, draw]) => { const s = sheet(w, d); return draw(s) === false ? [] : [{ name, boxes: s.boxes, walls: s.walls, doors: s.doors, solid: s.solid }]; });
   if (known.size > 400) known.clear();

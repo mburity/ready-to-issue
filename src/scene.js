@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { layouts, toBuilding, unitSize } from './furniture.js';
+import { isHome } from './layout.js';
 import { table } from './fittings.js';
 import { merge } from './boxes.js';
 import * as textures from './textures.js';
@@ -210,7 +211,7 @@ export function createScene(canvas, handlers) {
   function build() {
     clearInterior();
     if (!view || !building) return;
-    const z = building.levels[view - 1], plan = building.plan(view), bins = {};
+    const z = building.levels[view - 1], plan = building.plan(view, units.units.filter(isHome).length), bins = {};
     interior = new THREE.Group();
     const add = (mat, x0, y0, x1, y1, z0, z1, round) => (bins[mat] ??= []).push([x0, y0, x1, y1, z + z0, z + z1, round]);
     const wall = (x0, y0, x1, y1) => { add('wall', x0, y0, x1, y1, 0, CUT - 0.1); add('wallTop', x0, y0, x1, y1, CUT - 0.1, CUT); };
@@ -321,14 +322,15 @@ export function createScene(canvas, handlers) {
 function ok(r) { if (!r.ok) throw new Error(`${r.url}: ${r.status}`); return r; }
 
 // Both runs are cut at the same height as the walls. On upper levels the second run is the one coming up from below.
+// back: true climbs towards y0 instead of y1.
 // along: 'x' turns a stair sideways; its y0 and y1 are then x positions, and its runs y positions.
 function stairs(put, list, upper) {
-  for (const { along, up, down, y0, y1 } of list) {
+  for (const { along, back, up, down, y0, y1 } of list) {
     const add = along === 'x' ? (mat, a0, b0, a1, b1, ...rest) => put(mat, b0, a0, b1, a1, ...rest) : put;
-    const n = 9, run = (y1 - y0) / n;
+    const n = 9, run = (y1 - y0) / n, at = i => (back ? y1 - (i + 1) * run : y0 + i * run);
     for (let i = 0; i < n; i++) {
-      add('tread', up[0], y0 + i * run, up[1], y0 + (i + 1) * run - 0.06, 0.05, Math.min(CUT - 0.05, (i + 1) * 0.667));
-      if (upper) add('treadDown', down[0], y0 + i * run, down[1], y0 + (i + 1) * run - 0.12, 0.05, 0.12);
+      add('tread', up[0], at(i), up[1], at(i) + run - 0.06, 0.05, Math.min(CUT - 0.05, (i + 1) * 0.667));
+      if (upper) add('treadDown', down[0], at(i), down[1], at(i) + run - 0.12, 0.05, 0.12);
     }
     add('metal', up[1] + 0.05, y0, up[1] + 0.25, y1, 0.05, 3.4);
   }

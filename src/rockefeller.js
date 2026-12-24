@@ -10,54 +10,84 @@ const LEVELS = [0.5, ...Array.from({ length: 16 }, (_, i) => 18.5 + i * 12)];
 const mirror = ([x0, y0, x1, y1]) => [W - x1, y0, W - x0, y1];
 const both = list => list.flatMap(r => [r, mirror(r)]);
 
-const strips = [
-  strip('S', 1.3, 1.3, 187.7, 27.5, [true, true]),
-  strip('W', 1.3, 27.5, 22.5, 107.5), strip('E', 166.5, 27.5, 187.7, 107.5),
-  strip('N', 29, 33.5, 75, 58.7), strip('N', 114, 33.5, 160, 58.7), strip('N', 76.3, 97, 112.7, 124.7),
-];
-const projectMix = { st: 6, b1: 7, b2: 4 };
+// Elevators in the middle, a stair at the end of each side wing, and homes on every window.
+// The gym takes the east wing of level 15, so that level has fewer runs of facade.
+const GYM = 15, GYM_AT = 160.4;
+const west = strip('W', 1.3, 27.5, 22.5, 114.4), east = strip('E', 166.5, 27.5, 187.7, 114.4);
+const inner = [strip('N', 29, 33.5, 75, 58.7), strip('N', 114, 33.5, 160, 58.7), strip('W', 76.3, 66.2, 91.7, 124.7, [false, true]), strip('E', 97.3, 58.7, 112.7, 124.7, [false, true])];
+const typical = [strip('S', 1.3, 1.3, 187.7, 27.5, [true, true]), west, east, ...inner];
+const gymStrips = [strip('S', 1.3, 1.3, GYM_AT, 27.5, [true, false]), west, ...inner];
+const strips = floor => (floor === GYM ? gymStrips : typical);
 const upper = LEVELS.map((_, i) => i + 1).slice(1);
+const side = { b1: 3 }, rest = [{ st: 1, b2: 1 }, { st: 1, b2: 1 }, { st: 2 }, { st: 1, b1: 1 }];      // homes on each run of facade
+const project = [...typicalFloors(upper.filter(f => f !== GYM), typical, [{ st: 1, b1: 5, b2: 2 }, side, side, ...rest]), ...typicalFloors([GYM], gymStrips, [{ st: 1, b1: 5, b2: 1 }, side, ...rest])];
+const count = type => project.filter(x => x.type === type).length;
+
+/** Laundry rooms: one for every 70 homes, with seven washers and dryers. The first is on the ground floor, the others are spread evenly above. */
+const HOMES_PER_LAUNDRY = 70;
+export function laundries(homes) {
+  const above = Math.max(0, Math.ceil(homes / HOMES_PER_LAUNDRY) - 1);
+  return [1, ...Array.from({ length: above }, (_, i) => Math.round(1 + (i + 1) * LEVELS.length / (above + 1)))];
+}
 
 const CORE = [
   box('lift', 'Elevators', 83.5, 36, 91.5, 66), box('lift', 'Elevators', 97.5, 36, 105.5, 58.5),
-  box('support', 'Shafts', 76.3, 33.5, 83.3, 66), box('support', 'Shafts', 105.7, 33.5, 112.7, 58.5),
+  box('support', 'Shafts', 76.3, 56.2, 83.3, 66), box('support', 'Shafts', 105.7, 33.5, 112.7, 58.5),
+  box('stair', 'Stair 1', 1.3, 114.6, 22.3, 124.7), box('stair', 'Stair 2', 166.7, 114.6, 187.7, 124.7),
 ];
-const ENDS = [box('stair', 'Stair 1', 1.3, 107.7, 11, 124.7), box('stair', 'Stair 2', 178, 107.7, 187.7, 124.7),
-  box('support', 'Storage', 11.4, 107.7, 22.3, 124.7), box('support', 'Electrical room', 166.7, 107.7, 177.6, 124.7)];
+const ROOM = [76.3, 33.7, 83.1, 55.8];               // windowless room behind the elevators, on every floor
 const FIXED = [
-  ...both([[75, 33.5, 76.3, 60], ...roomWalls(1.3, 107.5, 11.2, 124.7, 'S', 7), ...roomWalls(11.2, 107.5, 22.5, 124.7, 'E', 112)]),
-  ...[0, 1, 2, 3, 4].map(i => [83.3, 35.8 + i * 7.5, 91.5, 36.2 + i * 7.5]), [83.1, 33.5, 83.5, 66],
+  ...both([[75, 33.5, 76.3, 60], [27.7, 33.5, 29, 60], [1.3, 114.4, 22.7, 114.8], [22.3, 114.4, 22.7, 116.5], [22.3, 119.5, 22.7, 124.7]]),
+  ...[0, 1, 2, 3, 4].map(i => [83.3, 35.8 + i * 7.5, 91.5, 36.2 + i * 7.5]), [83.1, 33.5, 83.5, 66], [76.3, 55.8, 83.3, 56.2],
   ...[0, 1, 2, 3].map(i => [97.5, 35.8 + i * 7.5, 105.7, 36.2 + i * 7.5]), [105.5, 33.5, 105.9, 58.5],
-  [76.3, 33.3, 91.7, 33.7], [97.3, 33.3, 112.7, 33.7], [91.3, 33.5, 91.7, 36], [97.3, 33.5, 97.7, 36],
+  [76.3, 33.3, 78.6, 33.7], [81.6, 33.3, 91.7, 33.7], [97.3, 33.3, 112.7, 33.7], [91.3, 33.5, 91.7, 36], [97.3, 33.5, 97.7, 36],
 ];
 const LIFTS = [...[0, 1, 2, 3].map(i => [84, 36.6 + i * 7.5, 91, 43.1 + i * 7.5]), ...[0, 1, 2].map(i => [98, 36.6 + i * 7.5, 105, 43.1 + i * 7.5])];
 const LIFT_DOORS = [...[0, 1, 2, 3].map(i => [91.3, 38 + i * 7.5, 91.6, 41.8 + i * 7.5]), ...[0, 1, 2].map(i => [97.4, 38 + i * 7.5, 97.7, 41.8 + i * 7.5])];
-const STAIRS = [{ up: [2, 5.8], down: [6.2, 10], y0: 112.5, y1: 121 }, { up: [179, 182.8], down: [183.2, 187], y0: 112.5, y1: 121 }];
+const STAIRS = [{ along: 'x', back: true, up: [115.2, 119.2], down: [119.6, 124], y0: 7, y1: 17 }, { along: 'x', up: [115.2, 119.2], down: [119.6, 124], y0: 172, y1: 182 }];
+const machines = (x, y) => Array.from({ length: 7 }, (_, i) => [['white', x, y + i * 2.7, x + 2.5, y + 2.5 + i * 2.7, 0, 6], ['dark', x + 2.5, y + 0.7 + i * 2.7, x + 2.56, y + 1.8 + i * 2.7, 1, 2]]).flat();
+const LAUNDRY = [...machines(76.4, 36.6)], STORAGE = shelves(76.5, 36.6, 78.7, 55.4, 6);
 
-const UPPER = {
-  spaces: [...CORE, ...ENDS, box('support', 'Laundry and shared room', 76.3, 66.2, 91.5, 91), box('support', 'Storage lockers', 97.5, 58.7, 112.7, 78), box('support', 'Waste room', 97.5, 78.2, 112.7, 91)],
-  walls: [...FIXED, ...both([[27.7, 33.5, 29, 60]]), ...roomWalls(76.3, 66.2, 91.5, 91, 'E', 82), ...roomWalls(97.5, 58.7, 112.7, 78, 'W', 70), ...roomWalls(97.5, 78, 112.7, 91, 'W', 84), [83.3, 65.8, 91.7, 66.2]],
-  fittings: [
-    ...[0, 1, 2, 3, 4].flatMap(i => [['white', 77 + i * 2.6, 67, 79.4 + i * 2.6, 69.4, 0, 3], ['dark', 77.7 + i * 2.6, 69.4, 78.7 + i * 2.6, 69.46, 1, 2]]),
-    ...table(79, 76, 87, 79, 3), ...plant(78, 88.5), ...shelves(110, 60, 112.4, 77, 5), ...shelves(98.4, 59, 108, 61, 3),
-    ...[0, 1, 2].map(i => ['dark', 108.6, 79 + i * 3.8, 112.2, 82 + i * 3.8, 0, 3.6]),
-  ],
-  columns: [], stairs: STAIRS, lifts: LIFTS, liftDoors: LIFT_DOORS,
+// Gym: weights and machines along West 6th Street, an open studio on the corner.
+const treadmill = y => [['dark', 178.6, y, 184.6, y + 2.6, 0, 0.6], ['metal', 184.6, y + 0.2, 185.2, y + 2.4, 0, 4]];
+const bench = y => [['dark', 176.5, y, 180.5, y + 1.6, 0, 1.5], ['metal', 180.5, y - 1.6, 180.9, y + 3.2, 0, 3.6]];
+const gym = [
+  ...Array.from({ length: 9 }, (_, i) => treadmill(32 + i * 4)).flat(), ...Array.from({ length: 5 }, (_, i) => bench(72 + i * 6.4)).flat(),
+  ...shelves(184.6, 71, 187, 103, 7), ...[106, 110].map(y => ['cabinet', 176, y, 187, y + 1.8, 0, 4]),
+  ...[163.5, 170, 176.5, 183].flatMap(x => [5, 13.5].map(y => ['accent', x - 1.1, y, x + 1.1, y + 6, 0, 0.1])), ...plant(162, 25), ...plant(185.5, 25), ...plant(168.5, 111),
+];
+const gymSF = Math.round((187.7 - GYM_AT) * 26.2 + 21.2 * 86.9);
+const upperPlan = (level, homes) => {
+  const wash = laundries(homes).includes(level), fit = level === GYM;
+  return {
+    spaces: [...CORE, box('support', wash ? 'Laundry' : 'Storage', ...ROOM), ...(fit ? [poly('support', 'Gym', [GYM_AT, 1.3], [187.7, 1.3], [187.7, 114.4], [166.5, 114.4], [166.5, 27.5], [GYM_AT, 27.5])] : [])],
+    walls: [...FIXED, [76.3, 65.8, 91.7, 66.2], ...(fit ? [[160.2, 1.3, 160.6, 27.5], [160.2, 27.3, 166.7, 27.7], [166.3, 27.3, 166.7, 29], [166.3, 32, 166.7, 70], [166.3, 74, 166.7, 114.6]] : [])],
+    fittings: [...(wash ? LAUNDRY : STORAGE), ...(fit ? gym : [])], columns: [], stairs: STAIRS, lifts: LIFTS, liftDoors: LIFT_DOORS,
+  };
 };
-const shop = [[1.3, 1.3], [84.8, 1.3], [84.8, 33.3], [75, 33.3], [75, 58.7], [27.7, 58.7], [27.7, 107.3], [1.3, 107.3]];
-const shopSF = 83.5 * 32 + 73.7 * 25.4 + 26.4 * 48.6;
-const oneShop = [...shopFloor(4, 34, 74, 58), ...shopFloor(4, 62, 27, 106), ...[10, 24, 38, 52, 66].flatMap(x => cafe(x, 10)), ['wood', 14, 20, 60, 22.6, 0, 3.5], ['cabinet', 14, 26, 60, 28, 0, 4],
-  ...Array.from({ length: 14 }, (_, i) => stool(15 + i * 3.2, 18.4)).flat()];
+
+// Ground floor: two shops on Superior Avenue, six spaces along the sides that work as a home or a shop, cars and shared rooms in the middle.
+const flex = both(Array.from({ length: 3 }, (_, i) => [1.3, 27.7 + i * 28.9, 22.5, 27.7 + (i + 1) * 28.9]))
+  .map(([x0, y0, x1, y1], i) => ({ tag: `G${i + 1}`, type: i % 2 ? 'sh' : 'b1', side: i % 2 ? 'E' : 'W', floor: 1, x0, y0, x1, y1, corner: false, flip: false }));
+const shopSF = 83.5 * 26.2;
+const oneShop = [...[10, 24, 38].flatMap(x => cafe(x, 8)), ['wood', 14, 18, 40, 20.6, 0, 3.5], ['cabinet', 14, 24.6, 40, 26.6, 0, 4],
+  ...Array.from({ length: 8 }, (_, i) => stool(15 + i * 3.2, 16.4)).flat(), ...shopFloor(47, 3, 82, 27)];
+const paint = ['white', 'metal', 'dark', 'sofa', 'accent'];
+const cars = both(Array.from({ length: 5 }, (_, i) => [31 + i * 9, 41.5, 37 + i * 9, 56.5]));
 const GROUND = {
-  spaces: [poly('retail', 'West shops', ...shop), poly('retail', 'East shops', ...shop.map(([x, y]) => [W - x, y])),
-    box('lobby', 'Lobby', 85.2, 1.3, 103.8, 33.3), ...CORE, ...ENDS, box('support', 'Mail and parcels', 76.3, 66.2, 91.5, 91), box('support', 'Building services', 97.5, 58.7, 112.7, 91), box('support', 'Bike room', 76.3, 97.2, 112.7, 124.7)],
-  walls: [...FIXED, ...both([[84.8, 1.3, 85.2, 14], [84.8, 17, 85.2, 33.5], [75, 33.3, 76.3, 33.7], [1.3, 107.1, 27.7, 107.5]]),
-    ...roomWalls(76.3, 66.2, 91.5, 91, 'E', 82), ...roomWalls(97.5, 58.7, 112.7, 91, 'W', 70), ...roomWalls(76.3, 97.2, 112.7, 124.7, 'S', 93)],
-  fittings: [...sofaSet(89, 9), ['wood', 98.5, 22, 101, 31, 0, 3.4], ...plant(87, 4), ...plant(102, 4), ...shelves(77, 88.6, 90, 90.6, 6), ...Array.from({ length: 14 }, (_, i) => ['metal', 79 + i * 2.2, 116, 79.3 + i * 2.2, 122, 0, 3]),
-    ['metal', 104, 62, 111, 70, 0, 4], ['metal', 104, 74, 111, 82, 0, 4]],
-  shops: both(oneShop.map(([m, ...b]) => b)).map((b, i) => [oneShop[i >> 1][0], b[0], b[1], b[2], b[3], oneShop[i >> 1][5], oneShop[i >> 1][6]]),
-  columns: both([19, 35.9, 52.8, 69.7].map(x => [x, 30, x, 30])).map(r => [r[0], r[1]]),
-  stairs: STAIRS, lifts: LIFTS, liftDoors: LIFT_DOORS,
+  spaces: [box('retail', 'West shop', 1.3, 1.3, 84.8, 27.3), box('retail', 'East shop', 104.2, 1.3, 187.7, 27.3), box('lobby', 'Lobby', 85.2, 1.3, 103.8, 33.3), ...CORE, box('support', 'Storage', ...ROOM),
+    ...both([[29, 33.7, 75, 58.7]]).map(r => box('support', 'Indoor parking', ...r)),
+    box('support', 'Laundry', 76.3, 66.2, 91.3, 87.8), box('support', 'Bike room', 76.3, 88.2, 91.3, 124.7),
+    box('support', 'Mail and parcels', 97.7, 58.7, 112.7, 73.8), box('support', 'Building services', 97.7, 74.2, 112.7, 97.8), box('support', 'Waste room', 97.7, 98.2, 112.7, 124.7)],
+  walls: [...FIXED, ...both([[84.8, 1.3, 85.2, 14], [84.8, 17, 85.2, 27.5], [1.3, 27.3, 60, 27.7], [63, 27.3, 85.2, 27.7], [29, 33.3, 50, 33.7], [53, 33.3, 75, 33.7]]),
+    ...roomWalls(76.3, 66, 91.5, 88, 'E', 76), ...roomWalls(76.3, 88, 91.5, 124.7, 'E', 104),
+    ...roomWalls(97.5, 58.5, 112.7, 74, 'W', 64), ...roomWalls(97.5, 74, 112.7, 98, 'W', 84), ...roomWalls(97.5, 98, 112.7, 124.7, 'W', 110)],
+  fittings: [...sofaSet(87, 9), ['wood', 100, 19, 102.6, 27, 0, 3.4], ...plant(87, 4), ...plant(102, 4), ...STORAGE, ...machines(76.5, 67.4), ...table(83, 72, 88.5, 75, 2),
+    ...Array.from({ length: 16 }, (_, i) => [['metal', 77, 90 + i * 2.1, 83, 90.3 + i * 2.1, 0, 3], ['metal', 86, 90 + i * 2.1, 91, 90.3 + i * 2.1, 0, 3]]).flat().filter(b => b[1] < 86 || b[2] < 102 || b[2] > 109),
+    ...shelves(110.4, 60, 112.6, 73, 5), ...shelves(100, 71.6, 109, 73.6, 3), ...[77, 86].map(y => ['metal', 104, y, 111.5, y + 7, 0, 4]),
+    ...[0, 1, 2, 3, 4, 5].map(i => ['dark', 108.8, 100 + i * 4, 112.4, 103.4 + i * 4, 0, 3.6]), ...cars.map((r, i) => [paint[i % 5], ...r, 0.7, 4.2])],
+  shops: both(oneShop.map(([, ...b]) => b)).map((b, i) => [oneShop[i >> 1][0], b[0], b[1], b[2], b[3], oneShop[i >> 1][5], oneShop[i >> 1][6]]),
+  columns: [], stairs: STAIRS, lifts: LIFTS, liftDoors: LIFT_DOORS,
 };
 
 const street = i => (i < 3 ? { mat: 'stone', windows: [[2.2, 14.8]], sill: i ? 1.6 : 2.4, head: i ? 10.4 : 15 }
@@ -74,7 +104,8 @@ const exterior = () => {
   faces: [
     { side: 'S', at: 0, from: 0, to: W, ...dress }, { side: 'W', at: 0, from: 0, to: D, ...dress }, { side: 'E', at: W, from: 0, to: D, ...dress },
     ...[[0, 29], [75, 114], [160, W]].map(([from, to]) => ({ side: 'N', at: D, from, to, bay: 14.5, floor: rear('brick') })),
-    ...[[29, 75], [114, 160]].map(([from, to]) => ({ side: 'N', at: FRONT, from, to, bay: 15, floor: rear('pale') })),
+    // glass garage doors on the ground floor of the courts
+    ...[[29, 75], [114, 160]].map(([from, to]) => ({ side: 'N', at: FRONT, from, to, bay: 15, floor: i => (i ? rear('pale')(i) : { mat: 'brick', windows: [[1, 14]], sill: 0.1, head: 11 }) })),
     ...[[29, 'E'], [75, 'W'], [114, 'E'], [160, 'W']].map(([at, side]) => ({ side, at, from: FRONT, to: D - 1.3, bay: 14.2, floor: rear('pale') })),
   ],
   });
@@ -91,16 +122,18 @@ export default {
   size: [W, D], height: 214, streets: ['S', 'E'], trees: [[14, -9], [40, -9], [66, -9], [124, -9], [150, -9], [176, -9], [198, 24], [198, 52], [198, 80], [198, 108]], view: [0.62, 0.22, 0.86],
   levels: LEVELS, top: TOP,
   layout: makeLayout({
-    upper, strips, project: typicalFloors(upper, strips, projectMix), projectMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n * upper.length])),
-    groundStrips: [strip('S', 1.3, 1.3, 84.8, 27.5, [true, false]), strip('S', 104.2, 1.3, 187.7, 27.5, [false, true]), strip('W', 1.3, 33.5, 22.5, 107), strip('E', 166.5, 33.5, 187.7, 107)],
+    upper, strips, flex, project, projectMix: { st: count('st'), b1: count('b1'), b2: count('b2') },
+    groundStrips: [strip('S', 1.3, 1.3, 84.8, 27.5, [true, false]), strip('S', 104.2, 1.3, 187.7, 27.5, [false, true]), strip('W', 1.3, 27.7, 22.5, 114.4), strip('E', 166.5, 27.7, 187.7, 114.4)],
   }),
-  residentialMix: { st: 102, b1: 118, b2: 66 },
-  planNote: 'Study plan: the same layout on levels 2 to 17.',
-  plan: level => (level === 1 ? GROUND : UPPER),
+  residentialMix: { st: count('st') + 2, b1: count('b1') + 12, b2: count('b2') },
+  planNote: 'Study plan: the same homes on levels 2 to 17, with the gym on 15.',
+  flexNote: 'The six ground-floor spaces on the sides can be a home or a shop: click one to change it.',
+  sharedNote: homes => { const [, ...on] = laundries(homes); return homes ? `Laundry: one room for up to ${HOMES_PER_LAUNDRY} homes, now on the ground floor${on.length ? ` and level${on.length > 1 ? 's' : ''} ${on.join(', ')}` : ''}.` : ''; },
+  plan: (level, homes = project.length) => (level === 1 ? GROUND : upperPlan(level, homes)),
   exterior, colors: { brick: 0x6e4639, stone: 0x8d6b5a, pale: 0xd8d0c0 },
   finance: { sf: 304586, retail: Math.round(shopSF * 2), inputs: { price: 5130000, hard: START_COST } },
   cost: 'The reported total of about $100 million, with a new garage, points to about $245.',
-  start: {},
+  start: {}, redrawn: true,                          // floors redrawn after the site was published
   pictures: [
     ['assets/rockefeller/habs-1965.jpg', 430, 554, 'Superior Avenue and West 6th Street sides in 1965. Photo: Martin Linsey, Historic American Buildings Survey, public domain, <a href="https://commons.wikimedia.org/wiki/Category:Rockefeller_Building">Wikimedia Commons</a>'],
     ['assets/rockefeller/rear.jpg', 960, 720, 'The rear, with its three wings and light courts. Photo: Cards84664, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, <a href="https://commons.wikimedia.org/wiki/File:614_West_Superior.jpg">Wikimedia Commons</a>'],
@@ -112,6 +145,9 @@ export default {
 <h3>What is real in the model</h3>
 <p>From the <a href="https://assets.cushmanwakefield.com/-/pmedia/230816/0/614-w-superior-ave-rockefeller.pdf">broker's brochure</a>: 304,586 SF, 17 floors, about 189 by 126 feet, an E-shaped floor of about 17,500 SF, seven elevators and two stairs.</p>
 <p>Estimated for this site: the position of the core and corridors, the homes, the shops, the floor heights and the facade details. There is no survey behind them.</p>
+<h3>Ground floor and shared rooms</h3>
+<p>The ground floor has two shops on Superior Avenue, six spaces that can be a home or a shop, and indoor parking for ${cars.length} cars, entered from the two rear courts. Parking income and its cost are not in the numbers.</p>
+<p>There is one gym, about ${Math.round(gymSF / 100) * 100} SF in the east wing of level 15. Laundry follows the number of homes: one room for up to ${HOMES_PER_LAUNDRY}, with seven washers and dryers, close to the <a href="https://butterflymx.com/blog/apartment-laundry-room/">common advice</a> of one of each per ten homes. The first is on the ground floor and the others are spread over the levels above, in a room without windows. Waste is collected on the ground floor only.</p>
 <h3>Its costs</h3>
 <p>Purchase: the reported $5.13 million. Construction starts at $200 per SF. About $245 would match the reported cost of <a href="https://propmodo.com/playbook/buildings/614-w-superior-ave/">about $100 million</a>. That figure includes a new garage, which earns nothing in this model.</p>
 <p>The building is on the National Register. Large projects like this one usually add public money that is not modeled here. Try it under Inputs, in "Grants".</p>`,
