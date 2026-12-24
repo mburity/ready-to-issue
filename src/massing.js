@@ -4,6 +4,7 @@ const T = 1.3;                                       // wall thickness
 /**
  * blocks: [[x0, y0, x1, y1]] floor plan; levels: floor heights; top: roof height;
  * faces: [{ side, at, from, to, bay, parapet, floor: level => ({ mat, windows, sill, head, arch }), piers, bands, cornice }].
+ * base: the first level the face has, for a courtyard above the ground floor.
  * windows are [start, end] pairs inside one bay. Returns { material: [box, …] }.
  */
 export function massing({ blocks, levels, top, faces }) {
@@ -22,6 +23,7 @@ export function massing({ blocks, levels, top, faces }) {
     };
     const length = f.to - f.from, n = Math.max(1, Math.round(length / f.bay)), w = length / n, k = w / f.bay;
     levels.forEach((z, i) => {
+      if (i < (f.base ?? 0)) return;
       const next = levels[i + 1] ?? top, s = f.floor(i), z0 = z + s.sill, z1 = z + s.head;
       put(s.mat, f.from, f.to, 0, T, i ? z : 0, z0); put(s.mat, f.from, f.to, 0, T, z1, next);
       let at = f.from;

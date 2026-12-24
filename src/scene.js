@@ -8,7 +8,7 @@ import { daylight } from './daylight.js';
 
 const CUT = 4.6;                         // height of the cut above the floor, in feet
 const COLORS = {
-  st: 0xbcd7ff, b1: 0xbfe8d2, b2: 0xd9ccff, b3: 0xffc9d8, of: 0xa6dfe4, sh: 0xffd9b8, retail: 0xffd9b8, support: 0xc9d0dc, stair: 0x9aa6ba, lift: 0x9aa6ba, tread: 0xffffff, treadDown: 0x76839a, plant: 0x5f8248, glass: 0xcfe3ee, lobby: 0xfff0c2, free: 0xf7f7f9, empty: 0xeeeef1,
+  st: 0xbcd7ff, b1: 0xbfe8d2, b2: 0xd9ccff, b3: 0xffc9d8, of: 0xa6dfe4, sh: 0xffd9b8, retail: 0xffd9b8, support: 0xc9d0dc, stair: 0x9aa6ba, lift: 0x9aa6ba, tread: 0xffffff, treadDown: 0x76839a, plant: 0x5f8248, glass: 0xcfe3ee, lobby: 0xfff0c2, court: 0xdfe3d6, free: 0xf7f7f9, empty: 0xeeeef1,
   wall: 0xffffff, wallTop: 0x47474c,
   white: 0xf6f5f2, wood: 0xc9a27a, fabric: 0xe4ddd3, accent: 0x8fa6c4, sofa: 0x9aa3ae, rug: 0xf3eee6,
   cabinet: 0x6d7f77, metal: 0xc3c7ca, dark: 0x2a2a2c, tile: 0xdfe9ee, water: 0xeaf2f4, shelf: 0xd8b48c,
@@ -16,13 +16,13 @@ const COLORS = {
 const SHELL = {
   brick: { color: 0x9c6450, roughness: 0.92, map: 'brick' }, stone: { color: 0xe2d9c8, roughness: 0.85, map: 'stone' },
   pale: { color: 0xe4e5e8, roughness: 0.92, map: 'brick' },
-  slab: { color: 0xf3f2ef, roughness: 0.95 }, roof: { color: 0xcfceca, roughness: 1, map: 'gravel' },
+  green: { color: 0x6b8a52, roughness: 1 }, slab: { color: 0xf3f2ef, roughness: 0.95 }, roof: { color: 0xcfceca, roughness: 1, map: 'gravel' },
   frame: { color: 0x34373b, roughness: 0.5 }, metal: { color: 0xb4b8bc, roughness: 0.45, metalness: 0.5 }, blind: { color: 0xe9e4d8, roughness: 0.95 },
   glass: { color: 0x7e97a8, roughness: 0.06, metalness: 0.75, transparent: true, opacity: 0.88 },
 };
 // Finish and roughness of each surface inside; the ones without a finish use their plain color.
 const LOOKS = {
-  st: ['oak', 0.55], b1: ['oak', 0.55], b2: ['oak', 0.55], b3: ['oak', 0.55], of: ['carpet', 1], sh: ['terrazzo', 0.5], retail: ['terrazzo', 0.5], lobby: ['terrazzo', 0.5],
+  st: ['oak', 0.55], b1: ['oak', 0.55], b2: ['oak', 0.55], b3: ['oak', 0.55], of: ['carpet', 1], sh: ['terrazzo', 0.5], retail: ['terrazzo', 0.5], lobby: ['terrazzo', 0.5], court: ['pale', 0.9],
   support: ['concrete', 0.8], stair: ['concrete', 0.8], lift: ['concrete', 0.8], empty: ['concrete', 0.8], free: ['concrete', 0.8], tread: ['pale', 0.8], treadDown: ['concrete', 0.8],
   wall: ['plaster', 0.95], wood: ['walnut', 0.5], shelf: ['ash', 0.55], tile: ['tiles', 0.3], fabric: ['linen', 1], accent: ['blue', 1], sofa: ['grey', 1], rug: ['wool', 1],
   metal: [null, 0.34], white: [null, 0.45], cabinet: [null, 0.5], dark: [null, 0.5], water: [null, 0.15],
@@ -30,7 +30,7 @@ const LOOKS = {
 const TINTED = ['st', 'b1', 'b2', 'b3', 'of', 'sh', 'retail'];
 const SOLID = ['brick', 'stone', 'pale'];
 // Where two materials meet on the same plane, the one later in this list always wins, so surfaces never flicker.
-const ORDER = ['cut', 'slab', 'roof', 'glass', 'blind', 'frame', 'pale', 'brick', 'stone', 'lobby', 'support', 'stair', 'lift', 'retail', 'empty', 'free', 'st', 'b1', 'b2', 'b3', 'of', 'sh',
+const ORDER = ['cut', 'slab', 'roof', 'glass', 'blind', 'frame', 'pale', 'brick', 'stone', 'green', 'lobby', 'court', 'support', 'stair', 'lift', 'retail', 'empty', 'free', 'st', 'b1', 'b2', 'b3', 'of', 'sh',
   'treadDown', 'tile', 'rug', 'wall', 'cabinet', 'shelf', 'fabric', 'white', 'wood', 'accent', 'sofa', 'metal', 'dark', 'water', 'plant', 'tread', 'glassWall', 'wallTop', 'outline'];
 const layer = name => ({ polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: name === 'cut' ? 40 : -3 * ORDER.indexOf(name) });
 
@@ -321,8 +321,10 @@ export function createScene(canvas, handlers) {
 function ok(r) { if (!r.ok) throw new Error(`${r.url}: ${r.status}`); return r; }
 
 // Both runs are cut at the same height as the walls. On upper levels the second run is the one coming up from below.
-function stairs(add, list, upper) {
-  for (const { up, down, y0, y1 } of list) {
+// along: 'x' turns a stair sideways; its y0 and y1 are then x positions, and its runs y positions.
+function stairs(put, list, upper) {
+  for (const { along, up, down, y0, y1 } of list) {
+    const add = along === 'x' ? (mat, a0, b0, a1, b1, ...rest) => put(mat, b0, a0, b1, a1, ...rest) : put;
     const n = 9, run = (y1 - y0) / n;
     for (let i = 0; i < n; i++) {
       add('tread', up[0], y0 + i * run, up[1], y0 + (i + 1) * run - 0.06, 0.05, Math.min(CUT - 0.05, (i + 1) * 0.667));
