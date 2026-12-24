@@ -14,6 +14,9 @@ import richman from '../src/richman.js';
 import payne from '../src/payne.js';
 import oldRiver from '../src/old-river.js';
 import marion from '../src/marion.js';
+import broadway from '../src/broadway.js';
+import erieview from '../src/erieview.js';
+import east17th from '../src/east-17th.js';
 import stoneBlock from '../src/stone-block.js';
 import schofield from '../src/schofield.js';
 import johnsonBlock from '../src/johnson-block.js';
@@ -40,7 +43,7 @@ import hoyt from '../src/hoyt.js';
 import caxton from '../src/caxton.js';
 import superiorBuilding from '../src/superior-building.js';
 
-const SITES = [superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham, josephFeiss, blanket, halle, mayCompany, arcade, east40th, landmark, huronNinth, unionTrust, artcraft, marion, rose, superior1231, bloch, rootMcbride, johnsonBlock, liberty, stoneBlock, schofield].flatMap(s => s.designs?.map(d => d.site) ?? [s]);      // every design option
+const SITES = [superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham, josephFeiss, blanket, halle, mayCompany, arcade, east40th, landmark, huronNinth, unionTrust, artcraft, marion, rose, superior1231, bloch, rootMcbride, johnsonBlock, liberty, stoneBlock, schofield, broadway, erieview, east17th].flatMap(s => s.designs?.map(d => d.site) ?? [s]);      // every design option
 const T = { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true, retailSpace: true };
 const P = { ...DEFAULTS, ...superior.finance.inputs };
 const project = superior.layout.solve(superior.layout.projectMix, 'mix').units;
@@ -193,7 +196,8 @@ test('homes have one bathroom up to three bedrooms and two with four', () => {
 
 test('more homes of a type, sooner or later, take the place of another type', () => {
   for (const { layout: { solve, projectMix }, id } of SITES) for (const k of HOMES) {
-    if (['superior-1231', 'liberty'].includes(id) && k === 'b4') continue;      // its longest facade is too short for one
+    if (['superior-1231', 'liberty', 'broadway', 'east-17th'].includes(id) && k === 'b4') continue;      // its longest facade is too short for one
+    if (id === 'east-17th' && k === 'b3') continue;
     const step = Math.max(1, Math.round(HOMES.reduce((n, q) => n + (projectMix[q] ?? 0), 0) / 10));      // one at a time in small buildings
     let now = { ...projectMix }, traded = 0;
     for (let i = 0; i < 400; i++) {

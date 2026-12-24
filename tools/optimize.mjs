@@ -98,7 +98,9 @@ if (process.argv[1]?.endsWith('optimize.mjs')) {
     for (const d of first.designs ?? [{ key: 'plan', site: first }]) {
       const old = d.site;
       if (!old.redraw) continue;
-      const got = optimize(old), r = returnOf(got.site), m = got.site.layout.projectMix;
+      const got = optimize(old);
+      if (!got) { console.log(`${first.id}/${d.key}: no mix fits the limits, kept as drawn`); continue; }
+      const r = returnOf(got.site), m = got.site.layout.projectMix;
       (BEST[first.id] ??= {})[d.key] = got.mixes.map(list => list.map(x => Object.fromEntries(Object.entries(x).filter(([, n]) => n))));
       console.log(`${first.id}/${d.key}: ${r.n} homes (${HOMES.map(k => m[k] ?? 0).join(' ')}), IRR ${(returnOf(old).irr * 100).toFixed(2)} -> ${(r.irr * 100).toFixed(2)}${got.bad ? ' FAULTS ' + got.bad : ''}`);
     }
