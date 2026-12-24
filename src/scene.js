@@ -73,7 +73,9 @@ export function createScene(canvas, handlers) {
 
   /** Swaps the building: a surveyed shell from a file, or a simple one drawn from its measurements. */
   async function load(next) {
-    const turn = ++loads, boxes = next.shell ? null : next.exterior(), parts = boxes ? Object.entries(boxes).filter(([name]) => name !== 'tree').map(([name, list]) => [name, merge(list)]) : await readShell(next.shell);
+    const turn = ++loads, boxes = next.exterior?.() ?? null, parts = Object.entries(boxes ?? {}).filter(([name]) => name !== 'tree').map(([name, list]) => [name, merge(list)]);
+    // a surveyed shell can take new floors, a new roof and the walls of a courtyard
+    if (next.shell) parts.push(...(await readShell(next.shell)).filter(([name]) => !boxes?.[name] || !['slab', 'roof'].includes(name)));
     if (turn !== loads) return parts.forEach(([, g]) => g.dispose());
     clearInterior();
     for (const old of [shell, proxy, context, site, parcel]) if (old) { world.remove(old); old.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); }

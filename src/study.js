@@ -244,7 +244,7 @@ export function study(b) {
   const flex = (b.ground.flex ?? []).map(([side, x0, y0, x1, y1, type = 'b1'], i) => ({ tag: `G${i + 1}`, type, side, floor: 1, x0, y0, x1, y1, corner: false, flip: false }));
   const plans = new Map(), columns = b.columns ?? [];
   const plan = level => {
-    if (!plans.has(level)) plans.set(level, planOf([...b.core, ...courtRooms(level), ...wellRooms(level), ...(level === 1 ? b.ground.rooms : b.rooms?.(level) ?? [])], edge(level), level === 1 ? columns : [], level === 1 ? b.garage : []));
+    if (!plans.has(level)) plans.set(level, planOf([...((level === 1 && b.ground.core) || b.core), ...courtRooms(level), ...wellRooms(level), ...(level === 1 ? b.ground.rooms : b.rooms?.(level) ?? [])], edge(level), level === 1 ? columns : [], level === 1 ? b.garage : []));
     return plans.get(level);
   };
   const exterior = () => {
@@ -277,14 +277,17 @@ export function study(b) {
       for (let q = 0; q < 8; q++) bins.metal.push([...at(from, to, -0.2, q % 2 ? 0.3 : 0.42), q * h / 8, (q + 1) * h / 8]);
     }
     b.extra?.(bins);
-    return bins;
+    if (!b.shell) return bins;
+    // the outer walls come from the survey: keep the floors, the roof and what stands inside them
+    const inside = ([x0, y0, x1, y1]) => x0 > 3 && y0 > 3 && x1 < W - 3 && y1 < D - 3;
+    return Object.fromEntries(Object.entries(bins).map(([mat, list]) => [mat, mat === 'slab' || mat === 'roof' ? list : list.filter(inside)]).filter(([, list]) => list.length));
   };
   const trees = b.trees ?? every(14, W - 8, 27).filter(x => Math.abs(x - (b.door ?? -99)) > 9).map(x => [x, -9]);
   return {
     id: b.id, design: b.design, homes, redraw: mixes => study({ ...b, mixes }), footprint: { blocks: solidAt(2), courts: [...(b.decks ?? []), ...gardens], atria: [...wells, ...(b.glazed ? holes : [])] }, yard: Math.min(...gardens.map(c => c[4] ?? 2), 99), name: b.name, address: b.address, size: b.size, height: b.height ?? top + 4, streets: b.streets ?? ['S'], trees, view: b.view ?? [-0.6, 0.35, 0.9], levels, top, windows,
     layout: makeLayout({ windows, upper, strips: floor => homes.find(h => h.levels.includes(floor)).strips, flex, project, projectMix, groundStrips }),
     residentialMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n + sum(below, m => m[k] ?? 0)])),
-    solid: (x, y, level) => [...solidAt(level), ...(level === 1 ? decks : [])].some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1) && !above(level).some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1), plan, exterior, colors: b.colors, context: b.context,
+    solid: (x, y, level) => [...solidAt(level), ...(level === 1 ? decks : [])].some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1) && !above(level).some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1), plan, exterior, shell: b.shell, colors: b.colors, context: b.context,
     finance: { sf: b.sf, retail: Math.round(sum(b.ground.rooms.filter(r => kindOf(r.name) === 'retail'), r => areaOf(r.pts))), inputs: { price: b.price, hard: START_COST, ...b.inputs } },
     cost: b.cost ?? 'No cost has been published for this building.', start: b.start ?? {}, pictures: b.pictures, notes: b.notes,
   };

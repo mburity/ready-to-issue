@@ -1,5 +1,6 @@
 import { START_COST } from './costs.js';
 import { makeLayout, strip, box, poly } from './layout.js';
+import { designs, room } from './study.js';
 import { shelves, cafe, plant, stool, table } from './fittings.js';
 
 // Superior Lofts. Floors, homes and walls come from the project's Rhino model and ground-floor plan.
@@ -140,7 +141,7 @@ const NOTES = `
 <h3>This building</h3>
 <p>It is on the <a href="https://npgallery.nps.gov/GetAsset/c6ff7231-ec3e-49a7-bdb8-c091a0656798">National Register</a>. The purchase uses the county value <a href="https://neo-trans.blog/?p=59662">quoted in the press</a>, because the building has no listed price. The construction cost is an academic estimate from the project, without a contractor's quote.</p>`;
 
-export default {
+const project = {
   id: 'superior-lofts', name: 'Superior Lofts', address: '1729 Superior Ave, Cleveland',
   size: [91, 150], height: 53.5, streets: ['S'], trees: [[31, -8], [70, -8], [84, -8]], view: [-0.5, 0.3, 0.92],
   levels: [3, 15, 27, 39], top: 50,
@@ -156,7 +157,7 @@ export default {
   plan: level => (level === 1
     ? { spaces: GROUND_SPACES, walls: WALLS.ground, fittings: FITTINGS.ground, shops: FITTINGS.shops, columns: COLUMNS, stairs: STAIRS, lifts: LIFTS, liftDoors: LIFT_DOORS }
     : { spaces: UPPER_SPACES, walls: WALLS.upper, fittings: FITTINGS.upper, columns: [], stairs: STAIRS, lifts: LIFTS, liftDoors: LIFT_DOORS }),
-  shell: 'data/shell',
+  shell: 'data/shell', footprint: { blocks: [[0, 0, 91, 150]], courts: [] },
   // The shops lose the rear corridor, 6.5 by 30 feet.
   finance: { sf: 62864, retail: 8102 - 195, inputs: { price: 1092000, hard: START_COST } },
   cost: 'The academic project worked with $120.89, without a quote from a contractor.',
@@ -171,3 +172,30 @@ export default {
   ],
   notes: NOTES,
 };
+
+// Two other designs on the same shell. The support room in the middle of the floors opens to the sky; stairs, elevators and shops stay.
+const rows = [strip('N', 1.3, 121.7, 89.7, 148.7, [true, true]), strip('S', 1.3, 1.3, 89.7, 28.7, [true, true]), strip('W', 1.3, 34.7, 32, 98.4)], east = from => strip('E', 66.7, from, 89.7, 121.7);
+const side = f => i => ({ mat: 'brick', windows: (WINDOWS[i + 1]?.[f.side] ?? []).map(([a, b]) => [a, b]), sill: 2.6, head: 9 });
+const shops = {
+  east: [[61.5, 1.3], [89.7, 1.3], [89.7, 128], [73.6, 128], [73.6, 124], [52.6, 124], [52.6, 94], [60.9, 94], [60.9, 67.4], [61.5, 67.4]],
+  west: [[14.7, 1.3], [43.5, 1.3], [43.5, 67.4], [46, 67.4], [46, 124], [12.5, 124], [12.5, 115.7], [10.2, 115.7], [10.2, 98.6], [1.3, 98.6], [1.3, 56.2], [14.7, 56.2]],
+};
+const base = {
+  id: project.id, name: project.name, address: project.address, size: project.size, height: project.height, streets: project.streets, trees: project.trees, view: project.view, levels: project.levels, top: project.top, shell: project.shell,
+  blocks: [[0, 0, 91, 150]], faces: f => (f.side === 'S' || f.side === 'N' ? { bay: 91, floor: () => ({ mat: 'brick', windows: FRONT.map(([a, b]) => [a, b]), sill: 2.6, head: 9 }) } : { bay: 150, floor: side(f) }),
+  core: [room('Elevator', [46.4, 67.4, 52.4, 80.4], 'S'), room('Elevator', [46.4, 80.7, 52.4, 93.7], 'N'), room('Stair 1', [52.7, 67.4, 60.5, 93.7], ['S', 55.6]), room('Stair 2', [1.3, 98.6, 10, 115.6], ['N', 4.7])],
+  homes: [{ levels: [2], strips: [...rows, east(45.3)] }, { levels: [3, 4], strips: [...rows, east(28.7)] }],
+  rooms: level => [room('Storage', [10.3, 98.6, 32, 115.6], ['N', 13]), room('Storage', [38.4, 99.6, 60.6, 115.6], ['E', 101.7]), ...(level === 2 ? [room('Storage lockers', [66.7, 28.7, 89.7, 45.3], ['W', 31])] : [])],
+  ground: {
+    rooms: [room('East shop', shops.east, ['W', 55.1]), room('West shop', shops.west, ['E', 55.1]), room('Lobby', [43.5, 1.3, 61.5, 67.4]), room('Bike room', [12.5, 129.3, 31.2, 148.7], ['S', 18.5]), room('Laundry', [31.2, 129.3, 58.1, 148.7], ['S', 40.3]),
+      room('Building services', [73.6, 128, 89.7, 148.7], ['W', 132]), room('Loading', [1.3, 1.3, 14.7, 31.3], ['E', 22.3]), room('Waste room', [1.3, 31.3, 14.7, 56.2], ['E', 47.2])],
+    strips: [strip('S', 61.5, 1.3, 89.7, 28.7), strip('E', 70.2, 28.7, 89.7, 97.8), strip('S', 14.7, 1.3, 43.5, 28.7)],
+  },
+  columns: COLUMNS, colors: project.colors, sf: project.finance.sf, price: project.finance.inputs.price, cost: project.cost, start: project.start, pictures: project.pictures, notes: NOTES,
+};
+const well = [39.7, 36, 59.3, 60.1];
+export default designs(base, [
+  { key: 'project', name: 'Project', note: 'The design of the original project, with its own unit mix.', site: project },
+  { key: 'yard', name: 'Courtyard', note: 'The support room in the middle of the floors becomes a garden on the roof of the ground floor. The corridors get daylight. The homes keep their places on the outer walls, with the mix that returns the most.', courts: [well] },
+  { key: 'atrium', name: 'Atrium', note: 'The same opening under a glass roof, with railed galleries around it. With three floors, daylight should reach level 2.', atria: [[38.4, 34.7, 60.6, 61.4]] },
+]);
