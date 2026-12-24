@@ -332,3 +332,13 @@ test('each incentive follows the size, the uses and the taxes of the building', 
   assert.ok(run({ ...P, ohioMax: 1e6 }, T).ohio < 1e6);
   assert.ok(Math.abs(run({ ...P, aff: 60, lihtcMax: 1e5 }, { ...T, lihtc: true }).lihtc - 1e6 * P.lihtcPrice) < 1);
 });
+
+test('Leisy Bottling Plant: Commercial is a hotel in the whole building, with rooms on every floor', () => {
+  const inns = vega.designs.filter(d => d.tab === 'hotel');
+  assert.equal(inns.length, 2); assert.ok(vega.designs.some(d => !d.tab));
+  for (const { site } of inns) {
+    const plan = site.layout.hotel(site.layout.floors), { units } = plan.solve(plan.projectMix, 'com'), r = calc({ ...DEFAULTS, ...site.finance.inputs }, T, mixAreas(units), site.finance);
+    assert.deepEqual([...new Set(units.map(u => u.floor))].sort(), [1, 2, 3]); assert.ok(units.every(u => u.type === 'ho' && allowedRooms(u).includes(u.room)));
+    assert.equal(r.n, 0); assert.equal(r.offices, 0); assert.equal(r.rooms, units.length); assert.equal(new Set(units.map(unitId)).size, units.length);
+  }
+});

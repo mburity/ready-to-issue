@@ -50,8 +50,10 @@ const PARCEL_NOTE = `<h3>The parcel view</h3>
 const USES = ['mix', 'res', 'com'], TABS = { mix: 'Mixed', res: 'Residential', com: 'Commercial' };
 /** Some buildings have designs of their own under Mixed and under Commercial. There, both have homes over shops, so the state keeps 'mix'. */
 const tabOf = (use = state.use) => (use === 'mix' ? site.tab ?? 'mix' : use);
+/** Buildings whose Commercial use is one hotel in the whole building, with designs of its own. */
+const hasHotel = () => !!site.designs?.some(d => d.tab === 'hotel'), allHotel = () => site.tab === 'hotel';
 /** The designs shown under a tab. Residential takes the ones of Commercial. */
-const designsOf = tab => (site.designs ?? []).filter(d => !d.tab || d.tab === (tab === 'mix' ? 'mix' : 'com'));
+const designsOf = tab => (site.designs ?? []).filter(tab === 'com' && hasHotel() ? d => d.tab === 'hotel' : d => !d.tab || d.tab === (tab === 'mix' ? 'mix' : 'com'));
 const lastIn = {};                                   // the design last open under each tab, by building
 
 const $ = id => document.getElementById(id);
@@ -64,14 +66,14 @@ const short = x => {
 const pct = x => (x < 0 ? '−' : '') + nf(Math.abs(x * 100), 1) + '%';
 
 let site = superior;
-const hotelOf = s => (s.use === 'res' ? 0 : Math.min(s.hotel?.[s.use] ?? 0, site.layout.floors));      // floors given to the hotel
+const hotelOf = s => (allHotel() ? site.layout.floors : s.use === 'res' ? 0 : Math.min(s.hotel?.[s.use] ?? 0, site.layout.floors));      // floors given to the hotel
 const solve = (mix, use, hotel = hotelOf(state)) => site.layout.hotel(use === 'res' ? 0 : hotel).solve(mix, use);
 const building = s => ({ ...s.finance, floors: s.levels.length });
 const tier = () => tierOf(site.id, site.levels.length);
 const defaults = () => ({ ...DEFAULTS, ...ratesOf(tier()), ...site.finance.inputs, ...site.start.p });
 const fresh = () => ({
   drawn: ['st', 'b1', 'b2', 'b3'].map(k => site.layout.projectMix[k]).join(),      // tells which drawing the saved changes belong to
-  use: 'mix',
+  use: allHotel() ? 'com' : 'mix',
   mix: { mix: { ...site.layout.projectMix }, res: { ...site.layout.projectMix, ...site.residentialMix } },
   t: { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, tmud: false, tif: false, port: false, city: false, retail: true, ...site.start.t },
   hotel: { mix: 0, com: 0 }, published: site.finance.published ?? null,
@@ -101,7 +103,7 @@ function load() {
     if (s.drawn ? s.drawn !== base.drawn : site.redrawn || site.designs) s.mix = s.changed = s.plans = s.joined = s.hotel = null;
     const merged = {
       drawn: base.drawn, published: base.published, hotel: { ...base.hotel, ...s.hotel },
-      use: USES.includes(s.use) && !(site.tab && (s.use === 'com' || site.tab === 'mix')) ? s.use : 'mix', affBefore: s.affBefore ?? null,
+      use: allHotel() ? 'com' : USES.includes(s.use) && !((site.tab || hasHotel()) && (s.use === 'com' || site.tab === 'mix')) ? s.use : 'mix', affBefore: s.affBefore ?? null,
       mix: { mix: { ...base.mix.mix, ...s.mix?.mix }, res: { ...base.mix.res, ...s.mix?.res } },
       t: { ...base.t, ...s.t }, p: { ...base.p, ...s.p },
       changed: Object.fromEntries(USES.map(k => [k, { ...s.changed?.[k] }])), plans: Object.fromEntries(USES.map(k => [k, { ...s.plans?.[k] }])), joined: Object.fromEntries(USES.map(k => [k, s.joined?.[k] ?? []])),
@@ -254,8 +256,8 @@ function setMix(k, n) {
 /** Opens a tab: mixed, residential or commercial. Where the tab has other designs, one of them opens too. */
 function setUse(tab) {
   if (tab === tabOf()) return;
-  if (!site.tab) { state.use = tab; return update(true); }
-  const use = tab === 'res' ? 'res' : 'mix', list = designsOf(tab), next = list.find(d => d.key === site.design) ?? list.find(d => d.key === lastIn[site.id + tab]) ?? list[0];
+  if (!site.tab && !hasHotel()) { state.use = tab; return update(true); }
+  const use = tab === 'res' ? 'res' : tab === 'com' && hasHotel() ? 'com' : 'mix', list = designsOf(tab), next = list.find(d => d.key === site.design) ?? list.find(d => d.key === lastIn[site.id + tab]) ?? list[0];
   if (next && next.key !== site.design) return setDesign(next.key, use);
   state.use = use; update(true);
 }
@@ -311,10 +313,11 @@ function update(redraw, keep) {
 function render() {
   const mix = current(), areas = mixAreas(solution.units), r = result;
   const com = state.use === 'com', work = solution.units.filter(x => x.floor > 1 && WORK.includes(x.type)).reduce((s, x) => s + unitArea(x), 0);
-  $('total').textContent = com ? nf(work) : r.n;
-  $('total-unit').textContent = com ? 'SF upstairs' : r.n === 1 ? 'residential unit' : 'residential units';
-  $('mix').classList.toggle('commercial', com); $('mix-h').textContent = com ? 'Commercial space' : 'Unit mix';
-  $('steppers').hidden = com;
+  const inn = allHotel();
+  $('total').textContent = inn ? r.rooms : com ? nf(work) : r.n;
+  $('total-unit').textContent = inn ? 'hotel rooms' : com ? 'SF upstairs' : r.n === 1 ? 'residential unit' : 'residential units';
+  $('mix').classList.toggle('commercial', com); $('mix-h').textContent = inn ? 'Hotel' : com ? 'Commercial space' : 'Unit mix';
+  $('steppers').hidden = com; $('hotel').classList.toggle('whole', inn);
   const { mall } = site.finance;
   $('work').textContent = com ? '' : [...WORK.filter(k => areas[k].n).map(k => `${areas[k].n} ${k === 'of' ? 'office' : 'shop'}${areas[k].n > 1 ? 's' : ''}, ${nf(areas[k].n * areas[k].sf)} SF`), ...(mall ? [`Shopping mall${r.mall ? '' : ', empty'}, ${nf(mall)} SF`] : [])].join(' · ');
   $('f-mall').hidden = !mall;
@@ -334,7 +337,7 @@ function render() {
   for (const b of $('hotel').querySelectorAll('[data-h]')) b.disabled = +b.dataset.h < 0 ? !floors : floors >= site.layout.floors;
   const changes = solution.units.filter(x => x.was || x.parts).length;
   $('mix-note').textContent = '';
-  $('mix-reset').hidden = !changes && !floors && !solution.units.some(x => x.plan) && (com || same(state.mix[state.use], fresh().mix[state.use]));
+  $('mix-reset').hidden = !changes && (!floors || inn) && !solution.units.some(x => x.plan) && (com || same(state.mix[state.use], fresh().mix[state.use]));
 
   $('irr').textContent = r.irr === null ? 'No return' : pct(r.irr);
   $('irr').style.fontSize = r.irr === null ? '34px' : '';
@@ -628,13 +631,13 @@ async function setDesign(key, use = state.use) {
 const returnsNow = new Map();                        // homes and return of the designs that are not open, for the current inputs
 function renderDesigns() {
   const list = site.designs && designsOf(tabOf()), key = JSON.stringify([site.id, state.p, state.t, state.use, state.hotel]);
-  $('designs').hidden = !list; if (site.tab) lastIn[site.id + tabOf()] = site.design;
+  $('designs').hidden = !list; if (site.tab || hasHotel()) lastIn[site.id + tabOf()] = site.design;
   if (!list) return;
   if (returnsNow.key !== key) { returnsNow.clear(); returnsNow.key = key; }
   const facts = d => {
     if (d.key === site.design) return result;
     if (!returnsNow.has(d.key)) {
-      const other = d.site, plan = other.layout.hotel(state.use === 'res' ? 0 : Math.min(state.hotel[state.use], other.layout.floors)), start = state.use === 'res' ? other.residentialMix : plan.projectMix;
+      const other = d.site, plan = other.layout.hotel(other.tab === 'hotel' ? other.layout.floors : state.use === 'res' ? 0 : Math.min(state.hotel[state.use], other.layout.floors)), start = state.use === 'res' ? other.residentialMix : plan.projectMix;
       returnsNow.set(d.key, calc(state.p, flags(state), mixAreas(plan.solve(start, state.use).units), building(other)));
     }
     return returnsNow.get(d.key);

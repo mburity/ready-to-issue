@@ -193,9 +193,10 @@ function rooms(s, count) {
  * flex: optional ground-floor units, shops or homes at first, that a click switches. Residential use replaces them with homes.
  * windows: where the windows are (see windows.js), so that the walls between units end on piers or mullions.
  * hotel(n) returns the same layout with hotel rooms on the first n upper floors.
+ * guests: ground-floor strips that hold hotel rooms too, once the hotel takes every upper floor.
  * solve(mix, use) returns { units, free, project }, or null when the mix does not fit.
  */
-export function makeLayout({ upper, strips, groundStrips, groundMixes, flex: spaces = [], project: drawn, projectMix: given, windows }) {
+export function makeLayout({ upper, strips, groundStrips, groundMixes, flex: spaces = [], project: drawn, projectMix: given, windows, guests: lobbyFloor = [] }) {
   const project = align(drawn, windows), flex = align(spaces, windows);
   const settled = ({ units, free }) => { const all = align([...units, ...free], windows); return { units: all.slice(0, units.length), free: all.slice(units.length) }; };
   const projectMix = { ...NONE, ...given };
@@ -246,7 +247,7 @@ export function makeLayout({ upper, strips, groundStrips, groundMixes, flex: spa
     if (!hotels.has(n)) {
       const taken = stack.slice(0, n), off = drawn.filter(u => taken.includes(u.floor));
       const rest = makeLayout({ upper: stack.slice(n), strips, groundStrips, groundMixes, flex: spaces, windows, project: drawn.filter(u => !taken.includes(u.floor)), projectMix: Object.fromEntries(HOMES.map(k => [k, projectMix[k] - off.filter(u => u.type === k).length])) });
-      const count = { si: 0, tw: 0, ma: 0, ap: 0 }, guests = align(taken.flatMap(f => (typeof strips === 'function' ? strips(f) : strips).flatMap(s => rooms(open(s, f), count).map(fitRoom)).map((u, i) => ({ ...u, tag: `${f * 100 + i + 1}` }))), windows).map(fitRoom);
+      const count = { si: 0, tw: 0, ma: 0, ap: 0 }, guests = align([...(n === stack.length && lobbyFloor.length ? [1] : []), ...taken].flatMap(f => (f === 1 ? lobbyFloor : typeof strips === 'function' ? strips(f) : strips).flatMap(s => rooms(open(s, f), count).map(fitRoom)).map((u, i) => ({ ...u, tag: `${f * 100 + i + 1}` }))), windows).map(fitRoom);
       hotels.set(n, { ...rest, taken, solve: (mix, use) => { const s = rest.solve(mix, use); return s && { ...s, units: [...s.units, ...guests] }; } });
     }
     return hotels.get(n);
