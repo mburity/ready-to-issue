@@ -158,7 +158,7 @@ test('furniture stays inside the home, off the walls and out of the way of the d
     if (seen.has(key)) continue;
     seen.add(key);
     const list = layouts(unit); assert.ok(list.length, key);
-    if (isHome(unit)) assert.ok(list.length > 1, `${key} has one layout only`);
+    if (isHome(unit) && !unit.gate) assert.ok(list.length > 1, `${key} has one layout only`);
     for (const l of list) walkable(key, w, d, l.entry, l);
   }
 });

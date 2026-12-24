@@ -45,6 +45,8 @@ export function allowedTypes(unit) {
 
 /** A run of facade that homes can occupy. side: the facade with the windows. corners: whether each end is also glazed. */
 export const strip = (side, x0, y0, x1, y1, corners = [false, false]) => ({ side, x0, y0, x1, y1, corners });
+/** A run without a corridor behind it, as deep as the outer wall. Its two homes are entered from its ends, by the back wall. */
+export const pair = (side, x0, y0, x1, y1) => ({ ...strip(side, x0, y0, x1, y1), gates: true });
 
 const open = (s, floor) => {
   const x = alongX(s);
@@ -55,7 +57,7 @@ const CORNER_WIDTH = { b2: 26, b3: 37.1 };             // corner homes have wind
 /** Narrowest unit of a type on a strip. i: its place by size; the two largest units take the ends. */
 export const minWidth = (type, s, i) => (tooShallow(type, s.depth) ? Infinity : Math.max(s.floor > 1 && s.corners?.[i] ? CORNER_WIDTH[type] ?? TYPES[type].width : TYPES[type].width, TYPES[type].min / s.depth));
 const bySize = units => [...units].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
-export const needed = (units, s) => bySize(units).reduce((sum, t, i) => sum + minWidth(t, s, i), 0);
+export const needed = (units, s) => (s.gates && units.length > 2 ? Infinity : bySize(units).reduce((sum, t, i) => sum + minWidth(t, s, i), 0));
 
 function pack(mix, strips, tight) {
   for (const type of ORDER) {
@@ -97,7 +99,7 @@ function place(strips) {
     };
     list.forEach((type, i) => {
       const lo = i === 0 && s.corners[0], hi = i === list.length - 1 && s.length - at - widths[i] < 1 && s.corners[1];
-      units.push({ tag: tag(s), type, side: s.side, floor: s.floor, ...cut(widths[i]), corner: lo || hi, flip: hi && !lo });
+      units.push({ tag: tag(s), type, side: s.side, floor: s.floor, ...cut(widths[i]), corner: lo || hi, flip: hi && !lo, ...(s.gates && { gate: true, flip: i === 0 }) });
     });
     if (s.length - at > 0.5) free.push({ floor: s.floor, side: s.side, ...cut(s.length - at) });
   }
@@ -149,8 +151,8 @@ export function typicalFloors(levels, strips, mix) {
 const ROOM = [12.5, 330];                            // narrowest hotel room and the usual area
 /** Hotel rooms along a run of facade, in pairs with their bathrooms back to back. */
 function rooms(s) {
-  const n = Math.max(1, Math.floor(s.length / Math.max(ROOM[0], Math.min(24, ROOM[1] / s.depth)) + 1e-6)), w = s.length / n;
-  return Array.from({ length: n }, (_, i) => ({ type: 'ho', side: s.side, floor: s.floor, corner: false, flip: i % 2 === 1,
+  const n = s.gates ? 2 : Math.max(1, Math.floor(s.length / Math.max(ROOM[0], Math.min(24, ROOM[1] / s.depth)) + 1e-6)), w = s.length / n;
+  return Array.from({ length: n }, (_, i) => ({ type: 'ho', side: s.side, floor: s.floor, corner: false, flip: i % 2 === (s.gates ? 0 : 1), ...(s.gates && { gate: true }),
     ...(alongX(s) ? { x0: s.x0 + i * w, x1: s.x0 + (i + 1) * w, y0: s.y0, y1: s.y1 } : { x0: s.x0, x1: s.x1, y0: s.y0 + i * w, y1: s.y0 + (i + 1) * w }) }));
 }
 
@@ -187,7 +189,7 @@ export function makeLayout({ upper, strips, groundStrips, flex: spaces = [], pro
   const solve = (mix, use) => {
       if (use === 'com') {                  // one open suite per run of facade
         const s = all(), seen = {};
-        const units = s.map(x => { const k = x.floor + x.side; seen[k] = (seen[k] ?? 0) + 1; return { tag: `${x.side}${seen[k]}`, type: 'of', side: x.side, floor: x.floor, x0: x.x0, y0: x.y0, x1: x.x1, y1: x.y1, windows }; });
+        const units = s.map(x => { const k = x.floor + x.side; seen[k] = (seen[k] ?? 0) + 1; return { tag: `${x.side}${seen[k]}`, type: 'of', side: x.side, floor: x.floor, x0: x.x0, y0: x.y0, x1: x.x1, y1: x.y1, windows, ...(x.gates && { gate: true }) }; });
         return { units: [...extra.map(u => (isHome(u) ? { ...u, type: 'of' } : u)), ...units], free: [], project: false };
       }
       const residential = use === 'res';
@@ -250,12 +252,12 @@ function inRow(a, b) {
   const [lo, hi, da, db] = alongX(a) ? ['x0', 'x1', 'y0', 'y1'] : ['y0', 'y1', 'x0', 'x1'];
   if (a.side !== b.side || !near(a[da], b[da]) || !near(a[db], b[db])) return null;
   const [first, last] = a[lo] < b[lo] ? [a, b] : [b, a];
-  return near(first[hi], last[lo]) ? { ...first, [hi]: last[hi], corner: first.corner || last.corner, flip: !first.corner && last.corner, flex: first.flex && last.flex } : null;
+  return near(first[hi], last[lo]) ? { ...first, [hi]: last[hi], corner: first.corner || last.corner, flip: first.gate ? first.flip : !first.corner && last.corner, flex: first.flex && last.flex } : null;
 }
 export const DOORWAY = [0.7, 3.5];                   // opening between the two parts of an L, from the corridor
 /** A unit whose end wall is the front wall of a corner unit: an L, with the corner unit as its wing. */
 function inCorner(main, wing) {
-  if (alongX(main) || !alongX(wing)) return null;
+  if (main.gate || wing.gate || alongX(main) || !alongX(wing)) return null;
   const south = wing.side === 'S', y = south ? wing.y1 : wing.y0;
   if (!near(south ? main.y0 : main.y1, y)) return null;
   const x0 = main.side === 'E' ? main.x0 + DOORWAY[0] : main.x1 - DOORWAY[1], x1 = x0 + DOORWAY[1] - DOORWAY[0];
