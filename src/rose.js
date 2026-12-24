@@ -31,8 +31,8 @@ const base = {
     flex: [['W', 1.3, 33.5, 28, 60.5, 'sh'], ['W', 1.3, 66, 28, 92.7, 'sh'], ['W', 21.3, 95.3, 48, 121], ['W', 21.3, 121, 48, 146.7], ['E', 72, 95.3, 98.7, 121], ['E', 72, 121, 98.7, 146.7]],
   },
   garage: [['E', W, 72, 88]], columns: grid([40, 80, 160, 200], [15]).concat(grid([140, 180], [79])), door: 119, doorWidth: 14, units: [[20, 70], [150, 72], [80, 110]], streets: ['S', 'W'], view: [-0.62, 0.42, 0.9],
-  colors: { brick: 0xa9785c, stone: 0xddd4c4, pale: 0xe6dfd2, frame: 0x3c4340 }, sf: 266000, price: 13288800,
-  cost: 'The owner plans about $112 to $120 million for this building and a smaller one, with a hotel.',
+  colors: { brick: 0xa9785c, stone: 0xddd4c4, pale: 0xe6dfd2, frame: 0x3c4340 }, sf: 318000, price: 9217513, inputs: { hard: 167.37, tmudAward: 7000000, ohioMax: 5000000, aff: 0 }, start: { t: { tmud: true } }, published: 'It is set so that the total matches the $79.0 million published for this building.',
+  cost: 'The state lists $79.0 million for this building.',
   pictures: [['assets/buildings/rose-study.jpg', 1440, 1080, '3D study made for this site. No photo with an open license was found.']],
   notes: `
 <h3>This building is taken</h3>
@@ -41,11 +41,21 @@ const base = {
 <p><a href="https://en.wikipedia.org/wiki/Rose_Building_(Cleveland)">Ten floors and 165 feet, finished in 1902</a>, by George Horatio Smith. The outline comes from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, about 26,600 SF per floor and 266,000 SF in ten floors. The press gives 318,000 SF, probably with the basement and a lower annex, which are not in the model.</p>
 <p>The iron and glass of the first two floors and the pale terra cotta above follow a <a href="https://www.freshwatercleveland.com/breaking-ground/The-New-Center-Twice-Over-The-Past-Present-And-Future-Of-The-Rose-Building_010826.aspx">written description</a>. The number and size of the windows, the core, corridors, homes, shops, parking and its entrance are estimated. The rear wing is slanted in reality and drawn straight here.</p>
 <p>A new courtyard could cost the project its historic credits.</p>
+<h3>The real project in numbers</h3>
+<p>Total: <a href="https://content.govdelivery.com/attachments/OHIOGOVERNOR/2026/12/16/file_attachments/3900540/2026%2012XX%20OHPTC%20building%20bios.pdf">$78,979,317 for the Rose Building</a>, about $248 per SF of its 318,000 SF, or $462,000 for each of 171 apartments. The Sloan Building next door, with the 121-room hotel, is another $33,209,963.</p>
+<p>Money announced: a $5 million state historic credit for the Rose, a <a href="https://neo-trans.blog/2026/07/01/greater-cleveland-gets-2-tmuds/">$7 million state credit for large mixed projects</a> for both buildings, and <a href="https://signalcleveland.org/cleveland-developers-community-benefit-agreements-list-of-projects-promises/">$13.3 million in city assistance</a>, a loan and future property taxes, also for both. The Port of Cleveland can issue <a href="https://www.portofcleveland.com/port-of-cleveland-board-approves-financing-to-advance-more-than-200-million-in-housing-and-mixed-use-investments-across-northeast-ohio/">up to $120 million in bonds</a>, which are debt.</p>
+<p>Program: <a href="https://www.vocon.com/downtowns-project-scarlet-moves-into-construction-phase/">171 apartments, up from 154</a>, with large ones at the top, and a separate entrance and elevators on East 9th Street.</p>
+<p>The developer has not published its return. Every return on this page is calculated here, with the rents and running costs under Inputs.</p>
 <h3>Its costs</h3>
-<p>Purchase: $13,288,800, the value of the parcel in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>, when it was a working office building.</p>`,
+<p>Purchase: $9.2 million. The two buildings sold together for <a href="https://neo-trans.blog/2026/01/08/medical-mutual-redo-starts-as-project-scarlet/">about $11 million</a> in December 2024, and this is the share of the Rose by floor area. The costs count 318,000 SF, as in the state's list. The model draws the ten floors above ground, 266,000 SF.</p>
+<p>Construction, $167 per SF, is what is left of the published total after the purchase and the other costs, which are estimated. The $7 million mixed-use credit (TMUD) is counted whole, although part of it belongs to the hotel. It is sold for 90 cents on the dollar here. The city's money is left out because the split between loan and taxes was not found. Rents are downtown averages, and a hotel brand may charge more.</p>`,
 };
 const levels = Array.from({ length: FLOORS - 1 }, (_, i) => i + 2), hall = [66.5, 33.5, 190, 60.5];
+// 171 homes, 19 on each of nine floors. The developer has not published a floor plan, so their sizes and places are a guess.
+const onlyShops = { ...base.ground, flex: base.ground.flex.map(x => [...x.slice(0, 5), 'sh']) };
 export default designs(base, [
+  { key: 'real', name: 'Published program', note: 'The 171 apartments announced for Project Scarlet, with shops on the ground floor. No floor plan has been published, so the size and place of the homes are a guess.', ground: onlyShops, homes: [{ levels, strips }],
+    mixes: [[{ st: 3, b1: 4, b2: 2 }, { b1: 1 }, { b1: 1 }, { b1: 1 }, { st: 1, b1: 2, b2: 2 }, { b3: 1 }, { b3: 1 }]], rooms: () => [...closets, room('Storage lockers', hall, ['N', 120])] },
   { key: 'yard', name: 'Courtyard', note: 'A long garden opens the dark middle above the ground floor. Homes look into it from both ends, and the corridors along it get daylight on the upper floors.', courts: [[92.8, 34.8, 163.7, 59.2]], homes: [{ levels, strips: [...strips, ...around] }], rooms: () => closets },
   { key: 'solid', name: 'No courtyard', note: 'The floors stay whole. The middle has no windows, so it holds storage lockers.', homes: [{ levels, strips }], rooms: () => [...closets, room('Storage lockers', hall, ['N', 120])] },
   { key: 'atrium', name: 'Atrium', note: 'The middle opens from level 2 to a glass roof, with railed galleries around it. It is 27 feet wide and 9 floors deep, so useful daylight should reach only the top 4 or 5 floors.', atria: [hall], homes: [{ levels, strips }], rooms: () => closets },

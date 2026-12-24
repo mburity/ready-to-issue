@@ -35,7 +35,7 @@ const base = {
   },
   columns: Array.from({ length: 23 }, (_, i) => [22.5 + i * 16, 29.3]).filter(([x]) => x < 178 || x > 292), door: 208, streets: ['S', 'W'], trees: Array.from({ length: 13 }, (_, i) => [18 + i * 30, -9]).filter(([x]) => Math.abs(x - 208) > 12), view: [-0.62, 0.42, 0.9],
   colors: { brick: 0x7f453b, stone: 0xcfc0a2, pale: 0xe4e5e8 }, context: { pts: [[238, 58.5], [238, 204], [257, 204], [351, 88], [277, 86], [277, 58.5]], height: 44 },
-  sf: W * D * 5, price: 2236134, inputs: { ast: 760, ab1: 809, ab2: 967, ab3: 1071, ab4: 1195 }, cost: 'The 2021 proposal of the developer to the state points to about $274, before inflation.', start: { t: { lihtc: true }, p: { aff: 100 } },
+  sf: 121000, price: 2236134, inputs: { hard: 429.75, cont: 0, design: 7.5, staff: 2570, ast: 659, ab1: 771, ab2: 943, ab3: 1092, ab4: 1195, lihtcMax: 2000000, lihtcPrice: 0.92 }, start: { t: { lihtc: true, retail: false }, p: { aff: 100 } }, published: 'It comes from the $52 million of construction in the presentation to the city.', cost: 'The architect gives about $52 million for construction.',
   pictures: [
     ['assets/warner-swasey/carnegie.jpg', 960, 640, 'The Carnegie Avenue side. Photo: Tim Evanson, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>, <a href="https://commons.wikimedia.org/wiki/File:South_side_-_south_office_structure_-_Warner_and_Swasey_Building.jpg">Wikimedia Commons</a>'],
     ['assets/warner-swasey/assembly.jpg', 960, 640, 'The assembly hall and the south building. Photo: Tim Evanson, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>, <a href="https://commons.wikimedia.org/wiki/File:Main_assembly_area_and_south_office_structure_-_Warner_and_Swasey_Building.jpg">Wikimedia Commons</a>'],
@@ -47,13 +47,44 @@ const base = {
 <h3>What is real in the model</h3>
 <p>The footprint, about 397 by 58 feet, comes from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, and the five floors from the press. The page studies only this wing, about ${Math.round(W * D * 5 / 1000)},000 SF. The complex has <a href="https://neo-trans.blog/?p=68538">194,000 SF</a>. The attached wedge building appears as a plain gray volume.</p>
 <p>Estimated for this site: the core, corridors, homes, shops, floor heights and facade details. There is no survey behind them.</p>
-<h3>Its costs and rents</h3>
-<p>Purchase: <a href="https://neo-trans.blog/?p=68538">$2,236,134</a>, paid to the city for the whole site. Construction starts at $200 per SF. About $274 would match the developer's <a href="https://pcapidev.ohiohome.org/ppd/proposals/2021/BGF/Warner-Swasey-II-Redevelopment.pdf">2021 proposal</a> ($15.8 million for 56 homes, taken here as half of this wing), not updated for inflation. The press now quotes $64 million for the renovation.</p>
-<p>Affordable rents come from the same proposal, at 60% of median income. Some of the real homes will rent for less. Market rents are downtown averages and are probably high for Midtown.</p>
-<p>The real project combines 24 sources of money. Only tax credits and a loan are modeled here. Try more public money under Inputs, in "Grants".</p>`,
+<h3>The real project in numbers</h3>
+<p>Total: <a href="https://signalcleveland.org/cleveland-developers-community-benefit-agreements-list-of-projects-promises/">$64.11 million</a>, or $572,000 for each of 112 homes. Construction: <a href="https://www.clevelandohio.gov/sites/clevelandohio/files/planning/2025/07182025%20CPC%20Presentation.pdf">about $52 million</a>, or $268 per SF of the whole complex and $430 per SF of the part drawn here.</p>
+<p>Homes: 56 for seniors on levels 2 and 3 and 56 for families on levels 4 and 5, for incomes of 30% to 60% of the median. The city gives $11.92 million in assistance.</p>
+<p>How it was to be paid for, in the <a href="https://pcapidev.ohiohome.org/ppd/proposals/2021/BGF/Warner-Swasey-II-Redevelopment.pdf">2021 proposal for the 56 family homes</a>: of $23.8 million, 39% from housing credits, 21% from historic credits, 8% from a bank loan and the rest from public loans, grants and a fee that the developer agreed to receive later. The rents were $577,000 a year and the running costs $357,000. That leaves less than 1% of the cost each year. The credits pay for the building, and the rents only have to keep it running.</p>
+<h3>How the plan is efficient</h3>
+<p>Measured on the <a href="https://www.clevelandohio.gov/sites/clevelandohio/files/planning/2025/07182025%20CPC%20Presentation.pdf">architect's drawing</a>: on a typical floor, the homes take about 73% of the area, counting the block of the elevators. One corridor, about 5 feet wide, serves homes on both sides. The elevators and the main stair stand outside the wing, so they take no windows. Homes average about 610 SF. The one-bedroom homes on the street are 22 feet wide and 26 deep, one bay and a half, in mirrored pairs that share the walls with pipes. The rear side is shallower, so its homes are 29 feet wide and 20 deep. Studios fill the places where a one-bedroom would not fit.</p>
+<p>The developer has not published its return. Every return on this page is calculated here, with the rents and running costs under Inputs.</p>
+<h3>Its costs</h3>
+<p>Purchase: <a href="https://neo-trans.blog/2026/06/02/warner-swasey-groundbreaking-arrived/">$2,236,134</a>, paid to the city for the whole site. All the construction money is counted here, although part of it goes to the rear wing and the site, so the cost per SF looks high. Design is set at 7.5% so that the total reaches $64.1 million.</p>
+<p>Affordable rents and running costs are the averages of the two 2021 proposals (<a href="https://pcapidev.ohiohome.org/ppd/proposals/2021/UrbanHousing/WarnerSwaseyII.pdf">first</a>, <a href="https://pcapidev.ohiohome.org/ppd/proposals/2021/BGF/Warner-Swasey-II-Redevelopment.pdf">second</a>). Housing credits are limited to $2 million a year, two awards of about $1 million, sold at 92 cents. The commercial space is a later phase and starts turned off.</p>
+<p>The city's assistance is not entered because it is partly a loan. Try it under Inputs, in "Grants".</p>`,
+};
+// The architect's typical floor, read from the city's design review file of July 2025. Walls are traced to about half a foot.
+// Simplified: the straight front, and the corner homes, which wrap around a stair in reality and are rectangles of the same size here.
+const D2 = 55, LINK = [237.6, D2, 276.5, 85.5], S = (x0, x1, c) => strip('S', x0, 1.3, x1, 27.7, c), N = (x0, x1, c) => strip('N', x0, 33.3, x1, 53.7, c);
+const stairs = [room('Stair 1', [38.7, 1.3, 47.2, 27.7], ['N', 41]), room('Stair 2', [238.9, 55, 262.8, 66.8], ['E', 58]), room('Stair 3', [352.2, 1.3, 362.7, 27.7], ['N', 355]), room('Elevators', [248.6, 66.8, 256.4, 84.2], 'E'), room('Shafts', [238.9, 66.8, 248.6, 84.2])];
+const real = {
+  key: 'real', name: 'Real project', note: 'The plan of the architect, Moody Nolan, as shown to the city in July 2025: 28 homes on each of four floors, 112 in all. Homes keep every window of the long wing, along one corridor. Elevators and a stair stand in the rear block, outside it.',
+  size: [W, 85.5], blocks: [[0, 0, W, D2], LINK], core: stairs, door: 43, doorWidth: 7,
+  context: { pts: [[238, 86], [238, 204], [257, 204], [351, 88], [277, 86]], height: 44 },
+  faces: f => (f.side === 'W' && f.at === 0 ? { ...end, bay: 13.7 } : { ...long, bay: 14.7 }),
+  extra: bins => { bins.metal = [60, 130, 190, 310, 350].map(x => [x, 24, x + 12, 32, TOP - 0.2, TOP + 5.5]); },
+  ground: {
+    rooms: [
+      room('Future shops', [[1.3, 1.3], [38.7, 1.3], [38.7, 27.7], [60, 27.7], [60, 1.3], [222.6, 1.3], [222.6, 53.7], [1.3, 53.7]], ['E', 34]), room('Building services', [47.2, 1.3, 60, 27.7], ['N', 52]),
+      room('Bike room', [222.6, 1.3, 236.7, 30], ['N', 228]), room('Administration', [236.7, 1.3, 297, 30], ['N', 262]), room('Fitness room', [297, 1.3, 322.5, 30], ['N', 308]), room('Community room', [322.5, 1.3, 352.2, 53.7], ['W', 34]),
+      room('Mail and parcels', [238.9, 41, 262.8, 53.7], ['S', 248]), room('Storage', [276.5, 41, 322.5, 53.7], ['S', 298]), room('Building services', [[362.7, 1.3], [395.7, 1.3], [395.7, 53.7], [352.2, 53.7], [352.2, 27.7], [362.7, 27.7]], ['N', 380]),
+    ],
+    strips: [strip('S', 60, 1.3, 222.6, 27.7), strip('N', 1.3, 33.3, 222.6, 53.7, [true, false])],
+  },
+  columns: Array.from({ length: 14 }, (_, i) => [18 + i * 14.7, 29.3]).filter(([x]) => x < 36 || x > 62),
+  homes: [{ levels: [2, 3, 4, 5], strips: [S(1.3, 38.7, [true, false]), S(47.2, 83.8), S(83.8, 279.9), S(279.9, 352.2), S(362.7, 395.7, [false, true]), N(1.3, 33.1, [true, false]), N(33.1, 207.3), N(207.3, 256.1), N(294, 352.2), N(352.2, 395.7, [false, true])] }],
+  mixes: [[{ b2: 1 }, { b2: 1 }, { b1: 9 }, { st: 4 }, { b2: 1 }, { b1: 1 }, { b1: 6 }, { st: 2 }, { b1: 2 }, { b2: 1 }]],
+  rooms: () => [room('Laundry', [256.1, 33.3, 266.8, 53.7], ['E', 42]), room('Building services', [276.5, 43.4, 294, 53.7], ['W', 46])],
 };
 const levels = [2, 3, 4, 5], rear = (...runs) => [front, ...runs.map(([a, b]) => strip('N', a, 32.3, b, 56.7))];
 export default designs(base, [
+  real,
   { key: 'homes', name: 'Homes on every window', note: 'The upper floors keep only stairs and elevators. Laundry and the other shared rooms move to the ground floor, and homes take their windows. The building is only 58 feet deep, so a courtyard would not fit.', homes: [{ levels, strips: rear([13.7, 110], [118, 236], [262, 383.3]) }], rooms: () => [] },
   { key: 'today', name: 'Shared rooms upstairs', note: 'Every upper floor has its own laundry, storage and community room, on the rear windows.', homes: [{ levels, strips: rear([13.7, 100], [128, 236], [279, 383.3]) }],
     rooms: () => [room('Storage', [100, 32.3, 110, 56.7], ['S', 103]), room('Laundry', [118, 32.3, 128, 56.7], ['S', 121]), room('Community room', [262, 32.3, 279, 56.7], ['S', 268])] },
