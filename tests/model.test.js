@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mixAreas, allowedTypes, facade, trade, HOMES, unitId, unitArea, joinUnits, isHome } from '../src/layout.js';
+import { mixAreas, allowedTypes, allowedRooms, facade, trade, HOMES, unitId, unitArea, joinUnits, isHome } from '../src/layout.js';
 import { stops, meets } from '../src/windows.js';
 import PARCELS from '../src/parcels.js';
 import { page, stamp } from '../tools/version.mjs';
 import { calc, DEFAULTS } from '../src/model.js';
+import { TIERS, tierOf, ratesOf } from '../src/hotel.js';
 import { development, running, yearly } from '../src/breakdown.js';
 import { layouts, unitSize, wingLayout } from '../src/furniture.js';
 import superior from '../src/superior.js';
@@ -285,9 +286,20 @@ test('hotel floors replace the homes of whole floors, in every building', () => 
     assert.ok(rooms.length && plan.taken.length === n, s.id);
     for (const u of units.filter(x => plan.taken.includes(x.floor))) assert.equal(u.type, 'ho');
     const seen = new Set();
-    for (const u of rooms) { const [w, d] = unitSize(u), key = [w.toFixed(1), d.toFixed(1)].join(); if (seen.has(key)) continue; seen.add(key); assert.ok(allowedTypes(u).includes('ho') && layouts(u).length, `${s.id} ${unitId(u)} ${key}`); for (const l of layouts(u)) walkable(`${s.id} ho ${key}`, w, d, l.entry, l); }
+    for (const u of rooms) { const [w, d] = unitSize(u), key = [u.room, w.toFixed(1), d.toFixed(1)].join(); if (seen.has(key)) continue; seen.add(key); assert.ok(allowedTypes(u).includes('ho'), `${s.id} ${unitId(u)} ${key}`); for (const room of allowedRooms(u)) { const list = layouts({ ...u, room }); assert.equal(list.length, 1); for (const l of list) walkable(`${s.id} ${room} ${key}`, w, d, l.entry, l); } }
     const r = calc({ ...DEFAULTS, ...s.finance.inputs }, T, mixAreas(units), { ...s.finance, floors: s.levels.length }), lines = development(r), o = running(r);
-    assert.equal(r.rooms, rooms.length); assert.ok(r.hotelRent > 0 && Math.abs(o.noi - r.noi) < 1 && Math.abs(lines.reduce((a, x) => a + x.total, 0) - r.cost) < 1);
+    assert.equal(r.rooms, rooms.length); assert.equal(Object.values(mixAreas(units).ho.rooms).reduce((a, x) => a + x.n, 0), rooms.length); assert.ok(rooms.every(u => allowedRooms(u).includes(u.room))); assert.ok(r.hotelRent > 0 && Math.abs(o.noi - r.noi) < 1 && Math.abs(lines.reduce((a, x) => a + x.total, 0) - r.cost) < 1);
+  }
+});
+
+test('hotel rooms earn the rate of their type, by class of building, below five stars', () => {
+  const one = room => ({ ho: { n: 1, sf: 330, rooms: { [room]: { n: 1, sf: 330 } } } }), rent = (room, p = {}) => calc({ ...DEFAULTS, ...p }, T, one(room), { sf: 330, retail: 0 }).hotelRent;
+  assert.ok(Math.abs(rent('tw') - DEFAULTS.htw * DEFAULTS.hocc * 3.65) < 1e-6);
+  assert.ok(rent('si') < rent('tw') && rent('tw') < rent('ma') && rent('ma') < rent('ap') && rent('ap', { hap: 300 }) > rent('ap'));
+  assert.deepEqual([tierOf('rose', 10), tierOf('hoyt', 4), tierOf('vega', 3)], [TIERS.upup, TIERS.up, TIERS.mid]);
+  for (const s of SITES) {
+    const t = tierOf(s.id, s.levels.length), plan = s.layout.hotel(s.layout.floors), mix = mixAreas(plan.solve(plan.projectMix, 'mix').units), r = calc({ ...DEFAULTS, ...ratesOf(t) }, T, mix, s.finance);
+    assert.ok(Math.abs(r.nightly / t.rate - 1) < 0.05, `${s.id} ${r.nightly}`);
   }
 });
 

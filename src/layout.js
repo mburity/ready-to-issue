@@ -11,6 +11,13 @@ export const TYPES = {
   sh: { name: 'Shop' },
   ho: { name: 'Hotel room' },
 };
+/** Hotel rooms. area: the usual size, SF; width: the narrowest. */
+export const ROOMS = {
+  si: { name: 'Single', area: 270, width: 11.5 },
+  tw: { name: 'Twin', area: 335, width: 12.8 },
+  ma: { name: 'Master', area: 440, width: 15 },
+  ap: { name: 'Apartment', area: 580, width: 20.6 },
+};
 export const HOMES = ['st', 'b1', 'b2', 'b3', 'b4'];
 const NONE = { st: 0, b1: 0, b2: 0, b3: 0, b4: 0 };
 export const BEDS = { st: 0, b1: 1, b2: 2, b3: 3, b4: 4 };
@@ -35,8 +42,15 @@ export function split(unit, type) {
   const { wing, ...main } = unit, beds = BEDS[type], inWing = Math.min(beds, 3, Math.floor((wing.x1 - wing.x0) / WING_BEDS + 0.01)), rest = beds - inWing;
   return beds && (rest === 0 || allowedTypes(main).includes('b' + rest)) ? { wing: inWing, main: rest } : null;
 }
+/** Which hotel rooms fit in a unit without moving its walls. */
+export function allowedRooms(unit) {
+  const dx = unit.x1 - unit.x0, dy = unit.y1 - unit.y0, [w, d] = alongX(unit) ? [dx, dy] : [dy, dx], a = w * d;
+  if (a < 200 || Math.min(w, d) < 11.5) return [];
+  const large = [...(w >= 12.3 && d >= 19.6 && a >= 270 ? ['tw'] : []), ...(a >= 370 && (w >= 19 || (w >= 14.4 && d >= 23)) ? ['ma'] : []), ...(a >= 460 && w >= 20.4 && d >= 18 ? ['ap'] : [])];
+  return a <= 480 || !large.length ? ['si', ...large] : large;
+}
 export function allowedTypes(unit) {
-  if (unit.type === 'ho') return unitArea(unit) >= 200 && Math.min(unit.x1 - unit.x0, unit.y1 - unit.y0) >= 11.5 ? ['ho'] : [];      // hotels take whole floors
+  if (unit.type === 'ho') { const fits = allowedRooms(unit); return (unit.room ? fits.includes(unit.room) : fits.length) ? ['ho'] : []; }      // hotels take whole floors
   if (unit.wing) return Object.keys(FIT).filter(t => WORK.includes(t) || (unitArea(unit) <= largest(t) && split(unit, t)));
   const dx = unit.x1 - unit.x0, dy = unit.y1 - unit.y0, [width, depth] = alongX(unit) ? [dx, dy] : [dy, dx];
   const lit = unit.corner && unit.floor > 1, fit = depth < SHALLOW ? FIT_SHALLOW : lit ? FIT_CORNER : FIT;
@@ -148,12 +162,28 @@ export function typicalFloors(levels, strips, mix) {
   return levels.flatMap(floor => one.map(u => ({ ...u, floor })));
 }
 
-const ROOM = [12.5, 330];                            // narrowest hotel room and the usual area
-/** Hotel rooms along a run of facade, in pairs with their bathrooms back to back. */
-function rooms(s) {
-  const n = s.gates ? 2 : Math.max(1, Math.floor(s.length / Math.max(ROOM[0], Math.min(24, ROOM[1] / s.depth)) + 1e-6)), w = s.length / n;
-  return Array.from({ length: n }, (_, i) => ({ type: 'ho', side: s.side, floor: s.floor, corner: false, flip: i % 2 === (s.gates ? 0 : 1), ...(s.gates && { gate: true }),
-    ...(alongX(s) ? { x0: s.x0 + i * w, x1: s.x0 + (i + 1) * w, y0: s.y0, y1: s.y1 } : { x0: s.x0, x1: s.x1, y0: s.y0 + i * w, y1: s.y0 + (i + 1) * w }) }));
+const SHARE = { si: 0.45, tw: 0.35, ma: 0.12, ap: 0.08 };      // the mix of rooms a hotel aims for
+/** Gives a unit the room type that fits it, as close as possible to the one it has. */
+const fitRoom = u => { const fits = allowedRooms(u), at = Object.keys(ROOMS).indexOf(u.room); return fits.length && !fits.includes(u.room) ? { ...u, room: fits.reduce((a, b) => (Math.abs(Object.keys(ROOMS).indexOf(b) - at) < Math.abs(Object.keys(ROOMS).indexOf(a) - at) ? b : a)) } : u; };
+/** Hotel rooms along a run of facade, the largest ones at its ends, the others with their bathrooms back to back. count: rooms of each type so far. */
+function rooms(s, count) {
+  const width = k => Math.max(ROOMS[k].width, ROOMS[k].area / s.depth), fits = k => allowedRooms({ side: 'S', x0: 0, x1: width(k), y0: 0, y1: s.depth }).includes(k), all = Object.keys(ROOMS).filter(fits);
+  let list = [], left = s.length;
+  if (s.gates) list = Array.from({ length: 2 }, () => [...all].reverse().find(k => width(k) <= s.length / 2 + 1e-6) ?? 'si');
+  else for (;;) {
+    const total = Object.values(count).reduce((a, b) => a + b, 0) + 1, open = all.filter(k => width(k) <= left + 1e-6);
+    if (!open.length) break;
+    const k = open.reduce((a, b) => (SHARE[b] * total - count[b] > SHARE[a] * total - count[a] + 1e-9 ? b : a));
+    list.push(k); count[k]++; left -= width(k);
+  }
+  if (!list.length) { list = ['si']; count.si++; }
+  const large = list.filter(k => k === 'ma' || k === 'ap').sort(), small = list.filter(k => k === 'si' || k === 'tw'), half = Math.ceil(large.length / 2), order = s.gates ? list : [...large.slice(0, half), ...small, ...large.slice(half).reverse()];
+  const scale = s.gates ? 0 : s.length / order.reduce((a, k) => a + width(k), 0);
+  let at = 0;
+  return order.map((room, i) => {
+    const a = at, b = at = i === order.length - 1 ? s.length : at + (scale ? width(room) * scale : s.length / 2);
+    return { type: 'ho', room, side: s.side, floor: s.floor, corner: false, flip: i % 2 === (s.gates ? 0 : 1), ...(s.gates && { gate: true }), ...(alongX(s) ? { x0: s.x0 + a, x1: s.x0 + b, y0: s.y0, y1: s.y1 } : { x0: s.x0, x1: s.x1, y0: s.y0 + a, y1: s.y0 + b }) };
+  });
 }
 
 /**
@@ -216,7 +246,7 @@ export function makeLayout({ upper, strips, groundStrips, groundMixes, flex: spa
     if (!hotels.has(n)) {
       const taken = stack.slice(0, n), off = drawn.filter(u => taken.includes(u.floor));
       const rest = makeLayout({ upper: stack.slice(n), strips, groundStrips, groundMixes, flex: spaces, windows, project: drawn.filter(u => !taken.includes(u.floor)), projectMix: Object.fromEntries(HOMES.map(k => [k, projectMix[k] - off.filter(u => u.type === k).length])) });
-      const guests = align(taken.flatMap(f => (typeof strips === 'function' ? strips(f) : strips).flatMap(s => rooms(open(s, f))).map((u, i) => ({ ...u, tag: `${f * 100 + i + 1}` }))), windows);
+      const count = { si: 0, tw: 0, ma: 0, ap: 0 }, guests = align(taken.flatMap(f => (typeof strips === 'function' ? strips(f) : strips).flatMap(s => rooms(open(s, f), count).map(fitRoom)).map((u, i) => ({ ...u, tag: `${f * 100 + i + 1}` }))), windows).map(fitRoom);
       hotels.set(n, { ...rest, taken, solve: (mix, use) => { const s = rest.solve(mix, use); return s && { ...s, units: [...s.units, ...guests] }; } });
     }
     return hotels.get(n);
@@ -297,6 +327,7 @@ export function mixAreas(units) {
     const list = units.filter(x => x.type === k);
     out[k] = { n: list.length, sf: list.length ? list.reduce((s, x) => s + unitArea(x), 0) / list.length : 0 };
   }
+  out.ho.rooms = Object.fromEntries(Object.keys(ROOMS).map(k => { const list = units.filter(x => x.type === 'ho' && x.room === k); return [k, { n: list.length, sf: list.length ? list.reduce((s, x) => s + unitArea(x), 0) / list.length : 0 }]; }));
   return out;
 }
 

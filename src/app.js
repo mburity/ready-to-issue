@@ -1,5 +1,5 @@
 import { calc, controlledRent, marketRent, DEFAULTS, MIN_CRA, MIN_LIHTC } from './model.js';
-import { mixAreas, unitArea, unitId, allowedTypes, joinUnits, trade, isHome, TYPES, HOMES as KEYS, WORK } from './layout.js';
+import { mixAreas, unitArea, unitId, allowedTypes, allowedRooms, ROOMS, joinUnits, trade, isHome, TYPES, HOMES as KEYS, WORK } from './layout.js';
 import { layouts } from './furniture.js';
 import superior from './superior.js';
 import rockefeller from './rockefeller.js';
@@ -40,6 +40,7 @@ import hoyt from './hoyt.js';
 import caxton from './caxton.js';
 import superiorBuilding from './superior-building.js';
 import PARCELS from './parcels.js';
+import { tierOf, ratesOf } from './hotel.js';
 import { GROUPS, INCENTIVES } from './incentives.js';
 import { development, running, yearly, YEARS } from './breakdown.js';
 
@@ -66,7 +67,8 @@ let site = superior;
 const hotelOf = s => (s.use === 'res' ? 0 : Math.min(s.hotel?.[s.use] ?? 0, site.layout.floors));      // floors given to the hotel
 const solve = (mix, use, hotel = hotelOf(state)) => site.layout.hotel(use === 'res' ? 0 : hotel).solve(mix, use);
 const building = s => ({ ...s.finance, floors: s.levels.length });
-const defaults = () => ({ ...DEFAULTS, ...site.finance.inputs, ...site.start.p });
+const tier = () => tierOf(site.id, site.levels.length);
+const defaults = () => ({ ...DEFAULTS, ...ratesOf(tier()), ...site.finance.inputs, ...site.start.p });
 const fresh = () => ({
   drawn: ['st', 'b1', 'b2', 'b3'].map(k => site.layout.projectMix[k]).join(),      // tells which drawing the saved changes belong to
   use: 'mix',
@@ -115,7 +117,7 @@ const flags = s => ({ ...s.t, retail: s.t.retail && !residentialOnly(s), retailS
 /** Floor layout for the current mix, with the changes made one by one applied on top: types, joined units and interiors. */
 function arrange(s) {
   const base = solve(s.mix[s.use], s.use, hotelOf(s)), changed = s.changed[s.use], plans = s.plans[s.use];
-  const typed = x => { const t = changed[unitId(x)]; return t && t !== x.type && allowedTypes(x).includes(t) ? { ...x, was: x.type, type: t } : x; };
+  const typed = x => { const t = changed[unitId(x)]; if (x.type === 'ho') return t && t !== x.room && allowedRooms(x).includes(t) ? { ...x, was: x.room, room: t } : x; return t && t !== x.type && allowedTypes(x).includes(t) ? { ...x, was: x.type, type: t } : x; };
   let units = base.units.map(typed);
   for (const ids of s.joined[s.use]) {
     const parts = ids.map(id => units.find(x => unitId(x) === id)), one = parts.every(Boolean) && joinUnits(parts);
@@ -155,7 +157,7 @@ const INPUTS = [
     ['reserve', 'Replacement reserves ($ per unit)', 50], ['lease', 'Marketing and leasing ($ per unit)', 50], ['mgmt', 'Management fee (% of EGI)', 0.5, 50], ['ptax', 'Real estate taxes before abatement ($/SF)', 0.01]], 'opex'],
   ['Retail, financing and returns', [['cr', 'Retail rent ($/SF per year)', 0.01], ['vac', 'Residential vacancy (%)', 1, 100], ['ltv', 'Maximum loan-to-value, LTV (%)', 0.5, 80],
     ['lihtcPrice', 'LIHTC equity price ($ per $1 of credit)', 0.001, 1.5], ['tmudPrice', 'TMUD price ($ per $1 of credit)', 0.01, 1], ['city', 'City loan ($)', 100000], ['grant', 'Grants ($)', 100000], ['goal', 'Target IRR and discount rate (%)', 0.5, 50]]],
-  ['Hotel', [['hadr', 'Room rate ($ per night)', 1], ['hocc', 'Occupancy (%)', 1, 100], ['hcost', 'Operating expenses, before property tax (% of revenue)', 1, 100], ['hffe', 'Furniture and equipment ($ per room)', 500], ['hopen', 'Pre-opening and working capital ($ per room)', 500], ['hcap', 'Exit cap rate (%)', 0.1, 50]]],
+  ['Hotel', [...Object.entries(ROOMS).map(([k, x]) => ['h' + k, `${x.name} ($ per night)`, 1]), ['hocc', 'Occupancy (%)', 1, 100], ['hcost', 'Operating expenses, before property tax (% of revenue)', 1, 100], ['hffe', 'Furniture and equipment ($ per 330 SF room)', 500], ['hopen', 'Pre-opening and working capital ($ per room)', 500], ['hcap', 'Exit cap rate (%)', 0.1, 50]], 'hotel'],
   ['Shopping mall (our estimates)', [['mr', 'Rent ($/SF per year)', 0.01], ['mvac', 'Vacancy (%)', 1, 100], ['mex', 'Operating expenses not repaid by tenants ($/SF per year)', 0.5], ['mfit', 'Fit-out and escalators ($/SF)', 1]], 'mall'],
   ['Offices', [['or', 'Rent ($/SF per year)', 0.01], ['ovac', 'Vacancy (%)', 1, 100], ['oex', 'Operating expenses ($/SF per year)', 0.5], ['ocap', 'Exit cap rate (%)', 0.1, 50]]],
 ];
@@ -264,7 +266,7 @@ function setHotel(n) {
   if (switched) state.use = 'mix';
   const use = state.use, before = hotelOf(state), now = Math.max(0, Math.min(site.layout.floors, n));
   if (now === before) return update(true);
-  const old = site.layout.hotel(before), next = site.layout.hotel(now), stays = id => !next.taken.includes(+id.split('-')[0]);
+  const old = site.layout.hotel(before), next = site.layout.hotel(now), stays = id => { const f = +id.split('-')[0]; return old.taken.includes(f) === next.taken.includes(f); };
   if (use === 'mix') {
     if (same(state.mix.mix, old.projectMix)) state.mix.mix = { ...next.projectMix };
     else {
@@ -325,6 +327,10 @@ function render() {
   const floors = hotelOf(state);
   $('n-ho').value = floors;
   $('sf-ho').textContent = floors ? `${r.rooms} rooms` : 'none';
+  const { stars, name: grade } = tier();
+  $('rooms').hidden = !floors;
+  $('rooms').innerHTML = floors ? `<p>${stars}, ${grade}. ${money(r.nightly)} a night on average</p><dl>${Object.entries(areas.ho.rooms).filter(([, x]) => x.n).map(([k, x]) => `<div><dt>${x.n} ${ROOMS[k].name.toLowerCase()}${x.n > 1 ? 's' : ''}</dt><dd>${money(state.p['h' + k])}</dd></div>`).join('')}</dl>` : '';
+  $('f-hotel').querySelector('legend').textContent = `Hotel: ${stars}, ${grade}`;
   for (const b of $('hotel').querySelectorAll('[data-h]')) b.disabled = +b.dataset.h < 0 ? !floors : floors >= site.layout.floors;
   const changes = solution.units.filter(x => x.was || x.parts).length;
   $('mix-note').textContent = '';
@@ -493,22 +499,22 @@ function unitCard() {
     ? `<p>${w ? 'It has one window' : 'It has no window'}, so a separate bedroom would need another one.</p>` : '';
   const plans = layouts(unit), now = Math.min(unit.plan, plans.length - 1), others = solution.units.filter(x => x.type === t && x !== unit && layouts(x).some(l => l.name === plans[now].name));
   const button = k => `<button type="button" data-type="${k}" aria-pressed="${k === t}" ${ok.includes(k) || k === t ? '' : 'disabled title="The size does not fit"'} aria-label="${TYPES[k].name}">${TYPES[k].name.replace('-bedroom', ' bed')}</button>`;
-  showCard(`<b>${home ? 'Home' : t === 'ho' ? 'Room' : TYPES[t].name} ${unit.tag.replace(/\+/g, ' + ')}, ${floorName(unit.floor)}</b>
-    ${t === 'ho' ? '' : `<div class="seg full" role="group" aria-label="Type">${KEYS.map(button).join('')}</div>
+  showCard(`<b>${home ? 'Home' : t === 'ho' ? 'Hotel room' : TYPES[t].name} ${unit.tag.replace(/\+/g, ' + ')}, ${floorName(unit.floor)}</b>
+    ${t === 'ho' ? `<div class="seg full" role="group" aria-label="Room type">${Object.entries(ROOMS).map(([k, x]) => `<button type="button" data-type="${k}" aria-pressed="${k === unit.room}" ${allowedRooms(unit).includes(k) ? '' : 'disabled title="The size does not fit"'}>${x.name}</button>`).join('')}</div><p class="plan">${plans[0].name}.</p>` : `<div class="seg full" role="group" aria-label="Type">${KEYS.map(button).join('')}</div>
     <div class="seg full" role="group" aria-label="Commercial">${WORK.map(button).join('')}</div>`}
     ${plans.length > 1 ? `<div class="plans"><span>Layout</span><div class="seg" role="group" aria-label="Interior layout">${plans.map((l, i) => `<button type="button" data-plan="${i}" aria-pressed="${i === now}" aria-label="${l.name}" title="${l.name}">${i + 1}</button>`).join('')}</div></div>
     <p class="plan">${plans[now].name}.${others.length ? ` <button type="button" class="link" data-all="1">Use in every ${TYPES[t].name.toLowerCase()} it fits</button>` : ''}</p>` : ''}
     <div><span>Area</span><span>${nf(a)} SF, ${nf(a * 0.092903)} m²</span></div>
     ${home ? `<div><span>Market rent</span><span>${money(marketRent(state.p, t, a))} a month</span></div>
     <div><span>Affordable rent</span><span>${money(controlledRent(state.p, flags(state), t, a))} a month</span></div>${warn}`
-    : t === 'ho' ? `<div><span>Room rate</span><span>${money(state.p.hadr)} a night</span></div><div><span>Occupancy</span><span>${nf(state.p.hocc)}%</span></div><div><span>Revenue</span><span>${money(state.p.hadr * state.p.hocc * 3.65)} a year</span></div>`
+    : t === 'ho' ? `<div><span>Room rate</span><span>${money(state.p['h' + unit.room])} a night</span></div><div><span>Occupancy</span><span>${nf(state.p.hocc)}%</span></div><div><span>Revenue</span><span>${money(state.p['h' + unit.room] * state.p.hocc * 3.65)} a year</span></div>`
     : `<div><span>Rent</span><span>${money(a * (t === 'of' ? state.p.or : state.p.cr) / 12)} a month</span></div>
     <div><span>Vacancy</span><span>${t === 'of' ? nf(state.p.ovac) : 10}%</span></div>${unit.floor > 1 ? '<p>Next to homes, it needs fire-rated walls and the right zoning.</p>' : ''}`}
     <p class="join">${t === 'ho' ? '' : '<button type="button" class="link" data-more>Join with another unit</button>'}${unit.parts ? `<button type="button" class="link" data-split>Split into ${unit.parts.length} units</button>` : ''}</p>`, ...cardAt);
   $('card').classList.add('edit');
 }
 function setType(unit, type) {
-  const id = unitId(unit), changed = { ...state.changed[state.use] }, original = unit.was ?? unit.type;
+  const id = unitId(unit), changed = { ...state.changed[state.use] }, original = unit.was ?? unit.room ?? unit.type;
   if (original === type) delete changed[id]; else changed[id] = type;
   const plans = { ...state.plans[state.use] }; delete plans[id]; state.plans[state.use] = plans;
   state.changed[state.use] = changed;

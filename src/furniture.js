@@ -486,30 +486,35 @@ const SHOP = [
   }],
 ];
 
-const GUEST = [
-  ['King bed', s => {
+const screen = (s, v) => { const { w } = s; s.may([w - 1.7, v + 0.2, w - 0.3, v + 4.8], (...r) => { s.box('wood', ...r, 2); s.box('dark', w - 0.5, v + 0.6, w - 0.36, v + 4.4, 2, 2.1); }); };
+/** Hotel rooms, one drawing for each type. */
+const GUEST = {
+  si: ['Queen bed', s => {
     const { w, d } = s, shallow = d < 18, v = shallow ? d - 6.4 : Math.min(d - 6.4, 10.2);
     back(s); s.closet(w - 2.2, 4.4, w - 0.35, 7.6);
     if (shallow) { s.bed(w - 0.3, v, -1, 5); s.desk(6.6, 1, 8.6, 5, 'R'); s.desk(0.4, d - 5, 2.4, d - 1, 'R'); return; }
-    s.bed(0.3, v); s.may([w - 1.7, v + 0.2, w - 0.3, v + 4.8], (...r) => { s.box('wood', ...r, 2); s.box('dark', w - 0.5, v + 0.6, w - 0.36, v + 4.4, 2, 2.1); });
-    if (d - v > 10.5) { s.may([0.5, d - 4.6, 3.1, d - 2], (...r) => { s.box('accent', ...r, 1.35); s.box('accent', r[0], r[1], r[0] + 0.7, r[3], 1.2, 1.36); }); s.may([3.8, d - 3.9, 5.2, d - 2.5], (...r) => s.box('wood', ...r, 1.6)); s.desk(w - 2.4, d - 6, w - 0.4, d - 1.6, 'L'); }
-    s.plant(w - 1.6, d - 1.6);
+    s.bed(0.3, v); screen(s, v);
+    if (d - v > 10.5) { s.may([0.5, d - 4.6, 3.1, d - 2], (...r) => { s.box('accent', ...r, 1.35); s.box('accent', r[0], r[1], r[0] + 0.7, r[3], 1.2, 1.36); }); s.may([3.8, d - 3.9, 5.2, d - 2.5], (...r) => s.box('wood', ...r, 1.6)); }
+    s.desk(w - 2.4, d - 6, w - 0.4, d - 1.6, 'L'); s.plant(w - 1.6, d - 1.6);
   }],
-  ['Two queen beds', s => {
-    const { w, d } = s, v = 9.9;
-    if (d < 22.6) return false;
-    back(s); s.closet(w - 2.2, 4.4, w - 0.35, 7.6); s.bed(0.3, v, 1, 4.6); s.bed(0.3, v + 6.6, 1, 4.6);
-    s.may([w - 1.7, v + 3, w - 0.3, v + 8.4], (...r) => { s.box('wood', ...r, 2); s.box('dark', w - 0.5, v + 3.6, w - 0.36, v + 7.8, 2, 2.1); });
+  tw: ['Two beds', s => {
+    const { w, d } = s, v = 9.9, size = d > 22.6 ? 4.6 : 3.3, step = size + (d > 22.6 ? 2 : 1.7);
+    back(s); s.closet(w - 2.2, 4.4, w - 0.35, 7.6); s.bed(0.3, v, 1, size); s.bed(0.3, v + step, 1, size);
+    screen(s, v + step / 2 - 0.4);
     s.desk(w - 2.4, d - 5.6, w - 0.4, d - 1.6, 'L');
   }],
-  ['King bed and sofa', s => {
-    const { w, d } = s, v = 10.2;
-    if (d < 23) return false;
-    back(s); s.closet(w - 2.2, 4.4, w - 0.35, 7.6); s.bed(0.3, v);
-    s.may([w - 1.7, v + 0.2, w - 0.3, v + 4.8], (...r) => { s.box('wood', ...r, 2); s.box('dark', w - 0.5, v + 0.6, w - 0.36, v + 4.4, 2, 2.1); });
-    s.living(0, w, Math.max(v + 6, d - 8.4), d - 0.4, 'L');
+  ma: ['King bed and sitting area', s => {
+    const { w, d } = s, wide = w >= 19, v = wide ? d - 7.2 : 9.9, long = d - 16.6 > 7.4;
+    s.bath(0, 8.6, 6.1, 'front');
+    s.closet(w - 2.2, 4.4, w - 0.35, 9); s.bed(0.3, v, 1, 6.3);
+    if (wide) { s.living(9.4, w, d - 8, d - 0.6, 'R'); if (d > 19) s.desk(0.4, d - 13.4, 2.4, d - 9.4, 'R'); s.plant(w - 1.7, d - 9.8); return; }
+    screen(s, v + 0.6); s.living(0, Math.min(w, 15), long ? d - 8 : 16.6, d - 0.4, 'L'); s.desk(w - 2.4, d - 6, w - 0.4, d - 1.6, 'L');
   }],
-];
+  ap: ['Bedroom, living room and kitchenette', s => {
+    const { w, d } = s, b = s.snap(Math.max(9.6, w * 0.45), 9.2, w - 10.6);
+    suite(s, b, 'bath'); s.kitchenRight(4.6, 11); s.living(b, w, d - 8.4, d - 0.6, 'R'); s.dining((b + w) / 2, d - 11, [b, 4, w, d], 2); s.plant(b + 0.7, d - 2);
+  }],
+};
 
 /** Main part of an L-shaped home when every bedroom is in the wing. */
 const LIVING = [
@@ -549,16 +554,16 @@ export function wingLayout(unit) {
   return { boxes: s.boxes, walls: s.walls, doors: s.doors };
 }
 
-const PLANS = { st: STUDIO, b1: ONE, b2: TWO, b3: THREE, b4: FOUR, living: LIVING, of: OFFICE, sh: SHOP, ho: GUEST };
+const PLANS = { st: STUDIO, b1: ONE, b2: TWO, b3: THREE, b4: FOUR, living: LIVING, of: OFFICE, sh: SHOP };
 const known = new Map();
 /** Every interior layout that fits a unit: [{ name, boxes, walls, doors }]. The first one is the default. */
 export function layouts(unit) {
   if (unit.gate) { const [w] = unitSize(unit), { gate, ...open } = unit, list = layouts(open), near = list.filter(l => l.entry > w - 3); return near.length ? near : list; }      // the door in the side wall opens where the one to the corridor would
   if (unit.wing) { const { wing, ...main } = unit, beds = BEDS[unit.type] ? split(unit, unit.type).main : null; return layouts({ ...main, type: beds === null ? unit.type : beds ? 'b' + beds : 'living' }).filter(l => l.entry > unitSize(main)[0] - 3); }
   const [w, d] = unitSize(unit), lit = unit.corner && unit.floor > 1, [front, side] = views({ ...unit, corner: lit }), short = list => list?.map(q => q.map(x => (x === true || x === false ? +x : x.toFixed(1)))),
-    key = JSON.stringify([unit.type, w.toFixed(2), d.toFixed(2), lit, !!unit.extra, short(front?.filter(q => q[1] > 0 && q[0] < w)), short(side)]);
+    key = JSON.stringify([unit.type, unit.room, w.toFixed(2), d.toFixed(2), lit, !!unit.extra, short(front?.filter(q => q[1] > 0 && q[0] < w)), short(side)]);
   if (known.has(key)) return known.get(key);
-  let list = PLANS[unit.type];
+  let list = unit.type === 'ho' ? [GUEST[unit.room]] : PLANS[unit.type];
   if (lit && d > 22 && unit.type === 'b2') list = [...CORNER, ...list, ...(w < 34 ? TWO_CORNER : [])];
   if (d < SHALLOW && w > 24 && unit.type === 'st') list = WIDE_STUDIO;
   if (d < SHALLOW && w > 30 && unit.type === 'b1') list = WIDE_ONE;

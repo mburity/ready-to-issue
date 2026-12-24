@@ -1,3 +1,5 @@
+import { TIERS, ratesOf } from './hotel.js';
+
 // Simplified yearly model, before income tax: year 0 = 2027, sale in year 12 = 2039.
 export const G = 1.03;
 
@@ -17,7 +19,8 @@ export const DEFAULTS = {
   lihtcMax: 0, ohioMax: 0,                             // housing credits a year and Ohio historic credit already awarded, $; 0 for the general limits
   tmudPrice: 0.9, tmudAward: 0,                        // price of the mixed-use credit; an award already made, $, takes the place of the estimate
   city: 1000000,                                       // low-interest loan from the city, $
-  hadr: 167, hocc: 60, hcost: 70, hffe: 22900, hopen: 5500, hcap: 8.5,   // hotel: room rate, % occupied, costs before property tax (% of revenue), furniture and opening ($ per room), sale cap rate
+  ...ratesOf(TIERS.up),                                // hotel rooms, $ per night by type; each building starts at the rates of its own class
+  hocc: 60, hcost: 70, hffe: 22900, hopen: 5500, hcap: 8.5,   // hotel: % occupied, costs before property tax (% of revenue), furniture for a room of 330 SF and opening ($ per room), sale cap rate
   mr: 9.5, mvac: 40, mex: 4, mfit: 40,                 // shopping mall, all our estimates: rent, $/SF a year, below the street shops; % empty; running cost left to the owner, $/SF a year, because tenants repay their part (about $8 in all, 40% empty); fit-out and escalators, $/SF
   // Cost to build
   close: 2,                                            // closing, % of the purchase
@@ -27,6 +30,7 @@ export const DEFAULTS = {
   // Operating costs: $ per home a year, % of rent, $/SF a year
   staff: 1250, repair: 850, util: 700, ins: 600, reserve: 400, lease: 200, mgmt: 4, ptax: 1.59,
 };
+const GUEST_ROOM = 330;                              // SF of the average room, for furniture
 export const HOME_COSTS = ['staff', 'repair', 'util', 'ins', 'reserve', 'lease'];
 
 const TYPES = ['st', 'b1', 'b2', 'b3', 'b4'];
@@ -63,7 +67,7 @@ export function controlledRent(p, t, type, sf) {
 
 /**
  * p: inputs (DEFAULTS); t: switches { cra, lihtc, lihtcRate: 4|9, fed, ohio, tmud, tif, port, city, retail };
- * mix: { st: {n, sf}, b1, b2, b3, b4, of, sh, ho }, where sf is the average area per home, office, shop or hotel room;
+ * mix: { st: {n, sf}, b1, b2, b3, b4, of, sh, ho }, where sf is the average area per home, office, shop or hotel room; ho.rooms splits the hotel by room type;
  * building: { sf, retail, mall, floors }, total floor area, ground-floor shops, shopping mall (not in retail) and number of floors.
  * need: what keeps each incentive from counting in this building, when something does.
  */
@@ -79,7 +83,7 @@ export function calc(p, t, mix, building) {
   const egi = residential * (1 - p.vac / 100 - 0.01) + commercial * 0.9;
   const officeRent = offices * p.or, officeNet = (officeRent * (1 - p.ovac / 100) * FEE - p.oex * offices) * G ** 3;
 
-  const hotelRent = ho.n * 365 * p.hadr * p.hocc / 100, hotelNet = hotelRent * (1 - p.hcost / 100) * G ** 3;
+  const rooms = Object.entries(ho.rooms ?? {}), hotelRent = rooms.reduce((s, [k, x]) => s + x.n * p['h' + k], 0) * 365 * p.hocc / 100, hotelNet = hotelRent * (1 - p.hcost / 100) * G ** 3;
 
   const mall = t.retail ? center : 0, mallRent = mall * p.mr, mallNet = (mallRent * (1 - p.mvac / 100) * FEE - p.mex * mall) * G ** 3;   // sold at the general cap rate, like the shops
 
@@ -92,7 +96,7 @@ export function calc(p, t, mix, building) {
   const parts = {
     purchase: p.price * (1 + p.close / 100), construction: hard, environmental: p.env * sf, design: p.design / 100 * hard,
     contingency: p.cont / 100 * (hard + p.env * sf), legal: p.legal * sf, permits: p.permits * sf, finance: p.fin * sf, holding: p.hold * sf,
-    leasing: p.mkt * n, lawsuits: p.suits, hotel: ho.n * (p.hffe + p.hopen), mall: mall * p.mfit,
+    leasing: p.mkt * n, lawsuits: p.suits, hotel: p.hffe * hotel / GUEST_ROOM + ho.n * p.hopen, mall: mall * p.mfit,
   };
   const base = Object.values(parts).reduce((a, b) => a + b, 0);
   parts.lihtc = lihtcOn ? p.lfee / 100 * base : 0;             // structuring: legal, agency, monitoring
@@ -161,7 +165,7 @@ export function calc(p, t, mix, building) {
   const outflow = -c.reduce((s, x) => s + Math.min(0, x), 0);
   const credits = fed + ohio + lihtc + tmud + gift + p.grant;
   return {
-    n, net, offices, shops, residential, commercial, officeRent, hotel, rooms: ho.n, hotelRent, mall, mallRent, noi, parts, cost,
+    n, net, offices, shops, residential, commercial, officeRent, hotel, rooms: ho.n, hotelRent, nightly: ho.n && p.hocc ? hotelRent / (ho.n * 3.65 * p.hocc) : 0, mall, mallRent, noi, parts, cost,
     // First full year, 2030. income - management - home costs - tax - offices - hotel - mall = noi.
     running: {
       income: (egi + officeRent * (1 - p.ovac / 100) + mallRent * (1 - p.mvac / 100) + hotelRent) * G ** 3, management: (egi + officeRent * (1 - p.ovac / 100) + mallRent * (1 - p.mvac / 100)) * (1 - FEE) * G ** 3,
