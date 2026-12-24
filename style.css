@@ -153,7 +153,7 @@ legend{font-size:13px;font-weight:600;padding:0;margin-bottom:8px}
 
 /* first page */
 #home{position:fixed;inset:0}
-#map{position:absolute;inset:0;font:inherit;background:#f7f7f8}
+#map{isolation:isolate;position:absolute;inset:0;font:inherit;background:#f7f7f8}
 #home-bar{right:auto;gap:36px;z-index:3}
 #area{position:absolute;z-index:2;top:calc(var(--gap) + 8px);right:var(--gap);border-radius:22px;padding:4px}
 .maplibregl-ctrl-attrib{font-size:10px!important;color:var(--mut);background:rgba(255,255,255,.7)!important}
