@@ -16,7 +16,7 @@ export default study({
     strips: [strip('S', 1.3, 1.3, 19.5, 27.3, [true, false])], flex: [['N', 1.3, 84.6, 30.7, 110.7]],
   },
   door: 23, doorWidth: 5, units: [[12, 14], [12, 90]], streets: ['S', 'E'], view: [0.62, 0.45, 0.9], trees: [[8, -9]],
-  colors: { brick: 0x94543f, stone: 0xcabca3, frame: 0x373c3a }, sf: 10813, price: 585000, start: { t: { fed: false, ohio: false } },
+  colors: { brick: 0x743f33, stone: 0xcabca3, frame: 0x373c3a }, sf: 10813, price: 585000, start: { t: { fed: false, ohio: false } },
   pictures: [['assets/buildings/east-17th-study.jpg', 1440, 1080, '3D study made for this site. The <a href="https://www.stoufferrealty.com/real-estate/5166032/1740-e-17th-cleveland-oh-44114/">broker\'s page</a> shows the building.']],
   notes: `
 <h3>This building is for sale</h3>
@@ -24,7 +24,7 @@ export default study({
 <h3>It may not be empty</h3>
 <p>It was built as a rooming house. A <a href="https://www.cleveland.com/entertainment/2019/02/the-simpsons-danny-greene-and-moes-tavern-a-tale-of-cleveland-history.html">2019 article</a> counted about 30 tenants above the tavern. Ask who lives there now. A project would need a plan and a budget to rehouse them, which this study does not include.</p>
 <h3>What is real in the model</h3>
-<p>The area and floors come from the listing, and the outline of 32 by 112 feet from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. The year is given as 1900 by the listing and 1890 by the article. The windows, core, corridors, homes, tavern and floor heights are estimated. The side walls stand close to the edge of the lot, so check that windows are allowed there.</p>
+<p>The area and floors come from the listing, and the outline of 32 by 112 feet from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. The year is given as 1900 by the listing and 1890 by the article. The dark brick and shop front follow a street photo from the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">city's 2022 property survey</a>. It shows few windows in the front part of the side wall, where the study opens new ones. The core, corridors, homes, tavern and floor heights are estimated. The side walls stand close to the edge of the lot, so check that windows are allowed there.</p>
 <h3>One design only</h3>
 <p>The building is 32 feet wide, too narrow for a courtyard or a second row of homes.</p>
 <h3>Its costs</h3>

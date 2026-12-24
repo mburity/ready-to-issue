@@ -19,20 +19,20 @@ export default study({
     strips: [strip('S', 1.3, 1.3, 34, 28, [true, false])], flex: [['W', 1.3, 56, 28, 88.5], ['N', 1.3, 94, 25.5, 120.7], ['N', 25.5, 94, 49.7, 120.7]],
   },
   door: 39, doorWidth: 8, units: [[24, 14], [10, 60], [30, 100]], streets: ['S', 'W'], view: [-0.62, 0.45, 0.9], trees: [[24, -9]],
-  extra: bins => {                                   // the turret over the corner of Broadway and Barkwill
+  extra: bins => {                                   // the turret over the corner of Broadway and Barkwill, in bands of stone under a dark dome
     const z = LEVELS[1], h = TOP + 9, a = -2.6, b = 8.4;
-    bins.brick.push([a, a, b, b, z, h]); bins.stone.push([a - 0.5, a - 0.5, b + 0.5, b + 0.5, z - 0.8, z], [a - 0.9, a - 0.9, b + 0.9, b + 0.9, h, h + 1]);
-    for (let i = 1; i < 6; i++) bins.metal.push([a + i, a + i, b - i, b - i, h + i * 1.5 - 0.5, h + i * 1.5 + 1]);
+    for (const [mat, d, z0, z1] of [['stone', 0, z, z + 2], ['brick', 0, z + 2, z + 9.4], ['stone', 0, z + 9.4, z + 14.5], ['brick', 0, z + 14.5, z + 21.9], ['stone', 0, z + 21.9, h], ['stone', 0.5, z - 0.8, z], ['stone', 0.4, z + 12, z + 12.5], ['stone', 0.9, h, h + 1]]) bins[mat].push([a - d, a + 1.8, b + d, b - 1.8, z0, z1], [a + 1.8, a - d, b - 1.8, b + d, z0, z1], [a + 0.8 - d, a + 0.8 - d, b - 0.8 + d, b - 0.8 + d, z0, z1]);
+    for (let i = 0; i < 14; i++) { const r = 5 * Math.cos(i / 14 * 1.5), c = (a + b) / 2, z0 = h + 1 + 6 * Math.sin(i / 14 * 1.5), z1 = h + 1 + 6 * Math.sin((i + 1) / 14 * 1.5); for (const [p, q] of [[r, r * 0.42], [r * 0.42, r], [r * 0.75, r * 0.75]]) bins.frame.push([c - p, c - q, c + p, c + q, z0, z1]); }
     for (const q of [z + 2, z + 14.5]) bins.glass.push([a + 1.6, a - 0.15, a + 4.8, a, q, q + 7.4], [a + 6.2, a - 0.15, a + 9.4, a, q, q + 7.4], [a - 0.15, a + 1.6, a, a + 4.8, q, q + 7.4], [a - 0.15, a + 6.2, a, a + 9.4, q, q + 7.4]);
   },
-  colors: { brick: 0x99533f, stone: 0xcbbda4, frame: 0x3a3f3c }, sf: 23784, price: 100000, start: { t: { fed: false, ohio: false } },
+  colors: { brick: 0x7f5a42, stone: 0xcbbda4, frame: 0x3a3f3c }, sf: 23784, price: 100000, start: { t: { fed: false, ohio: false } },
   pictures: [['assets/buildings/broadway-study.jpg', 1440, 1080, '3D study made for this site. The <a href="https://neo-trans.blog/2023/04/03/slavic-village-properties-back-on-market/">NEOtrans article</a> shows the building.']],
   notes: `
 <h3>This building is for sale</h3>
 <p>The <a href="https://realmo.com/listing/5362-broadway-ave-cleveland-oh-44127/15762412">listing</a> asks $100,000 (seen on December 24, 2026) for 23,784 SF. It says that the building is condemned and needs a full gut, so $200 per SF may be too low. Have an engineer look at the structure first.</p>
 <h3>What is real in the model</h3>
 <p>Three floors of 1885, homes above shops, with a turret at the corner of Barkwill Avenue and a <a href="https://neo-trans.blog/2023/04/03/slavic-village-properties-back-on-market/">warehouse added at the back around 1920</a>. The ground floor was once a nickelodeon. The outline of about 51 by 122 feet follows the lot in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>. Three floors of that size give about 18,700 SF, so the listed area probably counts a basement, which is not in the model. The costs use the full 23,784 SF.</p>
-<p>The windows, materials, shape of the turret, core, corridors, homes, shop and floor heights are estimated.</p>
+<p>The brown brick and the round turret in bands of pale stone, with its dark dome, follow a street photo from the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">city's 2022 property survey</a>. The bay windows in that photo are not drawn. The other windows, core, corridors, homes, shop and floor heights are estimated.</p>
 <h3>One design only</h3>
 <p>The building is 51 feet wide, so a courtyard would take the space of the homes it lights.</p>
 <h3>Its costs and rules</h3>

@@ -28,7 +28,7 @@ export default study({
     strips: [strip('S', 1.3, 1.3, 32, 28, [true, false]), strip('W', 1.3, 33.5, 28, 90), strip('W', 1.3, 90, 28, 144.5), strip('N', 1.3, 150, 49, 176.7, [true, false])],
   },
   garage: [['N', D, 66, 82]], door: 36, doorWidth: 9, units: [[14, 60], [14, 120], [54, 90], [40, 160]], streets: ['S', 'W', 'N'], trees: [[14, -9]], view: [-0.62, 0.36, 0.9],
-  colors: { brick: 0xa06a50, stone: 0xd0bfa4 }, sf: 177500, price: 18823100,
+  colors: { brick: 0x8a4436, stone: 0xd0bfa4 }, sf: 177500, price: 18823100,
   cost: 'The last renovation cost about $50 million, for a hotel and 52 apartments, and ended in 2016.',
   pictures: [['assets/buildings/schofield-study.jpg', 1440, 1080, '3D study made for this site. No photo with an open license was found.']],
   notes: `

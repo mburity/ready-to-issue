@@ -15,7 +15,7 @@ const core = cores.flatMap(([a, b], i) => {
 });
 const middle = cores.map(([a, b]) => [a, 49.8, b, 102.2]), nooks = [[74.7, 37.8, 107, 66], [167, 37.8, 198.3, 66]];
 
-const loft = i => ({ mat: 'brick', windows: i ? [[1.6, 8.2], [9.8, 16.4]] : [[1.8, 16.2]], sill: i ? 2.6 : 2, head: i ? 10.4 : 13, stone: true });
+const loft = i => ({ mat: 'brick', windows: [[1.8, 16.2]], sill: i ? 2.4 : 2, head: i ? 11 : 13, stone: true });
 const LINES = z => [{ mat: 'stone', out: 0.7, z0: LEVELS[1] - 1.8, z1: LEVELS[1] - 0.4 }, { mat: 'stone', out: 0.6, z0: LEVELS[6] - 0.8, z1: LEVELS[6] }, { mat: 'stone', out: 1.6, z0: z - 0.6, z1: z + 0.8 }];
 const street = () => ({ bay: 18, parapet: 4, floor: loft, bands: LINES(TOP), piers: [{ mat: 'brick', width: 2.6, out: 0.7, z0: 0, z1: TOP - 0.6 }] });
 const faces = f => (f.side === 'N' && f.at === YARD ? { bay: 15, parapet: 3, floor: loft } : { ...street(), bands: f.side === 'N' ? [] : LINES(TOP) });
@@ -38,7 +38,7 @@ const base = {
     for (const [x, y] of [[84, 14], [94, 14], [84, 24], [94, 24]]) bins.metal.push([x, y, x + 0.8, y + 0.8, TOP - 0.2, TOP + 16]);
     bins.metal.push([82.5, 12.5, 96.5, 26.5, TOP + 16, TOP + 30]);
   },
-  colors: { brick: 0x9a5a45, stone: 0xc9beab, pale: 0xddd3c2 }, sf: 259800, price: 1848600,
+  colors: { brick: 0x6f4238, stone: 0xc9beab, pale: 0xddd3c2 }, sf: 259800, price: 1848600,
   cost: 'An earlier plan by K&amp;D had 159 homes. Its construction cost was not found.',
   pictures: [['assets/buildings/artcraft-study.jpg', 1440, 1080, '3D study made for this site. No open photo of the building was found.']],
   notes: `
@@ -46,7 +46,7 @@ const base = {
 <p>It is becoming the <a href="https://neo-trans.blog/2026/05/01/new-construction-renovations-foster-superior-walkability/">new Cleveland police headquarters</a>, a $90 million project. For decades it had low-rent artist studios. Before that, in 2021 and 2022, a developer <a href="https://neo-trans.blog/?p=15479">wanted to make 159 live-work apartments</a> here. This page is an independent study of that other future and is not connected to the city or the owners.</p>
 <h3>What is real in the model</h3>
 <p>From the same <a href="https://neo-trans.blog/?p=15479">article</a>: seven floors, 259,847 SF, brick, single-pane windows and a water tower on the roof, built in 1914 (another source says 1919). The outline comes from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, straightened to right angles.</p>
-<p>No open photo was found, so the size of the windows is an estimate. The core, corridors, homes, shops, parking and floor heights are estimated too.</p>
+<p>The dark brick and the wide windows, one in each bay, follow a street photo from the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">city's 2022 property survey</a>. The core, corridors, homes, shops, parking and floor heights are estimated.</p>
 <h3>The deeper light court is a proposal</h3>
 <p>The building is 150 ft deep and has a small court at the rear. The first design makes this court 41 ft deeper above the ground floor. Cars enter through the real court, which is an assumption. The National Park Service says that such cuts <a href="https://www.nps.gov/subjects/taxincentives/upload/successful-rehab-atria-lightwells-courtyards.pdf">rarely meet its standards</a>, so the historic credits, which start turned on, are not certain.</p>
 <h3>Its costs</h3>

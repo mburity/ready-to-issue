@@ -27,14 +27,14 @@ const base = {
   },
   garage: [['N', D, 59, 75]],
   columns: grid([14, 64], [14, 184]), door: 38, doorWidth: 10, units: [[54, 40], [10, 60], [54, 110], [10, 150]], streets: ['S', 'N'], trees: [[14, -9], [64, -9]], view: [0.62, 0.42, 0.9],
-  colors: { brick: 0x8c6a52, stone: 0xc4b8a4 }, sf: 107100, price: 2100000,
+  colors: { brick: 0x843f33, stone: 0xc4b8a4 }, sf: 107100, price: 2100000,
   pictures: [['assets/buildings/marion-study.jpg', 1440, 1080, '3D study made for this site. No open photo of the building was found.']],
   notes: `
 <h3>Is it for sale?</h3>
 <p>No sale listing was looked at, and offices may still use the building. This page is an independent study and is not connected to the owner.</p>
 <h3>What is real in the model</h3>
 <p>The outline, 199 by 78 ft, and the seven floors come from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Together they give about 107,100 SF. A lower neighbor stands against one side, so the study places homes there only from level 4.</p>
-<p>No open photo was found, so the windows and materials are an estimate, like the core, corridors, homes, shops and floor heights.</p>
+<p>The red brick and the pairs of windows follow a street photo from the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">city's 2022 property survey</a>. The core, corridors, homes, shops and floor heights are estimated.</p>
 <h3>Its costs</h3>
 <p>Purchase: $2,100,000, the value of the parcel in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>. An owner would probably ask for more.</p>`,
 };

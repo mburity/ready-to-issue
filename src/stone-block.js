@@ -8,10 +8,10 @@ const inner = [strip('E', 93, 33.5, 119.7, 68.7), strip('W', 144.8, 33.5, 171.5,
 const core = [room('Elevators', [33.5, 33.5, 57.5, 43], 'S'), room('Shafts', [33.5, 43, 57.5, 52.5]), room('Stair 1', [57.5, 33.5, 68.5, 52.5], ['S', 60]), room('Stair 2', [177, 57.7, 203.7, 68.7], ['W', 62])];
 const closets = [room('Storage lockers', [68.5, 33.5, 87.5, 52.5], ['S', 76]), room('Storage', [80.7, 58, 87.5, 68.7], ['E', 62])];
 
-const front = i => (i ? { mat: 'stone', windows: [[1.8, 6], [7.7, 11.9]], sill: 2.4, head: 9.6, ...(i === 5 && { arch: 1.8 }) } : { mat: 'stone', windows: [[1.4, 12.3]], sill: 1.4, head: 12.4 });
+const front = i => (i ? { mat: 'brick', windows: [[1.8, 6], [7.7, 11.9]], sill: 2.4, head: 9.6, stone: true, ...(i === 4 && { arch: 1.6 }) } : { mat: 'frame', windows: [[1.4, 12.3]], sill: 1.4, head: 12.4 });
 const LINES = [{ mat: 'pale', out: 0.8, z0: LEVELS[1] - 1.4, z1: LEVELS[1] - 0.2 }, { mat: 'pale', out: 0.6, z0: LEVELS[5] - 0.8, z1: LEVELS[5] - 0.2 }, { mat: 'pale', out: 2, z0: TOP - 1, z1: TOP + 0.8 }];
 const rear = f => i => ({ mat: 'brick', windows: f.at === D || (f.at === REAR && i >= FREE - 1) ? [[1.8, 5.8], [7.9, 11.9]] : [], sill: 2.6, head: 9.4, stone: true });
-const faces = f => (f.side === 'S' || (f.side === 'W' && f.at === 0) || (f.side === 'E' && f.at === W) ? { bay: 13.67, floor: front, parapet: 3.4, bands: LINES, piers: [{ mat: 'stone', width: 1.8, out: 0.5, z0: LEVELS[1], z1: TOP - 1 }] } : { bay: 13.67, parapet: 2, floor: rear(f) });
+const faces = f => (f.side === 'S' || (f.side === 'W' && f.at === 0) || (f.side === 'E' && f.at === W) ? { bay: 13.67, floor: front, parapet: 3.4, bands: LINES, piers: [{ mat: 'brick', width: 2.2, out: 0.5, z0: LEVELS[1], z1: TOP - 1 }] } : { bay: 13.67, parapet: 2, floor: rear(f) });
 
 const base = {
   id: 'stone-block', name: 'Stone Block', address: '425 W Lakeside Ave, Cleveland', size: [W, D], levels: LEVELS, top: TOP, blocks: [[0, 0, 82, D], [82, 0, W, REAR]], faces, core,
@@ -26,7 +26,7 @@ const base = {
     flex: [['W', 1.3, 33.5, 28, 58, 'sh'], ['W', 1.3, 58, 28, 84.7]],
   },
   garage: [['E', W, 37, 53]], columns: grid([28, 100, 150], [14]).concat([[54, 71]]), door: 63, doorWidth: 10, units: [[20, 14], [100, 14], [30, 66], [180, 40]], streets: ['S', 'E', 'W'], view: [0.55, 0.42, 0.9],
-  colors: { brick: 0x9a735c, stone: 0xb9a68c, pale: 0xd9ccb4 }, sf: 92800, price: 5422800,
+  colors: { brick: 0x86382c, stone: 0xb9a68c, frame: 0x3c4a48, pale: 0xd9ccb4 }, sf: 92800, price: 5422800,
   cost: 'The owner plans about $3.1 million of light interior updates. That is not a full conversion.',
   pictures: [['assets/buildings/stone-block-study.jpg', 1440, 1080, '3D study made for this site. No photo with an open license was found.']],
   notes: `
@@ -34,7 +34,7 @@ const base = {
 <p>It already holds <a href="https://content.govdelivery.com/attachments/OHIOGOVERNOR/2025/06/25/file_attachments/3302830/Historic%20Round%2034.pdf">apartments, businesses, cafes and restaurants</a>. It was renovated with historic credits more than two decades ago, and in June 2025 it won $250,000 more for interior updates of $3.1 million. This page is an independent study of the empty shell and is not connected to its owner.</p>
 <h3>What is real in the model</h3>
 <p>The outline, 205 feet along Lakeside, and the six floors come from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Together they give about 92,800 SF. A four-floor neighbor stands against part of the rear wall, so the study places windows there only from level 5.</p>
-<p>No open photo was found and its year of construction was not confirmed. The windows and materials are an estimate, like the core, corridors, homes, shops, parking and floor heights.</p>
+<p>Its year of construction was not confirmed. The red brick, the arched fifth floor and the deep cornice follow a street photo of one front from the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">city's 2022 property survey</a>. The other fronts are assumed to match. The core, corridors, homes, shops, parking and floor heights are estimated.</p>
 <h3>Its costs</h3>
 <p>Purchase: $5,422,800, the value of the parcel in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>, already renovated. A new courtyard could cost the project its historic credits.</p>`,
 };
