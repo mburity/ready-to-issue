@@ -136,10 +136,14 @@ function buildControls() {
 }
 const fillInputs = () => { for (const i of document.querySelectorAll('[data-i]')) i.value = state.p[i.dataset.i]; };
 const current = () => Object.fromEntries(KEYS.map(k => [k, solution.units.filter(x => x.type === k).length]));
+const flexible = () => solution.units.filter(x => x.flex);      // ground-floor spaces that switch between shop and home
 const same = (a, b) => KEYS.every(k => a[k] === b[k]);
 
 function setMix(k, n) {
-  const now = current(), next = { ...now, [k]: Math.max(0, n) };
+  // The counts show every home; the ones in flexible spaces are set by clicking them, so they stay out of the search and are kept.
+  const flex = flexible(), now = current(), kept = Object.fromEntries(Object.entries(state.changed[state.use]).filter(([id]) => flex.some(x => unitId(x) === id)));
+  for (const x of flex) if (isHome(x)) { now[x.type]--; if (x.type === k) n--; }
+  const next = { ...now, [k]: Math.max(0, n) };
   let limited = false, traded = null;
   if (n === now[k] + 1 && !solve(next, state.use)) {   // one more: make room by taking out as few other homes as possible
     const others = KEYS.filter(x => x !== k && now[x]).sort((a, b) => now[b] - now[a]);
@@ -149,7 +153,7 @@ function setMix(k, n) {
     }
   }
   while (next[k] > 0 && !solve(next, state.use)) { next[k]--; limited = true; }
-  if (solve(next, state.use)) { state.mix[state.use] = next; state.changed[state.use] = {}; state.plans[state.use] = {}; }
+  if (solve(next, state.use)) { state.mix[state.use] = next; state.changed[state.use] = kept; state.plans[state.use] = {}; }
   update(true);
   if (traded) $('mix-note').textContent = `Made room by removing ${['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][traded[0] - 1]} ${TYPES[traded[1]].name.toLowerCase()}${traded[0] > 1 ? 's' : ''}.`;
   if (limited) $('mix-note').textContent = 'No more room. Reduce another type to make space.';
@@ -183,12 +187,12 @@ function update(redraw, keep) {
 
 function render() {
   const mix = current(), areas = mixAreas(solution.units), r = result;
-  const com = state.use === 'com', work = r.offices + r.shops;
+  const com = state.use === 'com', work = solution.units.filter(x => x.floor > 1 && !isHome(x)).reduce((s, x) => s + unitArea(x), 0);
   $('total').textContent = com ? nf(work) : r.n;
   $('total-unit').textContent = com ? 'SF upstairs' : r.n === 1 ? 'home' : 'homes';
   $('mix').classList.toggle('commercial', com); $('mix-h').textContent = com ? 'Commercial space' : 'Unit mix';
   $('steppers').hidden = com;
-  $('work').textContent = !com && work ? WORK.filter(k => areas[k].n).map(k => `${areas[k].n} ${k === 'of' ? 'office' : 'shop'}${areas[k].n > 1 ? 's' : ''}, ${nf(areas[k].n * areas[k].sf)} SF`).join(' · ') : '';
+  $('work').textContent = !com && r.offices + r.shops ? WORK.filter(k => areas[k].n).map(k => `${areas[k].n} ${k === 'of' ? 'office' : 'shop'}${areas[k].n > 1 ? 's' : ''}, ${nf(areas[k].n * areas[k].sf)} SF`).join(' · ') : '';
   for (const k of KEYS) {
     if (document.activeElement !== $('n-' + k) || +$('n-' + k).value !== mix[k]) $('n-' + k).value = mix[k];
     $('sf-' + k).textContent = mix[k] ? `${nf(areas[k].sf)} SF average` : 'none';
@@ -197,7 +201,7 @@ function render() {
   }
   const free = solution.free.reduce((s, f) => s + unitArea(f), 0);
   const changes = solution.units.filter(x => x.was).length;
-  const plan = com ? 'One open suite on each side of the floor.' : solution.project ? site.planNote : `Floors redrawn to fit${free > 60 ? `, with ${nf(free)} SF left free` : ''}.`;
+  const plan = com ? 'One open suite on each side of the floor.' : solution.project ? `${site.planNote}${flexible().length ? ` ${site.flexNote}` : ''}` : `Floors redrawn to fit${free > 60 ? `, with ${nf(free)} SF left free` : ''}.`;
   $('mix-note').textContent = `${plan} ${changes ? `${changes} ${changes > 1 ? 'units' : 'unit'} changed by you.` : com ? 'Click one to change its use or its layout.' : 'Click a home to change its type or its layout.'}`;
   $('mix-reset').hidden = !changes && !solution.units.some(x => x.plan) && (com || same(state.mix[state.use], fresh().mix[state.use]));
 
@@ -311,7 +315,7 @@ function renderCosts(r) {
     <tr><th>Total</th>${YEARS.map((_, i) => `<th>${short(dev.reduce((s, x) => s + x.years[i], 0))}</th>`).join('')}</tr>`;
   $('run-sum').innerHTML = sums([['Rent received', short(run.income)], ['OPEX', short(run.total)], ['Left', short(run.left)]]);
   $('run').innerHTML = bars([...run.costs].sort((a, b) => b.total - a.total), run.total);
-  $('run-note').innerHTML = `What is left pays the loan, ${short(r.debt)} a year, before the investor. ${per && !r.offices && !r.shops
+  $('run-note').innerHTML = `What is left pays the loan, ${short(r.debt)} a year, before the investor. ${per && r.offices + r.shops < 0.1 * r.net
     ? `The costs are ${money(run.total / per)} per home${r.cra ? ', with the tax exemption on' : ''}. A US survey found <a href="https://www.irem.org/file%20library/globalnavigation/learning/tools/irem-income-expense-iq-national-summary-24.pdf">$7,981 per home in 2024</a>.` : ''}`;
   $('run-years').innerHTML = `<tr><th>Year</th><th>Rent</th><th>Costs</th><th>Loan</th><th>Left</th></tr>${yearly(r).map(y => `<tr><td>${y.year}</td><td>${short(y.income)}</td><td>${short(y.costs)}</td><td>${short(y.loan)}</td><td>${short(y.left - y.loan)}</td></tr>`).join('')}`;
 }

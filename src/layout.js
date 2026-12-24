@@ -97,26 +97,30 @@ export function typicalFloors(levels, strips, mix) {
 
 /**
  * Layout for a building. plan: { upper: [levels], strips, groundStrips, project: units, projectMix }.
+ * flex: optional ground-floor units, shops at first, that a click turns into homes and back. Residential use replaces them with homes.
  * solve(mix, use) returns { units, free, project }, or null when the mix does not fit.
  */
-export function makeLayout({ upper, strips, groundStrips, project, projectMix: given }) {
+export function makeLayout({ upper, strips, groundStrips, flex = [], project, projectMix: given }) {
   const projectMix = { ...NONE, ...given };
   const ground = () => groundStrips.map(s => open(s, 1));
   const all = () => upper.flatMap(f => strips.map(s => open(s, f)));
+  const extra = flex.map(u => ({ ...u, flex: true }));
   const solve = (mix, use) => {
       if (use === 'com') {                  // one open suite per run of facade
         const s = all(), seen = {};
         const units = s.map(x => { const k = x.floor + x.side; seen[k] = (seen[k] ?? 0) + 1; return { tag: `${x.side}${seen[k]}`, type: 'of', side: x.side, floor: x.floor, x0: x.x0, y0: x.y0, x1: x.x1, y1: x.y1 }; });
-        return { units, free: [], project: false };
+        return { units: [...extra, ...units], free: [], project: false };
       }
       const residential = use === 'res';
       const rest = Object.fromEntries(HOMES.map(k => [k, (mix[k] ?? 0) - projectMix[k]])), more = HOMES.reduce((s, k) => s + rest[k], 0);
       if (HOMES.every(k => rest[k] >= 0) && (more === 0 || residential)) {
         const g = residential ? attempt(rest, ground) : [];
-        if (g) { const p = place(g); return { units: [...p.units, ...project], free: p.free, project: true }; }
+        if (g) { const p = place(g); return { units: [...(residential ? [] : extra), ...p.units, ...project], free: p.free, project: true }; }
       }
       const s = attempt(mix, () => [...all(), ...(residential ? ground() : [])]);
-      return s && { ...place(s), project: false };
+      if (!s) return null;
+      const { units, free } = place(s);
+      return { units: [...(residential ? [] : extra), ...units], free, project: false };
   };
   const known = new Map();
   return {
