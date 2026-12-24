@@ -20,14 +20,15 @@ export function massing({ blocks, levels, top, faces, wells = [] }) {
     const solid = (i, j) => within(blocks, mid(xs, i), mid(ys, j)), open = (i, j) => within(holes, mid(xs, i), mid(ys, j));
     for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) {
       if (!solid(i, j) || open(i, j)) continue;
-      const edge = [solid(i - 1, j) ? 0 : 0.4, solid(i, j - 1) ? 0 : 0.4, solid(i + 1, j) ? 0 : 0.4, solid(i, j + 1) ? 0 : 0.4], last = out.at(-1);
+      const sides = [[i - 1, j], [i, j - 1], [i + 1, j], [i, j + 1]], edge = sides.map(q => (solid(...q) ? 0 : 0.4)), last = out.at(-1), joint = sides.map(q => solid(...q) && !open(...q));
       const next = [xs[i] + edge[0], ys[j] + edge[1], xs[i + 1] - edge[2], ys[j + 1] - edge[3]];
-      if (last && last[2] === next[0] && last[1] === next[1] && last[3] === next[3]) last[2] = next[2]; else out.push(next);
+      if (last && last.box[2] === next[0] && last.box[1] === next[1] && last.box[3] === next[3] && last.joint[1] === joint[1] && last.joint[3] === joint[3]) { last.box[2] = next[2]; last.joint[2] = joint[2]; } else out.push({ box: next, joint });
     }
-    return out;
+    // Pieces that meet overlap a little and leave out the sides in the joint, so no thin line shows between them.
+    return out.map(({ box: [x0, y0, x1, y1], joint: [w, s, e, n] }) => [x0 - w * 0.05, y0 - s * 0.05, x1 + e * 0.05, y1 + n * 0.05, e + w * 2 + n * 4 + s * 8]);
   };
-  levels.forEach((z, i) => { for (const r of plates(i + 1)) add('slab', ...r, z - 0.9, z); });
-  for (const r of plates(99)) add('roof', ...r, top - 1, top - 0.2);
+  levels.forEach((z, i) => { for (const [a, b, c, d, joint] of plates(i + 1)) add('slab', a, b, c, d, z - 0.9, z, 0, joint); });
+  for (const [a, b, c, d, joint] of plates(99)) add('roof', a, b, c, d, top - 1, top - 0.2, 0, joint);
   for (const f of faces) {
     // a, b: along the wall; d0, d1: depth from the outer face, negative when it projects
     const put = (mat, a, b, d0, d1, z0, z1) => {
@@ -91,4 +92,35 @@ export function gable(bins, [w, d], top, rise, wall = 'brick') {
     bins.roof.push([1, y - 0.6, w - 1, d - y + 0.6, z + 0.35, z + 0.35 + r]);
     bins[wall].push([0, y, 1, d - y, z, z + r + 0.5], [w - 1, y, w, d - y, z, z + r + 0.5]);
   }
+}
+
+/**
+ * Two boxes of different materials that fill the same corner and end on the same plane flicker as the camera moves.
+ * Takes the shared volume out of the material that comes first in `order`, so each plane has a single surface.
+ */
+export function apart(bins, order) {
+  const near = 0.03, grid = new Map(), out = {}, cell = v => Math.floor(v / 20);
+  const each = (b, act) => { for (let i = cell(b[0]); i <= cell(b[2]); i++) for (let j = cell(b[1]); j <= cell(b[3]); j++) for (let k = cell(b[4]); k <= cell(b[5]); k++) act((i * 1024 + j) * 1024 + k); };
+  const meet = (a, b) => a[0] < b[2] - near && b[0] < a[2] - near && a[1] < b[3] - near && b[1] < a[3] - near && a[4] < b[5] - near && b[4] < a[5] - near;
+  const flush = (a, b) => a.some((v, k) => k < 6 && Math.abs(v - b[k]) < near);
+  const names = Object.keys(bins).sort((p, q) => order.indexOf(q) - order.indexOf(p));           // the winners first
+  for (const name of names) {
+    if (name === 'tree') { out.tree = bins.tree; continue; }
+    out[name] = [];
+    for (const box of bins[name]) {
+      const rivals = new Set();
+      each(box, key => { for (const b of grid.get(key) ?? []) if (meet(box, b) && flush(box, b)) rivals.add(b); });
+      let parts = [box];
+      for (const b of rivals) parts = parts.flatMap(p => {
+        if (!meet(p, b) || !flush(p, b)) return [p];
+        const [x0, y0, x1, y1, z0, z1, ...rest] = p, u0 = Math.max(x0, b[0]), u1 = Math.min(x1, b[2]), v0 = Math.max(y0, b[1]), v1 = Math.min(y1, b[3]);
+        return [[x0, y0, x1, y1, z0, b[4]], [x0, y0, x1, y1, b[5], z1], [x0, y0, b[0], y1, Math.max(z0, b[4]), Math.min(z1, b[5])], [b[2], y0, x1, y1, Math.max(z0, b[4]), Math.min(z1, b[5])],
+          [u0, y0, u1, b[1], Math.max(z0, b[4]), Math.min(z1, b[5])], [u0, b[3], u1, y1, Math.max(z0, b[4]), Math.min(z1, b[5])]]
+          .filter(q => q[2] - q[0] > near && q[3] - q[1] > near && q[5] - q[4] > near).map(q => [...q, ...rest]);
+      });
+      out[name].push(...parts);
+    }
+    for (const b of out[name]) each(b, key => { const list = grid.get(key); if (list) list.push(b); else grid.set(key, [b]); });
+  }
+  return out;
 }

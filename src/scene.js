@@ -5,6 +5,7 @@ import { isHome, DOORWAY } from './layout.js';
 import { bend } from './windows.js';
 import { table } from './fittings.js';
 import { merge } from './boxes.js';
+import { apart } from './massing.js';
 import * as textures from './textures.js';
 import { daylight } from './daylight.js';
 import PARCELS from './parcels.js';
@@ -73,7 +74,7 @@ export function createScene(canvas, handlers) {
 
   /** Swaps the building: a surveyed shell from a file, or a simple one drawn from its measurements. */
   async function load(next) {
-    const turn = ++loads, boxes = next.exterior?.() ?? null, parts = Object.entries(boxes ?? {}).filter(([name]) => name !== 'tree').map(([name, list]) => [name, merge(list)]);
+    const turn = ++loads, made = next.exterior?.(), boxes = made ? apart(made, ORDER) : null, parts = Object.entries(boxes ?? {}).filter(([name]) => name !== 'tree').map(([name, list]) => [name, merge(list)]);
     // a surveyed shell can take new floors, a new roof and the walls of a courtyard
     if (next.shell) parts.push(...(await readShell(next.shell)).filter(([name]) => !boxes?.[name] || !['slab', 'roof'].includes(name)));
     if (turn !== loads) return parts.forEach(([, g]) => g.dispose());
