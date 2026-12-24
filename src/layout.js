@@ -25,7 +25,7 @@ export const unitId = unit => `${unit.floor}-${unit.tag}`;
 // Which types a given unit can hold without moving its walls.
 const FIT = { st: [300, 12], b1: [500, 17], b2: [750, 28.5], b3: [980, 40], b4: [1250, 50], of: [0, 0], sh: [0, 0] };
 const FIT_SHALLOW = { ...FIT, b2: [600, 40], b3: [750, 49], b4: [950, 64] };      // rooms in a single line along the windows
-const FIT_CORNER = { ...FIT, b2: [750, 26], b3: [980, 37] };                       // the living room has windows on the side too
+const FIT_CORNER = { ...FIT, b2: [750, 26], b3: [980, 37.1] };                       // the living room has windows on the side too
 export const SHALLOW = 18;                           // depth under which FIT_SHALLOW applies
 const largest = type => (type === 'b4' ? 2600 : 2000); // above this, a suite no longer works as a single home
 const WING_BEDS = 8.8;                               // narrowest bedroom in the wing of an L-shaped home
@@ -49,7 +49,7 @@ const open = (s, floor) => {
   return { ...s, floor, length: x ? s.x1 - s.x0 : s.y1 - s.y0, depth: x ? s.y1 - s.y0 : s.x1 - s.x0, units: [], used: 0 };
 };
 const tooShallow = (type, depth) => depth < SHALLOW && BEDS[type] > 1;      // the search for a mix keeps larger homes out of shallow strips
-const CORNER_WIDTH = { b2: 26, b3: 37 };             // corner homes have windows on two sides, so they can be narrower
+const CORNER_WIDTH = { b2: 26, b3: 37.1 };             // corner homes have windows on two sides, so they can be narrower
 /** Narrowest unit of a type on a strip. i: its place by size; the two largest units take the ends. */
 const minWidth = (type, s, i) => (tooShallow(type, s.depth) ? Infinity : Math.max(s.floor > 1 && s.corners?.[i] ? CORNER_WIDTH[type] ?? TYPES[type].width : TYPES[type].width, TYPES[type].min / s.depth));
 const bySize = units => [...units].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));

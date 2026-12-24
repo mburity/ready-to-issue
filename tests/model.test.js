@@ -13,9 +13,15 @@ import warnerSwasey from '../src/warner-swasey.js';
 import richman from '../src/richman.js';
 import payne from '../src/payne.js';
 import oldRiver from '../src/old-river.js';
+import bingham from '../src/bingham.js';
+import westernReserve from '../src/western-reserve.js';
+import perryPayne from '../src/perry-payne.js';
+import park from '../src/park.js';
+import hoyt from '../src/hoyt.js';
+import caxton from '../src/caxton.js';
 import superiorBuilding from '../src/superior-building.js';
 
-const SITES = [superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding];
+const SITES = [superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham];
 const T = { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true, retailSpace: true };
 const P = { ...DEFAULTS, ...superior.finance.inputs };
 const project = superior.layout.solve(superior.layout.projectMix, 'mix').units;

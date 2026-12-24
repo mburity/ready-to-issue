@@ -1,0 +1,43 @@
+import { study, room, strip, grid, COMMONS } from './study.js';
+
+// Hoyt Block, 1875. Outline and floors come from public sources; the inside is a study. The atrium is drawn open to the sky above the ground floor.
+const W = 112, D = 148, COURT = [30, 47, 54, 101], LEVELS = [0.5, 17, 31, 45], TOP = 59, LOW = 2;      // the rear neighbor hides level 2
+const blocks = [[0, 0, W, COURT[1]], [0, COURT[1], COURT[0], COURT[3]], [COURT[2], COURT[1], W, COURT[3]], [0, COURT[3], W, 120.3], [24, 120.3, W, D]];
+const street = [strip('S', 1.3, 1.3, 110.7, 28.5, [false, true]), strip('E', 83.7, 34.5, 110.7, 119), strip('E', 7.3, 47, 28.7, 101), strip('W', 55.3, 47, 78, 101)], rear = strip('N', 25.3, 119, 110.7, 146.7, [false, true]);
+const core = [
+  room('Stair 1', [7.3, 34.5, 25, 45.7], ['S', 9]), room('Elevators', [25, 34.5, 43, 45.7], 'S'), room('Shafts', [43, 34.5, 50, 45.7]), room('Storage lockers', [50, 34.5, 78, 45.7], ['S', 62]), room('Stair 2', [7.3, 102.3, 25, 113], ['N', 9]), room('Storage', [54, 102.3, 78, 113], ['N', 64]), room('Building closet', [1.3, 113, 24, 119], ['E', 114.4]),
+];
+const LEDGE = [{ mat: 'stone', out: 1, z0: 15.4, z1: 16.8 }, { mat: 'stone', out: 0.6, z0: 30, z1: 30.8 }, { mat: 'stone', out: 0.6, z0: 44, z1: 44.8 }, { mat: 'frame', out: 2.4, z0: TOP - 0.8, z1: TOP + 1.4 }];
+const italian = i => (i ? { mat: 'pale', windows: [[1.9, 5.9]], sill: 2, head: 10.4, arch: 2, stone: true } : { mat: 'stone', windows: [[0.9, 6.9]], sill: 1.2, head: 13 });
+const side = i => (i ? italian(i) : { mat: 'pale', windows: [[1.9, 5.9]], sill: 2.6, head: 11.4, arch: 2 });
+const dress = { bay: 7.8, parapet: 2.6, bands: LEDGE, dentils: { mat: 'frame', step: 3.9, width: 1.1, out: 2, z0: TOP - 2.6, z1: TOP - 0.8 } };
+const inCourt = f => f.at >= COURT[0] - 1 && f.at <= COURT[3] + 1 && f.from >= COURT[0] - 2 && f.to <= COURT[3] + 2 && !(f.side === 'N' && f.at > 110);
+const faces = f => (f.side === 'S' && f.at === 0 ? { ...dress, floor: italian } : f.side === 'E' && f.at === W ? { ...dress, floor: side }
+  : inCourt(f) ? { base: 1, bay: 9, parapet: 1, floor: () => ({ mat: 'pale', windows: f.side === 'E' || f.side === 'W' ? [[1.6, 7.4]] : [], sill: 2.4, head: 10.4 }) }
+  : f.side === 'N' && f.at === D ? { bay: 10.8, parapet: 1, floor: i => ({ mat: 'brick', windows: i >= LOW ? [[3, 7.8]] : [], sill: 2.4, head: 10, stone: true }) } : { bay: 12, parapet: 1, floor: () => ({ mat: 'brick', windows: [], sill: 2.4, head: 10 }) });
+
+export default study({
+  id: 'hoyt', name: 'Hoyt Block', address: '608 W St. Clair Ave, Cleveland', size: [W, D], levels: LEVELS, top: TOP, blocks, decks: [COURT], faces, core,
+  homes: [{ levels: [2], strips: street }, { levels: [3, 4], strips: [...street, rear] }],
+  rooms: level => (level === 2 ? [room('Shared courtyard', COURT), room('Laundry', [25.3, 119, 50, 146.7], ['S', 36]), room('Fitness room', [50, 119, 84, 146.7], ['S', 66]), room('Community lounge', [84, 119, 110.7, 146.7], ['S', 96])] : []),
+  ground: {
+    rooms: [
+      room('St. Clair restaurant', [1.3, 1.3, 47, 28.5], ['E', 14]), room('Lobby', [47, 1.3, 63, 28.5], ['N', 52, 6]), room('Corner shop', [63, 1.3, 110.7, 28.5], ['W', 14]),
+      room('Mail and parcels', [55.3, 47, 78, 64], ['E', 54]), room('Bike room', [7.3, 47, 40, 74], ['W', 58]), room('Storage lockers', [40, 47, 55.3, 100], ['N', 45]), room('Building services', [7.3, 74, 40, 100], ['W', 86]), room('Storage lockers', [55.3, 64, 78, 101], ['E', 80]),
+      room('Waste room', [25.3, 119, 50, 146.7], ['S', 36]), room('Rear shop', [50, 119, 110.7, 146.7], ['S', 66]),
+    ],
+    strips: [strip('S', 1.3, 1.3, 47, 28.5), strip('S', 63, 1.3, 110.7, 28.5, [false, true])],
+    flex: [['E', 83.7, 34.5, 110.7, 62.6, 'sh'], ['E', 83.7, 62.6, 110.7, 90.8], ['E', 83.7, 90.8, 110.7, 119, 'sh']],
+  },
+  columns: grid([23.4, 86.8], [15]), door: 55, units: [[60, 20], [62, 108], [90, 60]], streets: ['S', 'E'], trees: [[121, 24], [121, 52], [121, 80], [121, 108]], view: [0.62, 0.42, 0.9],
+  colors: { brick: 0x8a5a48, stone: 0xc5cbbf, pale: 0xe4ded0, frame: 0x6f8f86 }, sf: 59200, price: 3543600,
+  pictures: [['assets/buildings/hoyt.jpg', 720, 540, COMMONS('Hoyt Block.jpg', 'Eli Pousson', 'CC BY-SA 2.0', 'https://creativecommons.org/licenses/by-sa/2.0/')]],
+  notes: `
+<h3>Is it for sale?</h3>
+<p>It is a renovated office building with restaurants on the street. No sale listing was found, so this page is an independent study and is not connected to the owner.</p>
+<h3>What is real in the model</h3>
+<p>From the <a href="https://files.officespace.com/files/s/os-uploads.s3.amazonaws.com/a759/402e/hoyt_block_fact_sheet_2016.pdf">owner's fact sheet</a>: about 56,000 rentable SF on four floors around a four-story atrium. The outline comes from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and leaves about 59,200 SF around the atrium.</p>
+<p>The arched windows follow a photo. The size and place of the atrium are a guess, and the model draws it as a courtyard over the ground floor. The west wall stands against the neighbor and has no windows. The core, corridors, homes, shops and floor heights are estimated.</p>
+<h3>Its costs</h3>
+<p>Purchase: $3,543,600, the value of the parcel in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>. An owner would probably ask for more. The building is already in good condition, so $200 per SF may be high for it.</p>`,
+});
