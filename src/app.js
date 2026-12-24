@@ -245,6 +245,8 @@ function setMix(k, n) {
 
 /** Gives the first n upper floors to the hotel. The homes on the other floors stay as they are, unless the counts were changed before. */
 function setHotel(n) {
+  const switched = state.use === 'res' && n > 0;             // hotel floors make the building mixed
+  if (switched) state.use = 'mix';
   const use = state.use, before = hotelOf(state), now = Math.max(0, Math.min(site.layout.floors, n));
   if (now === before) return update(true);
   const old = site.layout.hotel(before), next = site.layout.hotel(now), stays = id => !next.taken.includes(+id.split('-')[0]);
@@ -260,6 +262,7 @@ function setHotel(n) {
   for (const list of [state.changed[use], state.plans[use]]) for (const id of Object.keys(list)) if (!stays(id)) delete list[id];
   state.joined[use] = state.joined[use].filter(g => g.every(stays));
   update(true);
+  if (switched) $('mix-note').textContent = 'Now in Mixed use, because hotel floors are not residential.';
 }
 
 function setView(v) {
@@ -303,7 +306,7 @@ function render() {
     minus.disabled = !mix[k]; plus.disabled = com;
   }
   const floors = hotelOf(state);
-  $('hotel').hidden = state.use === 'res'; $('n-ho').value = floors;
+  $('n-ho').value = floors;
   $('sf-ho').textContent = floors ? `${r.rooms} rooms` : 'none';
   for (const b of $('hotel').querySelectorAll('[data-h]')) b.disabled = +b.dataset.h < 0 ? !floors : floors >= site.layout.floors;
   const changes = solution.units.filter(x => x.was || x.parts).length;
