@@ -14,6 +14,8 @@ import richman from '../src/richman.js';
 import payne from '../src/payne.js';
 import oldRiver from '../src/old-river.js';
 import marion from '../src/marion.js';
+import stoneBlock from '../src/stone-block.js';
+import schofield from '../src/schofield.js';
 import johnsonBlock from '../src/johnson-block.js';
 import liberty from '../src/liberty.js';
 import bloch from '../src/bloch.js';
@@ -38,7 +40,7 @@ import hoyt from '../src/hoyt.js';
 import caxton from '../src/caxton.js';
 import superiorBuilding from '../src/superior-building.js';
 
-const SITES = [superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham, josephFeiss, blanket, halle, mayCompany, arcade, east40th, landmark, huronNinth, unionTrust, artcraft, marion, rose, superior1231, bloch, rootMcbride, johnsonBlock, liberty].flatMap(s => s.designs?.map(d => d.site) ?? [s]);      // every design option
+const SITES = [superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham, josephFeiss, blanket, halle, mayCompany, arcade, east40th, landmark, huronNinth, unionTrust, artcraft, marion, rose, superior1231, bloch, rootMcbride, johnsonBlock, liberty, stoneBlock, schofield].flatMap(s => s.designs?.map(d => d.site) ?? [s]);      // every design option
 const T = { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true, retailSpace: true };
 const P = { ...DEFAULTS, ...superior.finance.inputs };
 const project = superior.layout.solve(superior.layout.projectMix, 'mix').units;
