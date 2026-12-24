@@ -40,7 +40,7 @@ const base = {
 // The rear neighbor hides level 2, so its windowless side holds the one fitness room and the lockers.
 const upstairs = level => (level === 2 ? [room('Fitness room', [25.3, 119, 54, 146.7], ['S', 36]), room('Storage lockers', [54, 119, 83.7, 146.7], ['S', 66])] : []);
 const homes = strips => [{ levels: [2], strips: [...strips, side2] }, { levels: [3, 4], strips: [...strips, rear] }], street = base.ground.flex;
-const lockers = room('Storage lockers', [[1.3, 45.7], [78, 45.7], [78, 113], [28.7, 113], [28.7, 102.3], [1.3, 102.3]], ['E', 74]);
+const lockers = room('Storage lockers', [[1.3, 45.7], [28.7, 45.7], [28.7, 34.5], [55.3, 34.5], [55.3, 45.7], [78, 45.7], [78, 113], [28.7, 113], [28.7, 102.3], [1.3, 102.3]], ['S', 42]);
 const garden = [['E', 1.3, 47, 28.7, 74, 'b1', 'low'], ['E', 1.3, 74, 28.7, 101, 'b1', 'high'], ['W', 55.3, 47, 78, 80], ['W', 55.3, 80, 78, 113]];
 export default designs(base, [
   { key: 'yard', name: 'Courtyard', note: 'The atrium becomes an open garden from the ground up. Homes look into it from two sides, and those on the west reach the outer wall.', courts: [COURT], homes: homes([...outer, west, middle]), rooms: upstairs,

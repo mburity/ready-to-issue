@@ -47,5 +47,5 @@ const base = {
 
 export default designs(base, [
   { key: 'courtyard', name: 'Courtyard', note: 'A green courtyard of 53 by 28 feet on the roof of the garage. Four more groups of homes look into it.', courts: [COURT], homes: [{ levels: [2, 3], strips: [...outer, ...inner] }], rooms: () => [lockers] },
-  { key: 'solid', name: 'No courtyard', note: 'The floors stay whole. Homes stand along the outer walls and the middle is storage.', homes: [{ levels: [2, 3], strips: outer }], rooms: () => [lockers, room('Storage', [102.7, 32.8, 152.8, 116.2], ['S', 126]), room('Storage', [158.3, 59.3, 183.4, 102.2], ['E', 80])] },
+  { key: 'solid', name: 'No courtyard', note: 'The floors stay whole. Homes stand along the outer walls and the middle is storage.', homes: [{ levels: [2, 3], strips: outer }], rooms: () => [room('Storage lockers', [76.8, 59.3, 102.7, 116.2], ['W', 102]), room('Storage', [102.7, 32.8, 152.8, 116.2], ['S', 126]), room('Storage', [158.3, 59.3, 183.4, 102.2], ['E', 80])] },
 ]);

@@ -22,7 +22,7 @@ const base = {
       room('Laundry', [93, 33.5, 109, 68.7], ['S', 99]), room('Fitness room', [109, 33.5, 137, 68.7], ['S', 121]), room('Bike room', [137, 33.5, 154, 68.7], ['S', 144]), room('Building services', [154, 33.5, 171.5, 68.7], ['S', 161]),
     ],
     strips: [strip('S', 1.3, 1.3, 58, 28, [true, false]), strip('S', 78, 1.3, 128, 28), strip('S', 128, 1.3, 170, 28), strip('S', 170, 1.3, 203.7, 28, [false, true])],
-    flex: [['W', 1.3, 33.5, 28, 58, 'sh'], ['W', 1.3, 58, 28, 84.7], ['N', 28, 58, 54.35, 84.7], ['N', 54.35, 58, 80.7, 84.7], ['E', 177, 33.5, 203.7, 57.7]],
+    flex: [['W', 1.3, 33.5, 28, 52.5, 'st'], ['N', 1.3, 58, 28, 84.7], ['N', 28, 58, 54.35, 84.7], ['N', 54.35, 58, 80.7, 84.7], ['E', 177, 33.5, 203.7, 57.7]],
   },
   columns: grid([28, 100, 150], [14]).concat([[54, 71]]), door: 63, doorWidth: 10, units: [[20, 14], [100, 14], [30, 66], [180, 40]], streets: ['S', 'E', 'W'], view: [0.55, 0.42, 0.9],
   colors: { brick: 0x86382c, stone: 0xb9a68c, frame: 0x3c4a48, pale: 0xd9ccb4 }, sf: 92800, price: 5422800,
@@ -33,7 +33,7 @@ const base = {
 <p>It already holds <a href="https://content.govdelivery.com/attachments/OHIOGOVERNOR/2025/06/25/file_attachments/3302830/Historic%20Round%2034.pdf">apartments, businesses, cafes and restaurants</a>. It was renovated with historic credits more than two decades ago, and in June 2025 it won $250,000 more for interior updates of $3.1 million. This page is an independent study of the empty shell and is not connected to its owner.</p>
 <h3>What is real in the model</h3>
 <p>The outline, 205 feet along Lakeside, and the six floors come from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Together they give about 92,800 SF. A four-floor neighbor stands against part of the rear wall, so the study places windows there only from level 5.</p>
-<p>Its year of construction was not confirmed. The red brick, the arched fifth floor and the deep cornice follow a street photo of one front from the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">city's 2022 property survey</a>. The other fronts are assumed to match. The core, corridors, homes, shops, parking and floor heights are estimated.</p>
+<p>Its year of construction was not confirmed. The red brick, the arched fifth floor and the deep cornice follow a street photo of one front from the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">city's 2022 property survey</a>. The other fronts are assumed to match. The core, corridors, homes, shops and floor heights are estimated.</p>
 <h3>Its costs</h3>
 <p>Purchase: $5,422,800, the value of the parcel in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>, already renovated. A new courtyard could cost the project its historic credits.</p>`,
 };

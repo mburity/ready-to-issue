@@ -18,11 +18,11 @@ const base = {
   ground: {
     rooms: [
       room('Huron Road restaurant', [1.3, 1.3, 54, 30], ['E', 12]), room('Lobby', [54, 1.3, 73, 30], ['N', 60, 6]), room('East shop', [73, 1.3, 125.7, 30], ['W', 12]),
-      room('Administration', [50, 54, 78, 83], ['S', 60]), room('Laundry', [1.3, 36, 30, 48], ['N', 20]), room('Fitness room', [30, 36, 62, 48], ['N', 46]), room('Storage', [84, 36, 92, 44.5], ['W', 40]), middle,
-      room('Bike room', [50, 145, 78, 174], ['N', 60]), room('Building services', [1.3, 180, 50, 192], ['S', 30]), room('Waste room', [50, 180, 78, 192], ['S', 60]), room('Storage', [84, 178, 92, 192], ['E', 184]),
+      room('Administration', [50, 54, 78, 83], ['S', 60]), room('Laundry', [84, 92, 92, 126], ['W', 110]), room('Fitness room', [35, 36, 62, 48], ['N', 46]), room('Storage', [84, 36, 92, 44.5], ['W', 40]), room('Storage lockers', [84, 126, 92, 158], ['W', 140]),
+      room('Bike room', [50, 145, 78, 174], ['N', 60]), room('Building services', [35, 180, 50, 192], ['S', 42]), room('Waste room', [50, 180, 78, 192], ['S', 60]), room('Storage', [84, 178, 92, 192], ['E', 184]),
     ],
     strips: [strip('S', 1.3, 1.3, 54, 30, [true, false]), strip('S', 73, 1.3, 125.7, 30, [false, true])],
-    flex: every(0, 5, 1).map(i => ['E', 98, 36 + i * 26, 125.7, 62 + i * 26, i % 2 ? 'sh' : 'b1']).concat([1.3, 25.65].flatMap(x => [['N', x, 54, x + 24.35, 81.7], ['S', x, 146.3, x + 24.35, 174]]), [83, 114].map(y => ['W', 51.3, y, 78, y + 31]), every(0, 4, 1).map(i => ['N', 1.3 + i * 24.88, 198, 26.18 + i * 24.88, 226.7])),
+    flex: every(0, 5, 1).map(i => ['E', 98, 36 + i * 26, 125.7, 62 + i * 26, i % 2 ? 'sh' : 'b1']).concat([1.3, 25.65].flatMap(x => [['N', x, 54, x + 24.35, 81.7], ['S', x, 146.3, x + 24.35, 174]]), [83, 114].map(y => ['W', 51.3, y, 78, y + 31]), every(0, 4, 1).map(i => ['N', 1.3 + i * 24.88, 198, 26.18 + i * 24.88, 226.7]), [['W', 1.3, 36, 35, 48, 'st', 'high'], ['W', 1.3, 180, 35, 192, 'st', 'low']]),
   },
   gardens: [[0, 83, 50, 145, 1]], 
   columns: grid([25.4, 101.6], [15]), door: 63.5, doorWidth: 13, units: [[30, 14], [90, 205], [30, 205], [62, 110]], streets: ['S', 'E', 'W'], view: [-0.62, 0.38, 0.9],
@@ -33,13 +33,13 @@ const base = {
 <p>It is a working office building with <a href="https://www.commercialcafe.com/commercial-property/us/oh/cleveland/the-caxton-building/">space for lease</a>. No sale listing was found, so this page is an independent study and is not connected to the owner.</p>
 <h3>What is real in the model</h3>
 <p><a href="https://en.wikipedia.org/wiki/Caxton_Building">Eight floors, finished in 1903</a> by Frank Barnum's firm for printers and their presses. The outline and its light court come from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. That outline times eight floors gives about 206,000 SF. A broker's page lists 160,000 SF, probably the area for lease.</p>
-<p>The bays and windows of the front follow a photo. The core, corridors, homes, shops, parking and floor heights are estimated. The place of the car entrance is a guess.</p>
+<p>The bays and windows of the front follow a photo. The core, corridors, homes, shops and floor heights are estimated.</p>
 <h3>Its costs</h3>
 <p>Purchase: $5,244,800, the value of the parcel in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>. An owner would probably ask for more.</p>`,
 };
 const levels = [2, 3, 4, 5, 6, 7, 8];
 /** The ground floor when the third stair stands next to the administration. */
-const moved = { ...base.ground, rooms: base.ground.rooms.map(r => ({ Administration: room('Administration', [62, 54, 78, 83], ['S', 70]) })[r.name] ?? (r.name === 'Fitness room' ? room('Fitness room', [30, 36, 78, 48], ['N', 56]) : r)) };
+const moved = { ...base.ground, rooms: base.ground.rooms.map(r => ({ Administration: room('Administration', [62, 54, 78, 83], ['S', 70]) })[r.name] ?? (r.name === 'Fitness room' ? room('Fitness room', [35, 36, 78, 48], ['N', 56]) : r)) };
 
 export default designs(base, [
   { key: 'deep', name: 'Courtyard, deeper homes', note: 'The outline stays as it is. The wings keep one corridor instead of two, and their homes grow to about 37 feet deep, with less light at the back.', core: [...tower, room('Stair 3', [50, 54, 62, 83], ['S', 53])], ground: moved,

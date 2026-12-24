@@ -27,10 +27,9 @@ const base = {
       room('Superior restaurant', [1.3, 1.3, 62, 32.3], ['N', 40]), room('Gallery shop', [62, 1.3, 124, 32.3], ['N', 90]), room('Lobby', [124, 1.3, 146, 32.3], ['N', 131, 8]), room('Maker market', [146, 1.3, 208, 32.3], ['N', 180]), room('Corner shop', [208, 1.3, 268.7, 32.3], ['N', 235]),
       room('Fitness room', [37.8, 49.8, 69.2, 78], ['E', 64]), room('Laundry', [37.8, 78, 69.2, 102.2], ['E', 90]), room('Bike room', [203.8, 49.8, 232.2, 81.5], ['W', 65]), room('Waste room', [203.8, 81.5, 232.2, 102.2], ['W', 90]), room('Administration', [74.7, 37.8, 107, 52], ['W', 42]), room('Building services', [167, 37.8, 198.3, 52], ['E', 42]),
       room('Indoor parking', [[107, 37.8], [167, 37.8], [167, 52], [198.3, 52], [198.3, 112.2], [168.3, 112.2], [168.3, 105.7], [105.7, 105.7], [105.7, 112.2], [74.7, 112.2], [74.7, 52], [107, 52]], ['W', 84, 14], ['E', 84, 14]),
-      room('Rear workshop and shop', [54, 117.7, 105.7, 148.7], ['S', 78]), room('Rear workshop and shop', [168.3, 117.7, 220, 148.7], ['S', 185]),
     ],
-    strips: [strip('S', 1.3, 1.3, 62, 32.3, [true, false]), strip('S', 62, 1.3, 124, 32.3), strip('S', 146, 1.3, 208, 32.3), strip('S', 208, 1.3, 268.7, 32.3, [false, true]), strip('N', 54, 117.7, 105.7, 148.7, [false, true]), strip('N', 168.3, 117.7, 220, 148.7, [true, false])],
-    flex: [0, 1, 2].flatMap(i => [['W', 1.3, 37.8 + i * 24.8, 32.3, 62.6 + i * 24.8, i ? 'b1' : 'sh'], ['E', 237.7, 37.8 + i * 24.8, 268.7, 62.6 + i * 24.8, i ? 'b1' : 'sh']]).concat([['N', 1.3, 117.7, 27.6, 148.7], ['N', 27.6, 117.7, 54, 148.7], ['N', 220, 117.7, 244.4, 148.7], ['N', 244.4, 117.7, 268.7, 148.7]]),
+    strips: [strip('S', 1.3, 1.3, 62, 32.3, [true, false]), strip('S', 62, 1.3, 124, 32.3), strip('S', 146, 1.3, 208, 32.3), strip('S', 208, 1.3, 268.7, 32.3, [false, true])],
+    flex: [0, 1, 2].flatMap(i => [['W', 1.3, 37.8 + i * 24.8, 32.3, 62.6 + i * 24.8, i ? 'b1' : 'sh'], ['E', 237.7, 37.8 + i * 24.8, 268.7, 62.6 + i * 24.8, i ? 'b1' : 'sh']]).concat([['N', 1.3, 117.7, 27.6, 148.7], ['N', 27.6, 117.7, 54, 148.7], ['N', 54, 117.7, 79.85, 148.7], ['N', 79.85, 117.7, 105.7, 148.7], ['N', 168.3, 117.7, 194.15, 148.7], ['N', 194.15, 117.7, 220, 148.7], ['N', 220, 117.7, 244.4, 148.7], ['N', 244.4, 117.7, 268.7, 148.7]]),
   },
   garage: [['N', YARD, 129, 145]],
   columns: grid([90, 126, 148, 184], [60, 84]).concat(grid([36, 90, 162, 234], [16])), door: 135, doorWidth: 14, units: [[60, 60], [130, 40], [215, 70], [90, 125]], streets: ['S', 'E', 'W'], view: [0.62, 0.42, 0.9],
@@ -48,13 +47,13 @@ const base = {
 <p>From the same <a href="https://neo-trans.blog/?p=15479">article</a>: seven floors, 259,847 SF, brick, single-pane windows and a water tower on the roof, built in 1914 (another source says 1919). The outline comes from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, straightened to right angles.</p>
 <p>The dark brick and the wide windows, one in each bay, follow a street photo from the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">city's 2022 property survey</a>. The core, corridors, homes, shops, parking and floor heights are estimated.</p>
 <h3>The deeper light court is a proposal</h3>
-<p>The building is 150 ft deep and has a small court at the rear. The first design makes this court 41 ft deeper above the ground floor. Cars enter through the real court, which is an assumption. The National Park Service says that such cuts <a href="https://www.nps.gov/subjects/taxincentives/upload/successful-rehab-atria-lightwells-courtyards.pdf">rarely meet its standards</a>, so the historic credits, which start turned on, are not certain.</p>
+<p>The building is 150 ft deep and has a small court at the rear. The deeper courtyard option makes this court 41 ft deeper above the ground floor. Cars enter through the real court, which is an assumption. The National Park Service says that such cuts <a href="https://www.nps.gov/subjects/taxincentives/upload/successful-rehab-atria-lightwells-courtyards.pdf">rarely meet its standards</a>, so the historic credits, which start turned on, are not certain.</p>
 <h3>Its costs</h3>
 <p>Purchase: $1,848,600, the value of the parcel in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>, before the work began. The construction area counts all 259,800 SF.</p>`,
 };
 const levels = [2, 3, 4, 5, 6, 7], locker = [...middle, ...nooks].map((r, i) => room('Storage lockers', r, [['E', 80], ['W', 80], ['S', 88], ['S', 180]][i])), courts = [[C[0], CUT, C[1], YARD]];
 export default designs(base, [
   { key: 'deep', name: 'Courtyard, deeper', note: 'The rear court grows 41 feet toward the street, with a garden on the roof of the parking. Homes look into it from three sides.', courts, homes: [{ levels, strips: [...strips, ...around] }], rooms: () => locker },
-  { key: 'today', name: 'Courtyard, as today', note: 'The rear court keeps its size. The middle of the floors has no windows, so it holds storage lockers.', homes: [{ levels, strips }],
-    rooms: () => [...locker.slice(0, 2), room('Storage lockers', [[74.7, 37.8], [198.3, 37.8], [198.3, 112.2], [168.3, 112.2], [168.3, 105.7], [105.7, 105.7], [105.7, 112.2], [74.7, 112.2]], ['S', 135])] },
+  { key: 'today', name: 'Courtyard, as today', note: 'The rear court keeps its size, and homes look into it. The middle of the floors has no windows, so it holds storage lockers.', homes: [{ levels, strips: [...strips, strip('N', 107, 78, 167, 105.7)] }],
+    rooms: () => [...locker.slice(0, 2), room('Storage lockers', [74.7, 37.8, 198.3, 72.5], ['S', 135]), room('Storage lockers', [74.7, 78, 107, 112.2], ['W', 95]), room('Storage lockers', [167, 78, 198.3, 112.2], ['E', 95])] },
 ]);

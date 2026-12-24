@@ -29,7 +29,7 @@ const base = {
   door: 74, units: [[22, 24], [112, 24], [68, 88]], columns: [18.5, 37, 55.5, 92.5, 111, 129.5].map(x => [x, 27.5]),
   streets: ['S', 'E'], trees: [[18, -9], [46, -9], [102, -9], [130, -9]], view: [0.62, 0.72, 0.9], height: 60, colors: { brick: 0x8a5442, stone: 0xd8cdb8, pale: 0xe2dccd },
   sf: 65188, price: 2000000, start: { t: { fed: false, ohio: false } },
-  pictures: [['assets/payne/model.jpg', 960, 640, 'The 3D study on this site. No photo with an open license was found. The <a href="https://2630payne.com/">seller\'s page</a> shows the building.'], ['assets/payne/level-2.jpg', 960, 640, 'Level 2 of the study, with homes around the new courtyard'], ['assets/payne/ground.jpg', 960, 640, 'Ground floor of the study: shops with their own support rooms, and the laundry in the middle']],
+  pictures: [['assets/payne/model.jpg', 960, 640, 'The 3D study on this site. No photo with an open license was found. The <a href="https://2630payne.com/">seller\'s page</a> shows the building.'], ['assets/payne/level-2.jpg', 960, 640, 'Level 2 of the study, with homes around the new courtyard'], ['assets/payne/ground.jpg', 960, 640, 'Ground floor of the study: shops on the street, homes along the rear and support rooms in the middle']],
   notes: `
 <h3>This building is for sale</h3>
 <p>Garment factory from 1921. The <a href="https://2630payne.com/">seller's page</a> asks $2 million for the building and two small lots, and gives 65,188 SF on four floors, semi-industrial zoning and one freight elevator. An <a href="https://www.healthtechcorridor.com/wp-content/uploads/2020/07/2630-Payne.pdf">older brochure</a> gives ceilings of 12 feet 7 inches. Whether it is empty today is not stated.</p>

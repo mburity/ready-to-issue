@@ -37,7 +37,7 @@ export default study({
 <p>Since 2016 it has held <a href="https://freshwatercleveland.com/breaking-ground/Schofield041216.aspx">a hotel with 122 rooms and six suites, and 52 apartments above it</a>. That renovation cost $50 million, with $5 million in Ohio historic credits. This page is an independent study of the empty shell and is not connected to its owner.</p>
 <h3>What is real in the model</h3>
 <p>Fourteen floors in brick and terra cotta, built in 1901 by the architect Levi Schofield, according to the same article. The outline comes from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, about 12,680 SF per floor and 177,500 SF in all. The front on Euclid is slanted in reality and drawn straight here.</p>
-<p>The number and size of the windows, the core, corridors, homes, shops, parking and floor heights are estimated. A tall neighbor covers the side near Euclid.</p>
+<p>The number and size of the windows, the core, corridors, homes, shops and floor heights are estimated. A tall neighbor covers the side near Euclid.</p>
 <h3>One design only</h3>
 <p>The building already bends around an open light well, so almost every room is close to a window. A new courtyard would remove homes.</p>
 <h3>Its costs</h3>

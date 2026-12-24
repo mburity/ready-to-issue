@@ -1,4 +1,4 @@
-import { designs, room, strip, grid } from './study.js';
+import { designs, room, strip, grid, every } from './study.js';
 
 // Marion Building, between West 3rd and West 4th streets. Outline and floors come from public sources; the inside is a study.
 // A neighbor of about 38 ft stands against the west wall from 12 to 126 ft, so that wall has windows there only from level 4.
@@ -11,19 +11,22 @@ const core = [
 const band = [room('Storage lockers', [33.5, 84, 44.5, 112], ['W', 95]), room('Storage lockers', [33.5, 112, 44.5, 147], ['E', 128])];
 const office = i => (i ? { mat: 'brick', windows: [[1.4, 5.6], [7, 11.2]], sill: 2.6, head: 9.4, stone: true } : { mat: 'stone', windows: [[1.4, 11.2]], sill: 1.6, head: 12.8 });
 const LINES = [{ mat: 'stone', out: 0.7, z0: LEVELS[1] - 1.6, z1: LEVELS[1] - 0.4 }, { mat: 'stone', out: 0.5, z0: LEVELS[6] - 0.8, z1: LEVELS[6] }, { mat: 'stone', out: 2.2, z0: TOP - 1, z1: TOP + 0.8 }];
+/** Window bays of the west wall. The ones behind the neighbor stay blank on the lower levels. */
+const bays = f => every(SIDE - 13.2 * 9, D - 13.2, 13.2).filter(y => y >= f.from && y + 13.2 <= f.to);
 const faces = f => (f.side === 'S' || f.side === 'N' ? { bay: 12.6, parapet: 3.4, floor: office, bands: LINES, piers: [{ mat: 'brick', width: 1.6, out: 0.5, z0: LEVELS[1], z1: TOP - 1 }] }
-  : { bay: 13.2, parapet: 2, floor: i => ({ mat: 'brick', windows: f.side === 'E' ? (i ? [[1.8, 5.8], [7.4, 11.4]] : []) : i >= FREE - 1 ? [[1.8, 5.8], [7.4, 11.4]] : [], sill: 2.6, head: 9.4, stone: true }) });
+  : f.side === 'E' ? { bay: 13.2, parapet: 2, floor: i => ({ mat: 'brick', windows: i ? [[1.8, 5.8], [7.4, 11.4]] : [], sill: 2.6, head: 9.4, stone: true }) }
+  : { bay: f.to - f.from, parapet: 2, floor: i => ({ mat: 'brick', windows: bays(f).filter(y => i >= FREE - 1 || y >= SIDE).flatMap(y => [[y - f.from + 1.8, y - f.from + 5.8], [y - f.from + 7.4, y - f.from + 11.4]]), sill: 2.6, head: 9.4, stone: true }) });
 
 const base = {
   id: 'marion', name: 'Marion Building', address: '1264 W 3rd St, Cleveland', size: [W, D], levels: LEVELS, top: TOP, blocks: [[0, 0, W, SIDE], [0, SIDE, W, D]], faces, core,
   ground: {
     rooms: [
       room('West 3rd restaurant', [1.3, 1.3, 30, 28], ['N', 14]), room('Lobby', [30, 1.3, 46, 28], ['N', 35, 6]), room('West 3rd shop', [46, 1.3, 76.7, 28], ['N', 60]),
-      room('Administration', [1.3, 33.5, 28, 56], ['E', 44]), room('Laundry', [1.3, 56, 28, 90], ['E', 72]), room('Bike room', [1.3, 90, 28, 128], ['E', 108]), room('Building services', [1.3, 128, 28, 165.5], ['E', 145]), room('Waste room', [33.5, 84, 44.5, 112], ['W', 95]), band[1],
+      room('Administration', [1.3, 33.5, 28, 56], ['E', 44]), room('Laundry', [1.3, 56, 28, 90], ['E', 72]), room('Bike room', [1.3, 90, 28, 128], ['E', 108]), room('Waste room', [33.5, 84, 44.5, 104], ['W', 95]), room('Building services', [33.5, 104, 44.5, 147], ['E', 128]),
       room('Fitness room', [50, 33.5, 76.7, 70], ['W', 56]), room('Indoor parking', [50, 70, 76.7, 171], ['W', 130]), room('Garage entrance', [57, 171, 76.7, 197.7], ['S', 58, 18]),
       room('West 4th shop', [1.3, 171, 57, 197.7], ['S', 20]),
     ],
-    strips: [strip('S', 1.3, 1.3, 30, 28, [true, false]), strip('S', 46, 1.3, 76.7, 28, [false, true]), strip('N', 1.3, 171, 57, 197.7, [true, false])],
+    strips: [strip('S', 1.3, 1.3, 30, 28, [true, false]), strip('S', 46, 1.3, 76.7, 28, [false, true]), strip('N', 1.3, 171, 57, 197.7, [true, false])], flex: [['W', 1.3, 128, 28, 165.5]],
   },
   garage: [['N', D, 59, 75]],
   columns: grid([14, 64], [14, 184]), door: 38, doorWidth: 10, units: [[54, 40], [10, 60], [54, 110], [10, 150]], streets: ['S', 'N'], trees: [[14, -9], [64, -9]], view: [0.62, 0.42, 0.9],
