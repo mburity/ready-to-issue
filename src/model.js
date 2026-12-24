@@ -68,6 +68,7 @@ export function calc(p, t, mix, building) {
     purchase: p.price * 1.02, construction: hard, environmental: 8 * sf, design: 0.09 * hard,
     contingency: 0.075 * (hard + 8 * sf), other: 14.4 * sf + 1500 * n,
   };
+  const leasing = 1500 * n;                                    // part of `other`
   // LIHTC structuring (legal, agency, monitoring): this site's estimate.
   parts.lihtc = lihtcOn ? 0.05 * Object.values(parts).reduce((a, b) => a + b, 0) : 0;
   const cost = Object.values(parts).reduce((a, b) => a + b, 0);
@@ -111,7 +112,12 @@ export function calc(p, t, mix, building) {
   const outflow = -c.reduce((s, x) => s + Math.min(0, x), 0);
   const credits = fed + ohio + lihtc + p.grant;
   return {
-    n, net, offices, shops, residential, commercial, officeRent, noi, parts, cost, cra, lihtcOn, fedOn, passes, fed, ohio, lihtc,
+    n, net, offices, shops, residential, commercial, officeRent, noi, parts: { ...parts, leasing }, cost,
+    // First full year, 2030. income - management - homes - tax - offices = noi.
+    running: {
+      income: (egi + officeRent * (1 - p.ovac / 100)) * G ** 3, management: (egi + officeRent * (1 - p.ovac / 100)) * (1 - FEE) * G ** 3,
+      homes: 4000 * n * G ** 3, tax: tax * G ** 3, offices: p.oex * offices * G ** 3,
+    }, cra, lihtcOn, fedOn, passes, fed, ohio, lihtc,
     loan, debt, sale, cash: c, flows, putIn: outflow, received: inflow, profit: inflow - outflow, taxSaved: cra ? taxFull - tax : 0,
     equity: Math.max(0, cost - credits - loan),
     irr: irr(c), npv: npv(c, p.goal / 100), multiple: outflow ? inflow / outflow : null,

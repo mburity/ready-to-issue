@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b8765c'/%3E%3Cpath d='M8 9h4v5H8zm6 0h4v5h-4zm6 0h4v5h-4zM8 17h4v5H8zm6 0h4v7h-4zm6 0h4v5h-4z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=880996d502">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js","./src/app.js":"./src/app.js?v=880996d502","./src/boxes.js":"./src/boxes.js?v=880996d502","./src/buildings.js":"./src/buildings.js?v=880996d502","./src/costs.js":"./src/costs.js?v=880996d502","./src/daylight.js":"./src/daylight.js?v=880996d502","./src/fittings.js":"./src/fittings.js?v=880996d502","./src/furniture.js":"./src/furniture.js?v=880996d502","./src/home.js":"./src/home.js?v=880996d502","./src/layout.js":"./src/layout.js?v=880996d502","./src/main.js":"./src/main.js?v=880996d502","./src/massing.js":"./src/massing.js?v=880996d502","./src/model.js":"./src/model.js?v=880996d502","./src/old-river.js":"./src/old-river.js?v=880996d502","./src/payne.js":"./src/payne.js?v=880996d502","./src/richman.js":"./src/richman.js?v=880996d502","./src/rockefeller.js":"./src/rockefeller.js?v=880996d502","./src/scene.js":"./src/scene.js?v=880996d502","./src/superior.js":"./src/superior.js?v=880996d502","./src/textures.js":"./src/textures.js?v=880996d502","./src/warner-swasey.js":"./src/warner-swasey.js?v=880996d502"}}</script>
-<script type="module" src="src/main.js?v=880996d502"></script>
+<link rel="stylesheet" href="style.css?v=3b0ab18dcc">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","./src/app.js":"./src/app.js?v=3b0ab18dcc","./src/boxes.js":"./src/boxes.js?v=3b0ab18dcc","./src/breakdown.js":"./src/breakdown.js?v=3b0ab18dcc","./src/buildings.js":"./src/buildings.js?v=3b0ab18dcc","./src/costs.js":"./src/costs.js?v=3b0ab18dcc","./src/daylight.js":"./src/daylight.js?v=3b0ab18dcc","./src/fittings.js":"./src/fittings.js?v=3b0ab18dcc","./src/furniture.js":"./src/furniture.js?v=3b0ab18dcc","./src/home.js":"./src/home.js?v=3b0ab18dcc","./src/layout.js":"./src/layout.js?v=3b0ab18dcc","./src/main.js":"./src/main.js?v=3b0ab18dcc","./src/massing.js":"./src/massing.js?v=3b0ab18dcc","./src/model.js":"./src/model.js?v=3b0ab18dcc","./src/old-river.js":"./src/old-river.js?v=3b0ab18dcc","./src/payne.js":"./src/payne.js?v=3b0ab18dcc","./src/richman.js":"./src/richman.js?v=3b0ab18dcc","./src/rockefeller.js":"./src/rockefeller.js?v=3b0ab18dcc","./src/scene.js":"./src/scene.js?v=3b0ab18dcc","./src/superior.js":"./src/superior.js?v=3b0ab18dcc","./src/textures.js":"./src/textures.js?v=3b0ab18dcc","./src/warner-swasey.js":"./src/warner-swasey.js?v=3b0ab18dcc"}}</script>
+<script type="module" src="src/main.js?v=3b0ab18dcc"></script>
 </head>
 <body data-page="home">
 
@@ -53,9 +53,9 @@
 <section class="glass panel" id="returns" aria-label="Analysis">
   <div class="seg full" role="tablist" id="tabs">
     <button type="button" role="tab" id="t-r" aria-controls="p-r" aria-selected="true">Returns</button>
+    <button type="button" role="tab" id="t-f" aria-controls="p-f" aria-selected="false" tabindex="-1">Costs</button>
     <button type="button" role="tab" id="t-p" aria-controls="p-p" aria-selected="false" tabindex="-1">Inputs</button>
     <button type="button" role="tab" id="t-i" aria-controls="p-i" aria-selected="false" tabindex="-1">Pictures</button>
-    <button type="button" role="tab" id="t-f" aria-controls="p-f" aria-selected="false" tabindex="-1">Sources</button>
   </div>
   <div role="tabpanel" id="p-r" aria-labelledby="t-r" class="scroll">
     <div class="hero" aria-live="polite"><p>Investor's yearly return (IRR)</p><p class="irr" id="irr"></p><p id="goal"></p></div>
@@ -84,7 +84,28 @@
     <button type="button" class="wide" id="inputs-reset">Reset inputs</button>
   </div>
   <div role="tabpanel" id="p-i" aria-labelledby="t-i" class="scroll" hidden><div id="pictures"></div></div>
-  <div role="tabpanel" id="p-f" aria-labelledby="t-f" class="scroll text" hidden>
+  <div role="tabpanel" id="p-f" aria-labelledby="t-f" class="scroll" hidden>
+    <h3>Cost to build, 2027 to 2029</h3>
+    <dl class="metrics three" id="dev-sum"></dl>
+    <ul class="costs" id="dev"></ul>
+    <h3>When it is spent</h3>
+    <ul class="costs" id="phases"></ul>
+    <details><summary>See every cost by year</summary><table id="dev-years"></table></details>
+    <h3>Operating costs (OPEX), 2030</h3>
+    <dl class="metrics three" id="run-sum"></dl>
+    <ul class="costs" id="run"></ul>
+    <p class="note" id="run-note"></p>
+    <details><summary>See every year as a table</summary><table id="run-years"></table></details>
+    <div class="text">
+    <h3>How sure these numbers are</h3>
+    <p id="cost-why"></p>
+    <p>Legal, permits, loan and insurance costs are one total in the model ($14.40 per SF). So are the running costs of the homes ($4,000 per home a year, before inflation). How each total is split here is this site's estimate.</p>
+    <p>Not included: lawsuits, a fee for the developer, and fitting out the shops. The contingency is 7.5%, while Ohio's housing agency <a href="https://www.ohiohome.org/ppd/documents/2021-MultifamilyUnderwritingGuide-Final.pdf">works with 15%</a> for conversions like these.</p>
+    <h3>Why construction costs differ</h3>
+    <p>Each building's cost per SF comes from the best source found for it, so the buildings cannot be compared by this number alone.</p>
+    <table id="cost-table"></table>
+    <p>"Local range" is the middle of <span id="cost-range"></span> per SF, this site's own estimate from apartment conversions of historic buildings in Cleveland, Akron and Columbus, such as <a href="https://ohiohome.org/ppd/proposals/2025/OLIHTC/EmpireSeniorHousing.pdf">Empire School</a>, brought to 2026 prices with a national construction index. To compare on equal terms, type the same cost in each building under Inputs.</p>
+    <details id="sources"><summary>Sources and method</summary>
     <div id="notes"></div>
     <h3>Changing the building</h3>
     <p>Changing the counts redraws the floors automatically, as a study only. A 3-bedroom needs at least 980 SF and 37 feet of windows. Clicking a home changes its type, or makes it an office or a shop, and keeps its outer walls. The conversion cost per square foot stays the same for every use.</p>
@@ -94,16 +115,14 @@
     <p><strong>LIHTC</strong> asks for 40% of homes at up to 60% of median income (<a href="https://ohiohome.org/compliance/documents/HOME-IncomeLimits-2026.pdf">2026 limits</a>). The credit sells at <a href="https://www.taxcreditadvisor.com/wp-content/uploads/2026/11/TCA-Housing-Tax-Credit-Monitor_December_2026_final.pdf">$0.827 per dollar</a>, the median for October and November 2026. The 9% credit is competitive. The 4% credit needs <a href="https://www.nixonpeabody.com/insights/alerts/2025/07/16/low-income-housing-and-community-development-tax-credits-in-the-big-beautiful-bill">tax-exempt bonds</a>, whose lower interest is not included. The 5% extra cost is this site's estimate. Compliance lasts at least 15 years, while the model sells in the tenth year of operation.</p>
     <p><strong>Federal historic credit</strong>: <a href="https://www.irs.gov/businesses/small-businesses-self-employed/tax-aspects-of-the-historic-preservation-tax-incentives-faqs">20% of qualified costs</a>, at a net value of 85%.</p>
     <p><strong>Ohio historic credit</strong>: <a href="https://dam.assets.ohio.gov/image/upload/development.ohio.gov/community/redevelopment/OHPTC_Application_Guide_-_Round_37.docx.pdf">up to 25%, capped at $5 million, awarded competitively</a>. The model uses the maximum.</p>
-    <h3>Why construction costs differ</h3>
-    <p>Each building's cost per SF comes from the best source found for it, so the buildings cannot be compared by this number alone.</p>
-    <table id="cost-table"></table>
-    <p>"Local range" is the middle of <span id="cost-range"></span> per SF, this site's own estimate from apartment conversions of historic buildings in Cleveland, Akron and Columbus, such as <a href="https://ohiohome.org/ppd/proposals/2025/OLIHTC/EmpireSeniorHousing.pdf">Empire School</a>, brought to 2026 prices with a national construction index. To compare on equal terms, type the same cost in each building under Inputs.</p>
     <h3>Rents</h3>
     <p>Market: downtown averages, <a href="https://www.rentcafe.com/average-rent-market-trends/us/oh/cleveland/downtown-cleveland/">RentCafe, November 2026</a>, turned into rent per square foot by type. A large studio can therefore show more rent than a 1-bedroom of the same size. Controlled: <a href="https://www.huduser.gov/datasets/fmr/fmr2027/summary?year=2027&amp;reporttype=hmfa&amp;hmfa=METRO17410N17460&amp;sa_override=1">HUD Fair Market Rents for 2027</a>. Shops: <a href="https://www.matthews.com/insights/cleveland-retail-q3-2026">Matthews</a>.</p>
     <p>Offices: <a href="https://www.cbre.com/insights/figures/cleveland-office-figures-q3-2026">CBRE, third quarter of 2026</a>, for the $19.57 rent and about 25% downtown vacancy, and <a href="https://www.lee-associates.com/wp-content/uploads/2026/10/2026-Q3-Cleveland-OH-Office.pdf">Lee &amp; Associates</a> for the 12.3% sale cap rate. The $8 per SF in running costs is this site's estimate.</p>
     <h3>How the numbers work</h3>
     <p>Yearly model before income tax, 2027 to 2039: construction until 2029, ten years of operation, then a sale. Fixed: 3% yearly growth, $4,000 per home in expenses, 6.5% interest and a sale at a 7.5% cap rate for homes and shops.</p>
     <p>This is an academic study, not an appraisal or investment advice.</p>
+    </details>
+    </div>
   </div>
 </section>
 

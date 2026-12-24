@@ -8,6 +8,7 @@ import richman from './richman.js';
 import payne from './payne.js';
 import oldRiver from './old-river.js';
 import { LOCAL_RANGE } from './costs.js';
+import { development, running, yearly, YEARS } from './breakdown.js';
 
 export const SITES = Object.fromEntries([superior, rockefeller, warnerSwasey, richman, payne, oldRiver].map(b => [b.id, b]));
 const USES = ['mix', 'res', 'com'];
@@ -231,7 +232,7 @@ function render() {
     ['Building income in 2030', short(r.noi)], ['Loan payments a year', short(r.debt)],
     ['Income on cost', pct(r.yoc)], ['Sale price in 2039', short(r.sale)],
   ].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
-  renderFlow(r);
+  renderFlow(r); renderCosts(r);
   const parts = [['Investor, once credits are paid', r.equity, '#0071e3'], ['Federal historic credit', r.fed, '#5e5ce6'], ['Ohio historic credit', r.ohio, '#b8765c'], ['LIHTC', r.lihtc, '#1f8a5b'], ['Grants', state.p.grant, '#c79400'], ['Loan', r.loan, '#a1a1a8']].filter(p => p[1] > 0);
   $('stack').innerHTML = `<div class="bars" aria-hidden="true">${parts.map(p => `<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')}</div>
     <ul class="keys">${parts.map(p => `<li><i class="dot" style="background:${p[2]}"></i><span>${p[0]}</span><span>${short(p[1])}</span></li>`).join('')}</ul>`;
@@ -295,6 +296,24 @@ function renderLegend() {
   if (view === 1 && !residentialOnly()) items.push([state.t.retail ? 'retail' : 'support', state.t.retail ? 'Shops' : 'Empty shops']);
   items.push(['support', 'Support rooms'], ['stair', 'Stairs and elevators']);
   $('legend').innerHTML = `<button type="button" id="by-type" aria-pressed="${byType}">Colors by type</button>` + items.map(([c, l]) => `<span>${byType ? `<i class="dot" style="background:var(--${c})"></i>` : ''}${l}</span>`).join('') + (site.size[0] > 300 ? '<span>Zoom in to see each unit</span>' : '');
+}
+
+/** The Costs tab: what it takes to build, when it is paid, and what it takes to run. */
+function renderCosts(r) {
+  const { sf } = site.finance, dev = development(r, sf), run = running(r), per = r.n || null;
+  const sums = list => list.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  const bars = (list, whole) => { const top = Math.max(...list.map(x => x.total)); return list.map(x => `<li><span>${x.name}</span><b>${short(x.total)}</b><small>${pct(x.total / whole)}</small><i style="width:${x.total / top * 100}%"></i></li>`).join(''); };
+  $('dev-sum').innerHTML = sums([['Total', short(r.cost)], ['Per SF', money(r.cost / sf)], per ? ['Per home', short(r.cost / per)] : ['Construction', pct(r.parts.construction / r.cost)]]);
+  $('dev').innerHTML = bars([...dev].sort((a, b) => b.total - a.total), r.cost);
+  const phase = ['Studies, design and approvals', 'Purchase and most of the works', 'Rest of the works and opening'];
+  $('phases').innerHTML = bars(YEARS.map((y, i) => ({ name: `${y}: ${phase[i]}`, total: dev.reduce((s, x) => s + x.years[i], 0) })), r.cost);
+  $('dev-years').innerHTML = `<tr><th>Cost</th>${YEARS.map(y => `<th>${y}</th>`).join('')}</tr>${dev.map(x => `<tr><td>${x.name}</td>${x.years.map(v => `<td>${v > 0.5 ? short(v) : ''}</td>`).join('')}</tr>`).join('')}
+    <tr><th>Total</th>${YEARS.map((_, i) => `<th>${short(dev.reduce((s, x) => s + x.years[i], 0))}</th>`).join('')}</tr>`;
+  $('run-sum').innerHTML = sums([['Rent received', short(run.income)], ['OPEX', short(run.total)], ['Left', short(run.left)]]);
+  $('run').innerHTML = bars([...run.costs].sort((a, b) => b.total - a.total), run.total);
+  $('run-note').innerHTML = `What is left pays the loan, ${short(r.debt)} a year, before the investor. ${per && !r.offices && !r.shops
+    ? `The costs are ${money(run.total / per)} per home${r.cra ? ', with the tax exemption on' : ''}. A US survey found <a href="https://www.irem.org/file%20library/globalnavigation/learning/tools/irem-income-expense-iq-national-summary-24.pdf">$7,981 per home in 2024</a>.` : ''}`;
+  $('run-years').innerHTML = `<tr><th>Year</th><th>Rent</th><th>Costs</th><th>Loan</th><th>Left</th></tr>${yearly(r).map(y => `<tr><td>${y.year}</td><td>${short(y.income)}</td><td>${short(y.costs)}</td><td>${short(y.loan)}</td><td>${short(y.left - y.loan)}</td></tr>`).join('')}`;
 }
 
 const floorName = v => (v === 1 ? 'ground floor' : `level ${v}`);
@@ -388,7 +407,8 @@ export function openBuilding(id) {
   state = load();
   $('name').innerHTML = site.name; $('address').textContent = site.address;
   $('notes').innerHTML = site.notes;
-  $('cost-note').innerHTML = `<b>Construction, $${site.finance.inputs.hard} per SF.</b> ${site.cost.text} Compare the six buildings under Sources.`;
+  $('cost-note').innerHTML = `<b>Construction, $${site.finance.inputs.hard} per SF.</b> ${site.cost.text} Compare the six buildings under Costs.`;
+  $('cost-why').textContent = `Construction, $${site.finance.inputs.hard} per SF. ${site.cost.text}`;
   $('cost-table').innerHTML = `<tr><th>Building</th><th>$/SF</th><th>Comes from</th></tr>${Object.values(SITES).map(s => `<tr${s === site ? ' class="on"' : ''}><td>${s.name}</td><td>${s.finance.inputs.hard}</td><td>${s.cost.from}</td></tr>`).join('')}`;
   $('cost-range').textContent = `$${LOCAL_RANGE[0]} to $${LOCAL_RANGE[1]}`;
   $('pictures').innerHTML = site.pictures.map(([src, w, h, text]) => `<figure><a href="${src}" target="_blank" rel="noopener"><img src="${src}" ${w ? `width="${w}" height="${h}"` : ''} loading="lazy" alt="${text.replace(/<[^>]*>/g, '')}"></a><figcaption>${text}</figcaption></figure>`).join('');

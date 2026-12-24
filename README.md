@@ -27,6 +27,7 @@ There is no build step: the site is plain HTML, CSS and JavaScript. Whatever lan
 | `src/app.js` | Building page |
 | `src/superior.js`, `src/rockefeller.js`, `src/warner-swasey.js`, `src/richman.js`, `src/payne.js`, `src/old-river.js` | One building each: floors, homes, fixed rooms, costs, pictures and sources |
 | `src/model.js` | Financial model and shared starting inputs |
+| `src/breakdown.js` | Splits the model's totals into development and running costs, by year |
 | `src/costs.js` | Local range of conversion costs, used where a building has no published cost |
 | `src/layout.js` | How a unit mix is fitted on the floors |
 | `src/massing.js` | Simple exteriors for buildings without a Rhino model |
@@ -47,4 +48,4 @@ Copy `src/warner-swasey.js`, change the measurements, rooms, costs and sources, 
 
 Map: OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. Building photos: Wikimedia Commons, trimmed to fit; authors and licenses are in `src/buildings.js` on each card and under each picture, and the photos keep their own licenses. Libraries in `vendor/`: three.js (MIT) and MapLibre GL JS (BSD 3-Clause).
 
-This is an academic study, not an appraisal or investment advice. Sources and simplifications are in the site's **Sources** tab.
+This is an academic study, not an appraisal or investment advice. Sources and simplifications are at the end of the site's **Costs** tab.

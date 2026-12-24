@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mixAreas, allowedTypes, unitId, unitArea } from '../src/layout.js';
 import { page, stamp } from '../tools/version.mjs';
 import { calc, DEFAULTS } from '../src/model.js';
+import { development, running, yearly } from '../src/breakdown.js';
 import { layouts, unitSize } from '../src/furniture.js';
 import superior from '../src/superior.js';
 import rockefeller from '../src/rockefeller.js';
@@ -125,3 +126,15 @@ test('furniture stays inside the home, off the walls and out of the way of the d
 });
 
 test('the version stamp is up to date (run npm run version)', () => assert.equal(stamp(page()), page()));
+
+test('the cost lines add up to the model, year by year', () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1, `${a} and ${b}`);
+  for (const s of SITES) for (const use of ['mix', 'com']) for (const lihtc of [false, true]) for (const extra of [{}, { hard: 0 }, { price: 9e7 }]) {
+    const p = { ...DEFAULTS, ...s.finance.inputs, aff: 60, ...extra }, r = calc(p, { ...T, lihtc }, mixAreas(s.layout.solve(use === 'com' ? null : s.layout.projectMix, use).units), s.finance);
+    const lines = development(r, s.finance.sf), run = running(r);
+    near(lines.reduce((a, x) => a + x.total, 0), r.cost);
+    [0.039, 0.647, 0.314].forEach((x, i) => near(lines.reduce((a, l) => a + l.years[i], 0), x * r.cost));
+    for (const l of lines) { near(l.years.reduce((a, b) => a + b), l.total); assert.ok(l.years.every(v => v > -0.01), l.name); }
+    near(run.left, r.noi); near(yearly(r)[0].left, r.noi);
+  }
+});
