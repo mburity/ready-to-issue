@@ -28,3 +28,20 @@ export function shopFloor(x0, y0, x1, y1) {
   for (let x = x0 + 5; x + 6 < x1; x += 12) for (let y = y0 + 6; y + 6 < y1 - 4; y += 9) out.push(i++ % 3 ? ['shelf', x, y, x + 6.5, y + 2.6, 0, 3.4] : ['white', x + 1, y - 0.6, x + 5.4, y + 3.4, 2.2, 2.5]);
   return out;
 }
+
+export const STALL = 9;                              // width of a parking place, in feet
+
+/**
+ * Parking on the open part of a parcel. lot: { ground: [outline], lawn: [outline], rows: [{ x0, x1, y0, y1, nose: 1 or -1, skip: [[from, to]] }] }.
+ * Each row is filled with stalls of 9 feet, except where it is skipped for a driveway.
+ */
+export function stalls({ rows, edge }) {
+  return rows.flatMap(({ x1, y0, y1, nose, skip = [] }) => {
+    const out = [], from = Math.max(edge(y0), edge(y1));
+    for (let x = x1 - STALL; x >= from; x -= STALL) if (!skip.some(([a, b]) => x < b && x + STALL > a)) out.push({ x0: x, y0, y1, nose });
+    return out;
+  });
+}
+
+/** Seats of a terrace: four at each table and in each lounge, two at each stool pair of the kiosk. */
+export const seats = ({ tables, lounges, stools }) => tables.length * 4 + lounges.length * 4 + stools;

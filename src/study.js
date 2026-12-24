@@ -21,7 +21,7 @@ const inside = (pts, x, y) => pts.reduce((on, [x0, y0], i) => { const [x1, y1] =
  */
 export const room = (name, at, ...doors) => ({ name, pts: Array.isArray(at[0]) ? at : [[at[0], at[1]], [at[2], at[1]], [at[2], at[3]], [at[0], at[3]]], doors: doors.map(d => (Array.isArray(d) ? d : [d])) });
 const RETAIL = /shop|restaurant|market|^anchor|^food hall|^cinema/i, MALL = /^(mall|anchor|food hall|cinema)/i;     // MALL: rented as part of a shopping mall, not as a shop on the street
-const kindOf = name => (/^stair/i.test(name) ? 'stair' : /^elevator/i.test(name) ? 'lift' : RETAIL.test(name) ? 'retail' : /lobby|concourse|hall$/i.test(name) ? 'lobby' : /courtyard|^atrium/i.test(name) ? 'court' : /^open to/i.test(name) ? 'void' : 'support');
+const kindOf = name => (/^stair/i.test(name) ? 'stair' : /^elevator/i.test(name) ? 'lift' : RETAIL.test(name) ? 'retail' : /lobby|concourse|hall$|bistro|^rooftop bar/i.test(name) ? 'lobby' : /courtyard|^atrium/i.test(name) ? 'court' : /^open to/i.test(name) ? 'void' : 'support');
 
 const DOOR = 3, LIFT_DOOR = 4;
 /** Openings in the walls of a room: [vertical?, line, start, end]. */
@@ -93,6 +93,8 @@ function furnish(name, w, d) {
     ...(d > 17 ? every(1, w - 1, 8, u => [['dark', u + 3, d - 14, u + 4.6, d - 10, 0, 1.5], ['metal', u + 1.4, d - 10, u + 6.2, d - 9.6, 0, 3.6]]) : []), ...(d > 24 ? every(1, w - 1, 6, u => [['accent', u + 1.8, 4.6, u + 4, 10.6, 0, 0.1]]) : [])];
   if (is(/administration/i)) return [...every(1, w - 1, 9, u => [...table(u + 1, d - 7, u + 7, d - 4.4, 1), ['white', u + 2.6, d - 5.4, u + 4.6, d - 4.9, 2.46, 3.7]]), [...shelves(1, d - 1.8, w - 1, d - 0.4, Math.max(1, Math.round(w / 5)))]];
   if (is(/lobby/i)) return [...every(1, d - 6, 13, v => sofaSet(1.4, v + 1)), [['wood', w - 4.4, d * 0.5, w - 1.4, d * 0.5 + 9, 0, 3.4]], plant(w - 2, 4), plant(w - 2, d - 3)];
+  if (is(/bistro|^rooftop bar/i)) return [];
+  if (is(/kitchen/i)) return [...every(0.4, w - 0.4, 3, u => [['metal', u, d - 2.6, u + 2.9, d - 0.4, 0, 3]]), ...(d > 9 ? [[['metal', 2, d / 2 - 1, w - 2, d / 2 + 1, 0, 3]]] : [])];
   if (is(/meeting/i)) return every(3, d - 3, 11, v => every(2, w - 2, 15, u => table(u + 2.5, v + 3.8, u + 12.5, v + 7.2, 3))).flat();
   if (is(/lounge|community/i)) return [...every(1, w - 1, 13, u => sofaSet(u + 1, d - 12.4)), ...(d > 24 ? every(1, w - 1, 13, u => table(u + 2, d - 20, u + 11, d - 17, 3)) : []), plant(1.6, 1.8)];
   if (is(/mail|parcel/i)) return [...every(0.4, w - 0.4, 3, u => shelves(u, d - 2.2, u + 3, d - 0.4, 1)), ...(d > 12 ? [table(w / 2 - 3, d / 2 - 1.4, w / 2 + 3, d / 2 + 1.4, 2)] : [])];
@@ -321,11 +323,11 @@ export function study(given) {
   const rented = list => Math.round(sum(list.filter(r => kindOf(r.name) === 'retail'), r => areaOf(r.pts)));
   const trees = b.trees ?? every(14, W - 8, 27).filter(x => Math.abs(x - (b.door ?? -99)) > 9).map(x => [x, -9]);
   return {
-    id: b.id, design: b.design, tab: b.tab, homes, redraw: mixes => study({ ...given, mixes }), footprint: { blocks: solidAt(2), courts: [...(b.decks ?? []), ...gardens], atria: [...tall, ...(b.glazed ? holes : [])] }, openings: [...wells.map(c => [...c.slice(0, 4), c[4] ?? 2, ...(c[5] ? [c[5]] : [])]), ...(b.atrium ? b.decks.map(c => [...c, 1]) : [])], yard: Math.min(...gardens.map(c => c[4] ?? 2), 99), name: b.name, address: b.address, size: b.size, height: b.height ?? top + 4, streets: b.streets ?? ['S'], trees, view: b.view ?? [-0.6, 0.35, 0.9], levels, top, windows,
+    id: b.id, design: b.design, tab: b.tab, outdoor: b.outdoor, homes, redraw: mixes => study({ ...given, mixes }), footprint: { blocks: solidAt(2), courts: [...(b.decks ?? []), ...gardens], atria: [...tall, ...(b.glazed ? holes : [])] }, openings: [...wells.map(c => [...c.slice(0, 4), c[4] ?? 2, ...(c[5] ? [c[5]] : [])]), ...(b.atrium ? b.decks.map(c => [...c, 1]) : [])], yard: Math.min(...gardens.map(c => c[4] ?? 2), 99), name: b.name, address: b.address, size: b.size, height: b.height ?? top + 4, streets: b.streets ?? ['S'], trees, view: b.view ?? [-0.6, 0.35, 0.9], levels, top, windows,
     layout: makeLayout({ windows, upper, strips: floor => homes.find(h => h.levels.includes(floor))?.strips ?? [], flex, project, projectMix, groundStrips, groundMixes: below, ...(b.tab === 'hotel' && { guests: groundStrips }) }),
     residentialMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n + sum(below, m => m[k] ?? 0)])),
     solid: (x, y, level) => [...solidAt(level), ...(level === 1 ? decks : [])].some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1) && !above(level).some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1), plan, exterior, shell: b.shell, colors: b.colors, context: b.context,
-    finance: { sf: b.sf, retail: rented(b.ground.rooms.filter(r => !MALL.test(r.name))), ...(b.mall && { mall: rented(b.ground.rooms.filter(r => MALL.test(r.name))) + sum(levels.map((_, i) => i + 1).slice(1), l => rented(b.rooms?.(l) ?? [])) }), inputs: { price: b.price, hard: START_COST, ...b.inputs }, published: b.published },
+    finance: { sf: b.sf, retail: rented(b.ground.rooms.filter(r => !MALL.test(r.name))), ...(b.mall && { mall: rented(b.ground.rooms.filter(r => MALL.test(r.name))) + sum(levels.map((_, i) => i + 1).slice(1), l => rented(b.rooms?.(l) ?? [])) }), ...(b.bistro && { bistro: b.bistro }), inputs: { price: b.price, hard: START_COST, ...b.inputs }, published: b.published },
     cost: b.cost ?? 'No cost has been published for this building.', start: b.start ?? {}, pictures: b.pictures, notes: b.notes,
   };
 }

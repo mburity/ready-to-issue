@@ -342,3 +342,11 @@ test('Leisy Bottling Plant: Commercial is a hotel in the whole building, with ro
     assert.equal(r.n, 0); assert.equal(r.offices, 0); assert.equal(r.rooms, units.length); assert.equal(new Set(units.map(unitId)).size, units.length);
   }
 });
+
+test('the bar and bistro sells all year inside and in season on the terrace, and its lines add up', () => {
+  const bistro = { inside: 30, terrace: 40, sf: 800 }, mix = mixAreas([]), run = (more = {}, p = {}) => calc({ ...DEFAULTS, ...p }, T, { ...mix, st: { n: 20, sf: 500 } }, { sf: 20000, retail: 0, ...more });
+  const none = run(), r = run({ bistro }), sales = DEFAULTS.bsale * (30 * DEFAULTS.bin + 40 * DEFAULTS.bout);
+  assert.ok(Math.abs(r.cafeSales - sales) < 1e-6 && none.cafeSales === 0);
+  assert.ok(Math.abs(development(r).reduce((s, x) => s + x.total, 0) - r.cost) < 1 && Math.abs(running(r).noi - r.noi) < 1);
+  for (const [k, v] of [['bin', 0], ['bout', 0], ['bsale', 10], ['bcost', 95], ['bfit', 9000], ['bcap', 20]]) assert.ok(run({ bistro }, { [k]: v }).irr < r.irr, k);
+});

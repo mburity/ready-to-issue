@@ -7,6 +7,7 @@ import { table } from './fittings.js';
 import { merge } from './boxes.js';
 import { apart } from './massing.js';
 import * as textures from './textures.js';
+import { outdoors } from './outdoors.js';
 import { daylight } from './daylight.js';
 import PARCELS from './parcels.js';
 
@@ -70,7 +71,7 @@ export function createScene(canvas, handlers) {
   scene.add(world);
 
   const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 70);
-  let building = null, shell = new THREE.Group(), proxy = null, context = null, site = null, parcel = null, cuts = [], solids = [], garden = null, high = 70, loads = 0;
+  let building = null, shell = new THREE.Group(), proxy = null, context = null, site = null, parcel = null, cuts = [], solids = [], garden = null, around = null, high = 70, loads = 0;
 
   /** Swaps the building: a surveyed shell from a file, or a simple one drawn from its measurements. */
   async function load(next) {
@@ -79,11 +80,11 @@ export function createScene(canvas, handlers) {
     if (next.shell) parts.push(...(await readShell(next.shell)).filter(([name]) => !boxes?.[name] || !['slab', 'roof'].includes(name)));
     if (turn !== loads) return parts.forEach(([, g]) => g.dispose());
     clearInterior();
-    for (const old of [shell, proxy, context, site, parcel]) if (old) { world.remove(old); old.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); }
-    building = next; high = next.height + 12; shell = new THREE.Group(); proxy = context = parcel = null; cuts = [];
+    for (const old of [shell, proxy, context, site, parcel, around]) if (old) { world.remove(old); old.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); }
+    building = next; high = next.height + 12; shell = new THREE.Group(); proxy = context = parcel = around = null; cuts = [];
     for (const list of Object.values(boxes ?? {})) for (const q of list) high = Math.max(high, q[5] + 2);      // the cut starts above the highest tower
     solids = boxes ? SOLID.flatMap(name => boxes[name] ?? []) : [];
-    const [w, d] = next.size, reach = Math.hypot(w, d) / 2 + next.height * 0.45 + 12;
+    const [w, d] = next.size, reach = Math.hypot(w, d) / 2 + next.height * 0.45 + (next.outdoor?.lot ? 80 : 12);
     world.position.set(-w / 2, 0, d / 2);
     sun.target.position.copy(sky.center.set(0, next.height * 0.35, 0)); sky.distance = reach + 160;
     LIGHT.out.dir.x = Math.abs(LIGHT.out.dir.x) * Math.sign(next.view[0]);         // grazes the side in view, so the front stands out
@@ -108,6 +109,7 @@ export function createScene(canvas, handlers) {
     if (garden) shell.add(garden);
     site = surroundings(next); world.add(site);
     world.add(shell);
+    if (next.outdoor) world.add(around = outdoors(next.outdoor, plane));
     proxy = new THREE.Mesh(new THREE.BoxGeometry(w, d, next.top).translate(w / 2, d / 2, next.top / 2), new THREE.MeshBasicMaterial({ visible: false }));
     world.add(proxy);
     if (next.context) {
@@ -442,9 +444,11 @@ function leaves(list, look) {
 }
 
 /** Street, sidewalk and trees around a building. */
-function surroundings({ size, streets = ['S'], trees = [] }) {
-  const group = new THREE.Group(), [w, d] = size, margin = 90;
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(w + margin * 2, d + margin * 2).translate(w / 2, d / 2, -0.15), new THREE.MeshBasicMaterial({ map: textures.ground(size, streets, margin), transparent: true, depthWrite: false }));
+function surroundings({ id, size, streets = ['S'], trees = [], outdoor }) {
+  const group = new THREE.Group(), [w, d] = size, margin = 90, wide = outdoor?.lot && PARCELS[id];
+  // a lot in use shows the real streets around it
+  const [x0, y0, x1, y1] = wide ? wide.box : [-margin, -margin, w + margin, d + margin];
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0).translate((x0 + x1) / 2, (y0 + y1) / 2, -0.15), new THREE.MeshBasicMaterial({ map: wide ? textures.parcelGround({ ...wide, lot: [] }) : textures.ground(size, streets, margin), transparent: true, depthWrite: false }));
   plane.renderOrder = 1; group.add(plane); group.userData.ground = plane;
   const trunks = [], leaves = [], tree = new THREE.Group(), blob = new THREE.IcosahedronGeometry(1, 2);
   trees.forEach(([x, y], i) => {

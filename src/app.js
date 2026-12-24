@@ -161,6 +161,7 @@ const INPUTS = [
     ['lihtcPrice', 'LIHTC equity price ($ per $1 of credit)', 0.001, 1.5], ['tmudPrice', 'TMUD price ($ per $1 of credit)', 0.01, 1], ['city', 'City loan ($)', 100000], ['grant', 'Grants ($)', 100000], ['goal', 'Target IRR and discount rate (%)', 0.5, 50]]],
   ['Hotel', [...Object.entries(ROOMS).map(([k, x]) => ['h' + k, `${x.name} ($ per night)`, 1]), ['hocc', 'Occupancy (%)', 1, 100], ['hcost', 'Operating expenses, before property tax (% of revenue)', 1, 100], ['hffe', 'Furniture and equipment ($ per 330 SF room)', 500], ['hopen', 'Pre-opening and working capital ($ per room)', 500], ['hcap', 'Exit cap rate (%)', 0.1, 50]], 'hotel'],
   ['Shopping mall (our estimates)', [['mr', 'Rent ($/SF per year)', 0.01], ['mvac', 'Vacancy (%)', 1, 100], ['mex', 'Operating expenses not repaid by tenants ($/SF per year)', 0.5], ['mfit', 'Fit-out and escalators ($/SF)', 1]], 'mall'],
+  ['Bar, bistro and café (our estimates)', [['bin', 'Days open a year, inside', 5, 365], ['bout', 'Days open a year, terrace', 5, 365], ['bsale', 'Sales per seat and day ($)', 1], ['bcost', 'Operating expenses (% of sales)', 1, 100], ['bfit', 'Fit-out and equipment ($ per seat)', 100], ['bcap', 'Exit cap rate (%)', 0.1, 50]], 'cafe'],
   ['Offices', [['or', 'Rent ($/SF per year)', 0.01], ['ovac', 'Vacancy (%)', 1, 100], ['oex', 'Operating expenses ($/SF per year)', 0.5], ['ocap', 'Exit cap rate (%)', 0.1, 50]]],
 ];
 
@@ -320,7 +321,8 @@ function render() {
   $('steppers').hidden = com; $('hotel').classList.toggle('whole', inn);
   const { mall } = site.finance;
   $('work').textContent = com ? '' : [...WORK.filter(k => areas[k].n).map(k => `${areas[k].n} ${k === 'of' ? 'office' : 'shop'}${areas[k].n > 1 ? 's' : ''}, ${nf(areas[k].n * areas[k].sf)} SF`), ...(mall ? [`Shopping mall${r.mall ? '' : ', empty'}, ${nf(mall)} SF`] : [])].join(' · ');
-  $('f-mall').hidden = !mall;
+  $('f-mall').hidden = !mall; $('f-cafe').hidden = $('cafe').hidden = !site.finance.bistro;
+  if (site.finance.bistro) $('cafe').textContent = `Bar, bistro and café on level 2: ${site.finance.bistro.inside} seats inside, ${site.finance.bistro.terrace} on the terrace, ${short(r.cafeSales)} in sales a year`;
   for (const k of KEYS) {
     if (document.activeElement !== $('n-' + k) || +$('n-' + k).value !== mix[k]) $('n-' + k).value = mix[k];
     $('sf-' + k).textContent = mix[k] ? `${nf(areas[k].sf)} SF avg` : 'none';
