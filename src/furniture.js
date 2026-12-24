@@ -486,6 +486,31 @@ const SHOP = [
   }],
 ];
 
+const GUEST = [
+  ['King bed', s => {
+    const { w, d } = s, shallow = d < 18, v = shallow ? d - 6.4 : Math.min(d - 6.4, 10.2);
+    back(s); s.closet(w - 2.2, 4.4, w - 0.35, 7.6);
+    if (shallow) { s.bed(w - 0.3, v, -1, 5); s.desk(6.6, 1, 8.6, 5, 'R'); s.desk(0.4, d - 5, 2.4, d - 1, 'R'); return; }
+    s.bed(0.3, v); s.may([w - 1.7, v + 0.2, w - 0.3, v + 4.8], (...r) => { s.box('wood', ...r, 2); s.box('dark', w - 0.5, v + 0.6, w - 0.36, v + 4.4, 2, 2.1); });
+    if (d - v > 10.5) { s.may([0.5, d - 4.6, 3.1, d - 2], (...r) => { s.box('accent', ...r, 1.35); s.box('accent', r[0], r[1], r[0] + 0.7, r[3], 1.2, 1.36); }); s.may([3.8, d - 3.9, 5.2, d - 2.5], (...r) => s.box('wood', ...r, 1.6)); s.desk(w - 2.4, d - 6, w - 0.4, d - 1.6, 'L'); }
+    s.plant(w - 1.6, d - 1.6);
+  }],
+  ['Two queen beds', s => {
+    const { w, d } = s, v = 9.9;
+    if (d < 22.6) return false;
+    back(s); s.closet(w - 2.2, 4.4, w - 0.35, 7.6); s.bed(0.3, v, 1, 4.6); s.bed(0.3, v + 6.6, 1, 4.6);
+    s.may([w - 1.7, v + 3, w - 0.3, v + 8.4], (...r) => { s.box('wood', ...r, 2); s.box('dark', w - 0.5, v + 3.6, w - 0.36, v + 7.8, 2, 2.1); });
+    s.desk(w - 2.4, d - 5.6, w - 0.4, d - 1.6, 'L');
+  }],
+  ['King bed and sofa', s => {
+    const { w, d } = s, v = 10.2;
+    if (d < 23) return false;
+    back(s); s.closet(w - 2.2, 4.4, w - 0.35, 7.6); s.bed(0.3, v);
+    s.may([w - 1.7, v + 0.2, w - 0.3, v + 4.8], (...r) => { s.box('wood', ...r, 2); s.box('dark', w - 0.5, v + 0.6, w - 0.36, v + 4.4, 2, 2.1); });
+    s.living(0, w, Math.max(v + 6, d - 8.4), d - 0.4, 'L');
+  }],
+];
+
 /** Main part of an L-shaped home when every bedroom is in the wing. */
 const LIVING = [
   ['Open living room', s => {
@@ -524,7 +549,7 @@ export function wingLayout(unit) {
   return { boxes: s.boxes, walls: s.walls, doors: s.doors };
 }
 
-const PLANS = { st: STUDIO, b1: ONE, b2: TWO, b3: THREE, b4: FOUR, living: LIVING, of: OFFICE, sh: SHOP };
+const PLANS = { st: STUDIO, b1: ONE, b2: TWO, b3: THREE, b4: FOUR, living: LIVING, of: OFFICE, sh: SHOP, ho: GUEST };
 const known = new Map();
 /** Every interior layout that fits a unit: [{ name, boxes, walls, doors }]. The first one is the default. */
 export function layouts(unit) {

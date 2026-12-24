@@ -207,7 +207,7 @@ export const COMMONS = (file, by, license, url) => `Photo: ${by}, ${url ? `<a hr
 
 /**
  * b: { size, levels, top, blocks, low: { levels, blocks } for lower wings, faces(face) => style of a facade (see massing.js), core: rooms on every level, rooms(level): more rooms,
- *   homes: [{ levels, strips, mix or shares }], courts: [[x0, y0, x1, y1, from]] opened in the blocks, from a level (2 when left out, on the roof of the ground floor), atria: [[x0, y0, x1, y1, from]] open wells under a glass roof with galleries around, glazed: true to cover the courtyards with glass, gardens: [[x0, y0, x1, y1, level]] on the roof of a lower wing, garage: [[side, line, from, to]] car doors, ground: { rooms, strips, flex: [[side, x0, y0, x1, y1, type]] }, columns, door, doorY: place of the entrance, decks: courts that the ground floor runs under (atrium: true leaves its hall open above), extra(bins), price, inputs, … }.
+ *   homes: [{ levels, strips, mix or shares }], courts: [[x0, y0, x1, y1, from]] opened in the blocks, from a level (2 when left out, on the roof of the ground floor), atria: [[x0, y0, x1, y1, from]] open wells under a glass roof with galleries around, glazed: true to cover the courtyards with glass, gardens: [[x0, y0, x1, y1, level]] on the roof of a lower wing, garage: [[side, line, from, to]] car doors, ground: { rooms, strips, flex: [[side, x0, y0, x1, y1, type]] }, columns, door, doorY: place of the entrance, decks: courts that the ground floor runs under (atrium: true leaves its hall open above), extra(bins), price, inputs, published: a sentence about the real costs behind the inputs, … }.
  */
 export function study(b) {
   const [W, D] = b.size, { levels, top } = b, low = b.low?.levels ?? 0, holes = b.courts ?? [], gardens = [...holes, ...(b.gardens ?? [])], yard = level => gardens.filter(c => (c[4] ?? 2) === level);
@@ -288,7 +288,7 @@ export function study(b) {
     layout: makeLayout({ windows, upper, strips: floor => homes.find(h => h.levels.includes(floor)).strips, flex, project, projectMix, groundStrips }),
     residentialMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n + sum(below, m => m[k] ?? 0)])),
     solid: (x, y, level) => [...solidAt(level), ...(level === 1 ? decks : [])].some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1) && !above(level).some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1), plan, exterior, shell: b.shell, colors: b.colors, context: b.context,
-    finance: { sf: b.sf, retail: Math.round(sum(b.ground.rooms.filter(r => kindOf(r.name) === 'retail'), r => areaOf(r.pts))), inputs: { price: b.price, hard: START_COST, ...b.inputs } },
+    finance: { sf: b.sf, retail: Math.round(sum(b.ground.rooms.filter(r => kindOf(r.name) === 'retail'), r => areaOf(r.pts))), inputs: { price: b.price, hard: START_COST, ...b.inputs }, published: b.published },
     cost: b.cost ?? 'No cost has been published for this building.', start: b.start ?? {}, pictures: b.pictures, notes: b.notes,
   };
 }
