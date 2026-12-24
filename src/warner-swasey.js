@@ -85,7 +85,7 @@ export default {
   plan: level => (level === 1 ? GROUND : UPPER),
   exterior, colors: { brick: 0x7f453b, stone: 0xcfc0a2, pale: 0xe4e5e8 },
   context: { pts: [[238, 58.5], [238, 204], [257, 204], [351, 88], [277, 86], [277, 58.5]], height: 44 },
-  finance: { sf: W * D * 5, retail: Math.round(area(west) + area(east)), inputs: { price: 2236134, hard: START_COST, ast: 760, ab1: 809, ab2: 967, ab3: 1071 } },
+  finance: { sf: W * D * 5, retail: Math.round(area(west) + area(east)), inputs: { price: 2236134, hard: START_COST, ast: 760, ab1: 809, ab2: 967, ab3: 1071, ab4: 1195 } },
   cost: 'The 2021 proposal of the developer to the state points to about $274, before inflation.',
   start: { t: { lihtc: true }, p: { aff: 100 } },
   pictures: [

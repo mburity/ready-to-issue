@@ -1,7 +1,7 @@
 :root{
   color-scheme:light;
   --ink:#1d1d1f;--mut:#5f5f66;--line:rgba(0,0,0,.09);--fill:rgba(118,118,128,.12);--blue:#0071e3;--link:#0062c4;--green:#2fb457;--red:#c9342b;
-  --st:#bcd7ff;--b1:#bfe8d2;--b2:#d9ccff;--b3:#ffc9d8;--of:#a6dfe4;--sh:#ffd9b8;--retail:#ffd9b8;--support:#dfe3ea;--stair:#b3bdce;
+  --st:#bcd7ff;--b1:#bfe8d2;--b2:#d9ccff;--b3:#ffc9d8;--b4:#f3e08f;--of:#a6dfe4;--sh:#ffd9b8;--retail:#ffd9b8;--support:#dfe3ea;--stair:#b3bdce;
   --glass:rgba(255,255,255,.55);--gap:18px;--left:272px;--right:364px;
 }
 *{box-sizing:border-box}
@@ -137,7 +137,7 @@ legend{font-size:13px;font-weight:600;padding:0;margin-bottom:8px}
 #card.edit{width:338px;pointer-events:auto}
 #card .seg{display:flex;margin:8px 0}#card .seg+.seg{margin-top:-2px}#card .seg button{padding:6px 4px;font-size:12px}#card .seg button:disabled{opacity:.35;cursor:default}
 #card p{font-size:12px;color:var(--mut);margin-top:8px}
-#card .plans{align-items:center}#card .plans .seg{margin:0;min-width:120px}#card .plan{margin-top:3px;margin-bottom:8px}#card .link{font-size:12px;padding:0}
+#card .plans{align-items:center}#card .plans .seg{margin:0;min-width:120px}#card .plan{margin-top:3px;margin-bottom:8px}#card .link{font-size:12px;padding:0}#card .join{display:flex;justify-content:space-between;gap:10px}#card .wide{margin:10px 0 2px;width:100%}
 #card.tiny{width:auto;padding:7px 13px;border-radius:15px}
 
 /* first page */

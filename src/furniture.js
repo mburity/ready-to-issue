@@ -1,4 +1,4 @@
-import { alongX } from './layout.js';
+import { alongX, split, BEDS, SHALLOW } from './layout.js';
 import { chair, legs, stool } from './fittings.js';
 
 // Illustrative partitions and furniture for one unit.
@@ -217,14 +217,14 @@ const corner = long => s => {
 };
 const TWO = [
   ['Bedrooms on both sides', s => {
-    const { w, d } = s, v = d - room(d), b = Math.min(12, Math.max(8.8, (w - 9) / 2 - 0.3)), two = w > 33.5;
-    if (two) { s.bath(0, 6, 8, 'front'); s.bath(6, 12, 8, 'front'); } else back(s);
+    const { w, d } = s, v = d - room(d), b = Math.min(12, Math.max(8.8, (w - 9) / 2 - 0.3));
+    back(s);
     s.kitchenRight(4.6, Math.min(13, v - 0.3)); s.bedroom(0, b, v, 'L'); s.bedroom(w - b, w, v, 'R');
     s.living(b, w - b, d - 8.8, d - 0.6, 'R'); s.dining(w * 0.55, v - 3.4, [0, 0, w, Math.max(v, d - 9)], w > 30 ? 6 : 4);
   }],
   ['Bedrooms side by side', s => {
-    const { w, d } = s, v = d - room(d), b = Math.min(12, Math.max(8.8, (w - 9.6) / 2)), two = w > 33.5;
-    if (two) { s.bath(0, 6, 8, 'front'); s.bath(6, 12, 8, 'front'); } else back(s);
+    const { w, d } = s, v = d - room(d), b = Math.min(12, Math.max(8.8, (w - 9.6) / 2));
+    back(s);
     s.kitchenRight(4.6, Math.min(13.4, d - 9.4)); s.bedroom(0, b, v, 'L'); s.bedroom(b, 2 * b, v, 'L');
     s.living(2 * b, w, d - 8.8, d - 0.6, 'R'); s.dining(w * 0.6, v - 3.4, [0, 0, w, Math.max(v, d - 9)], w > 30 ? 6 : 4); s.plant(2 * b + 0.7, d - 2);
   }],
@@ -236,26 +236,34 @@ const TWO = [
   }],
 ];
 const TWO_CORNER = [['Living room at the corner', corner(false)], ['Long dining table', corner(true)]];
-const THREE = [
-  ['Living room in the middle', s => {
-    const { w, d } = s, v = d - room(d), b = Math.min(12, Math.max(8.8, (w - 10.6) / 3));
-    s.bath(0, 6, 8, 'front'); s.bath(6, 12, 8, 'front'); s.kitchenRight(4.6, Math.min(13, v - 0.3));
-    s.bedroom(0, b, v, 'L'); s.bedroom(b, 2 * b, v, 'L'); s.bedroom(w - b, w, v, 'R');
-    s.living(2 * b, w - b, d - 8.8, d - 0.6, 'R'); s.dining(w * 0.6, 5.4, [0, 0, w, Math.max(v, d - 9)], 6);
-  }],
-  ['Living room at the end', s => {
-    const { w, d } = s, v = d - room(d), b = Math.min(12, Math.max(8.8, (w - 10.6) / 3));
-    s.bath(0, 6, 8, 'front'); s.bath(6, 12, 8, 'front'); s.kitchenRight(4.6, Math.min(13.4, d - 9.4));
-    for (const i of [0, 1, 2]) s.bedroom(i * b, (i + 1) * b, v, 'L');
-    s.living(3 * b, w, d - 8.8, d - 0.6, 'R'); s.dining(w * 0.55, 5.4, [0, 0, w, Math.max(v, d - 9)], 6); s.plant(3 * b + 0.7, d - 2);
-  }],
-  ['Kitchen with island', s => {
-    const { w, d } = s, v = d - room(d), b = Math.min(12, Math.max(8.8, (w - 10.6) / 3));
-    s.bath(0, 6, 8, 'front'); s.bath(6, 12, 8, 'front'); s.kitchenBack(12.6, w - 11, [15, Math.min(w - 13, 24)]);
-    s.bedroom(0, b, v, 'L'); s.bedroom(b, 2 * b, v, 'L'); s.bedroom(w - b, w, v, 'R');
-    s.living(2 * b, w - b, d - 8.8, d - 0.6, 'L'); s.dining(w - 6, v - 4, [0, 0, w, Math.max(v, d - 9)], 6); s.closet(w - 10.4, 0.35, w - 5, 2.2);
-  }],
-];
+/** Homes with three or four bedrooms. One bathroom up to three bedrooms, two for four. */
+const large = n => {
+  const size = s => Math.min(12, Math.max(8.8, (s.w - 10.6) / n)), baths = s => { if (n < 4) return back(s); s.bath(0, 6, 8, 'front'); s.bath(6, 12, 8, 'front'); };
+  return [
+    ['Living room in the middle', s => {
+      const { w, d } = s, v = d - room(d), b = size(s), left = 2, right = n - left;
+      baths(s); s.kitchenRight(4.6, Math.min(13, v - 0.3));
+      for (let i = 0; i < left; i++) s.bedroom(i * b, (i + 1) * b, v, 'L');
+      for (let i = 0; i < right; i++) s.bedroom(w - (i + 1) * b, w - i * b, v, 'R');
+      s.living(left * b, w - right * b, d - 8.8, d - 0.6, 'R'); s.dining(w * 0.6, 5.4, [0, 0, w, Math.max(v, d - 9)], 6);
+    }],
+    ['Living room at the end', s => {
+      const { w, d } = s, v = d - room(d), b = size(s);
+      baths(s); s.kitchenRight(4.6, Math.min(13.4, d - 9.4));
+      for (let i = 0; i < n; i++) s.bedroom(i * b, (i + 1) * b, v, 'L');
+      s.living(n * b, w, d - 8.8, d - 0.6, 'R'); s.dining(w * 0.55, 5.4, [0, 0, w, Math.max(v, d - 9)], 6); s.plant(n * b + 0.7, d - 2);
+    }],
+    ['Kitchen with island', s => {
+      const { w, d } = s, v = d - room(d), b = size(s), k = n < 4 ? 9 : 12.6;
+      if (n > 3 && d < 20.4) return false;
+      baths(s); s.kitchenBack(k, w - 11, [k + 2.4, Math.min(w - 13, k + 11.4)]);
+      for (let i = 0; i < n - 1; i++) s.bedroom(i * b, (i + 1) * b, v, 'L');
+      s.bedroom(w - b, w, v, 'R');
+      s.living((n - 1) * b, w - b, d - 8.8, d - 0.6, 'L'); s.dining(w - 6, v - 4, [0, 0, w, Math.max(v, d - 9)], 6); s.closet(w - 10.4, 0.35, w - 5, 2.2);
+    }],
+  ];
+};
+const THREE = large(3), FOUR = large(4);
 
 /** Wide homes with little depth: every room lines up along the windows. */
 const WIDE_STUDIO = [
@@ -276,6 +284,21 @@ const wideOne = work => s => {
   else { s.living(w - 13, w, d - 8, d - 0.4, 'R'); s.dining(b + 13, d - 4, undefined, 4); }
   s.plant(b + 0.7, d - 2);
 };
+/** Two to four bedrooms in a shallow home: a hall along the corridor, the bedrooms and bathrooms on the windows. */
+const wideLarge = (n, work) => s => {
+  const { w, d } = s, v = 4.4, baths = n > 3 ? 2 : 1, wet = 6.4, b = Math.min(12, (w - 15 - baths * wet) / n), end = n * b + baths * wet;
+  for (let i = 0; i < n; i++) s.bedroom(i * b, (i + 1) * b, v, 'L');
+  for (let i = 0; i < baths; i++) {
+    const u0 = n * b + i * wet, u1 = u0 + wet;
+    s.wallU(v, u0, u1, u1 - GAP - 0.3); s.wallV(u1, v, d);
+    s.box('tile', u0, v, u1, d, 0.06); s.box('white', u0 + 0.4, d - 3, u1 - 0.4, d - 0.4, 0.35, 1); s.box('white', u0 + 0.4, d - 3, u1 - 0.4, d - 0.4, 1);
+    s.box('white', u0 + 0.4, d - 5.6, u0 + 2.4, d - 4, 1.4); s.box('wood', u0 + 0.4, d - 9, u0 + 2.2, d - 6.4, 2.6);
+  }
+  s.clear.push([0, 0.3, end + 3, 3.6]); s.kitchenBack(end + 3.4, w - 5.2);
+  if (work) { s.desk(w - 2.4, d - 6.6, w - 0.4, d - 1.4, 'L'); s.dining(end + 6, d - 4.4, undefined, 4); }
+  else { s.living(Math.max(end, w - 13), w, d - 8, d - 0.4, 'R'); s.dining(end + 4, d - 4, undefined, 4); }
+};
+const WIDE = Object.fromEntries([2, 3, 4].map(n => ['b' + n, [['Bedrooms in a row', wideLarge(n, false)], ['Work corner', wideLarge(n, true)]]]));
 const WIDE_ONE = [['Bedroom at the end', wideOne(false)], ['Work corner', wideOne(true)]];
 
 const pair = (s, u, v) => {                                          // two desks facing each other, two seats a side
@@ -333,15 +356,43 @@ const SHOP = [
   }],
 ];
 
-const PLANS = { st: STUDIO, b1: ONE, b2: TWO, b3: THREE, of: OFFICE, sh: SHOP };
+/** Main part of an L-shaped home when every bedroom is in the wing. */
+const LIVING = [
+  ['Open living room', s => {
+    const { w, d } = s;
+    back(s); s.kitchenRight(4.6, Math.min(12.8, d - 8.6)); s.living(0, w, d - 8.8, d - 0.6, 'L'); s.dining(w / 2, 12, undefined, w > 20 ? 6 : 4); s.plant(w - 1.8, d - 2);
+  }],
+  ['Living room with a desk', s => {
+    const { w, d } = s;
+    back(s); s.kitchenRight(4.6, Math.min(12.8, d - 8.6)); s.desk(w - 2.4, d - 6.6, w - 0.4, d - 1.4, 'L'); s.living(0, w - 5, d - 8.8, d - 0.6, 'L'); s.dining(w / 2, 12, undefined, 4);
+  }],
+];
+/** The other part of an L: bedrooms on the windows and a hall that opens to the main part, or more desks or shelves. */
+export function wingLayout(unit) {
+  const { wing, type } = unit, [w, d] = unitSize(wing), s = sheet(w, d);
+  s.clear.push([wing.at - 0.4, 0, wing.at + 3.2, 6]); s.doors.push([wing.at + 1.4, 0.6]);
+  if (type === 'of') for (let u = 2.4; u + 6.6 < w; u += 10.5) for (let v = 8; v + 6 < d; v += 9.6) pair(s, u, v);
+  else if (type === 'sh') for (let u = 3; u + 4 < w; u += 8) for (let v = 7; v + 3 < d - 2; v += 7) s.may([u, v, u + 4, v + 3], (...r) => { s.box('wood', ...r, 2.5); s.box('accent', u + 0.5, v + 0.5, u + 1.8, v + 2.4, 0.5, 2.51); });
+  else {
+    const n = split(unit, type).wing, v = d - room(d), b = Math.min(13, w / n);
+    for (let i = 0; i < n; i++) s.bedroom(i * b, (i + 1) * b, v, 'L');
+    if (BEDS[type] > 3) s.bath(0, 6, 8, 'side'); else if (v > 11) { s.closet(0.35, 0.3, 7, 2.2); s.living(0, w * 0.6, 2.6, v - 0.8, 'L'); } else { s.closet(0.35, 0.3, 7, 2.2); s.desk(0.4, 3.6, 2.4, 8, 'R'); }
+    if (w - n * b > 8) { s.living(n * b, w, d - 8.8, d - 0.6, 'R'); s.plant(n * b + 0.7, d - 2); }
+  }
+  return { boxes: s.boxes, walls: s.walls, doors: s.doors };
+}
+
+const PLANS = { st: STUDIO, b1: ONE, b2: TWO, b3: THREE, b4: FOUR, living: LIVING, of: OFFICE, sh: SHOP };
 const known = new Map();
 /** Every interior layout that fits a unit: [{ name, boxes, walls, doors }]. The first one is the default. */
 export function layouts(unit) {
+  if (unit.wing) { const { wing, ...main } = unit, beds = BEDS[unit.type] ? split(unit, unit.type).main : null; return layouts({ ...main, type: beds === null ? unit.type : beds ? 'b' + beds : 'living' }); }
   const [w, d] = unitSize(unit), lit = unit.corner && unit.floor > 1, key = [unit.type, w.toFixed(2), d.toFixed(2), lit, !!unit.extra].join();
   if (known.has(key)) return known.get(key);
   let list = unit.type === 'b2' && lit && d > 22 && w > 26.5 ? [...TWO_CORNER, ...TWO] : PLANS[unit.type];
-  if (d < 18 && w > 24 && unit.type === 'st') list = WIDE_STUDIO;
-  if (d < 18 && w > 30 && unit.type === 'b1') list = WIDE_ONE;
+  if (d < SHALLOW && w > 24 && unit.type === 'st') list = WIDE_STUDIO;
+  if (d < SHALLOW && w > 30 && unit.type === 'b1') list = WIDE_ONE;
+  if (d < SHALLOW && WIDE[unit.type]) list = WIDE[unit.type];
   if (unit.extra && unit.type === 'b2') list = TWO_CORNER;           // the side room opens where the other layouts have a bathroom
   const out = list.flatMap(([name, draw]) => { const s = sheet(w, d); return draw(s) === false ? [] : [{ name, boxes: s.boxes, walls: s.walls, doors: s.doors, solid: s.solid }]; });
   if (known.size > 400) known.clear();

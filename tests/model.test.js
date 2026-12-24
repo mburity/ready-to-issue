@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mixAreas, allowedTypes, unitId, unitArea } from '../src/layout.js';
+import { mixAreas, allowedTypes, unitId, unitArea, joinUnits, isHome } from '../src/layout.js';
 import { page, stamp } from '../tools/version.mjs';
 import { calc, DEFAULTS } from '../src/model.js';
 import { development, running, yearly } from '../src/breakdown.js';
-import { layouts, unitSize } from '../src/furniture.js';
+import { layouts, unitSize, wingLayout } from '../src/furniture.js';
 import superior from '../src/superior.js';
 import rockefeller from '../src/rockefeller.js';
 import warnerSwasey from '../src/warner-swasey.js';
@@ -96,33 +96,71 @@ test('grants lower what the investor puts in and keep the yearly totals consiste
   assert.equal(c.equity, 0);
 });
 
+/** Furniture inside the home and off the walls, and a way from the entry at [u, v] to every door. */
+function walkable(key, w, d, start, { name, boxes, walls, doors }) {
+  const real = boxes.filter(b => b.mat !== 'tile' && b.mat !== 'rug');
+  for (const b of real) {
+    assert.ok(b.u0 >= 0.19 && b.v0 >= 0.19 && b.u1 <= w - 0.19 && b.v1 <= d - 0.19, `${key} ${name}: ${b.mat} leaves the home`);
+    for (const q of walls) assert.ok(!(b.u0 < q[2] - 0.03 && b.u1 > q[0] + 0.03 && b.v0 < q[3] - 0.03 && b.v1 > q[1] + 0.03), `${key} ${name}: ${b.mat} crosses a wall`);
+  }
+  // walk half a foot at a time, as a person 1.6 feet wide
+  const g = 0.25, r = 0.8, W = Math.ceil(w / g), D = Math.ceil(d / g), things = [...walls, ...real.filter(b => b.z1 > 0.4).map(b => [b.u0, b.v0, b.u1, b.v1])], block = new Uint8Array(W * D);
+  for (const [a, b, c, e] of [...things, [-9, -9, 0.2, d + 9], [w - 0.2, -9, w + 9, d + 9], [-9, d - 0.2, w + 9, d + 9]]) for (let i = Math.max(0, Math.ceil((a - r) / g - 0.5)); i < Math.min(W, (c + r) / g - 0.5); i++) for (let j = Math.max(0, Math.ceil((b - r) / g - 0.5)); j < Math.min(D, (e + r) / g - 0.5); j++) block[i + j * W] = 1;
+  const next = [Math.floor(start / g) + W * 4];
+  assert.ok(!block[next[0]], `${key} ${name}: entry blocked`);
+  while (next.length) {
+    const p = next.pop(), i = p % W;
+    if (p < 0 || p >= W * D || block[p]) continue;
+    block[p] = 2; if (i) next.push(p - 1); if (i < W - 1) next.push(p + 1); next.push(p - W, p + W);
+  }
+  for (const [x, y] of doors) assert.equal(block[Math.floor(x / g) + W * Math.floor(y / g)], 2, `${key} ${name}: no way to the door at ${x.toFixed(1)}, ${y.toFixed(1)}`);
+  return (x, y) => block[Math.floor(x / g) + W * Math.floor(y / g)] === 2;
+}
+
 test('furniture stays inside the home, off the walls and out of the way of the doors', () => {
   const seen = new Set();
-  for (const s of SITES) for (const mix of [s.layout.projectMix, s.residentialMix, { st: 6, b1: 8, b2: 6, b3: 3 }]) for (const use of ['mix', 'res', 'com']) for (const u of s.layout.solve(mix, use)?.units ?? []) for (const type of allowedTypes(u)) {
+  for (const s of SITES) for (const mix of [s.layout.projectMix, s.residentialMix, { st: 6, b1: 8, b2: 6, b3: 3, b4: 2 }]) for (const use of ['mix', 'res', 'com']) for (const u of s.layout.solve(mix, use)?.units ?? []) for (const type of allowedTypes(u)) {
     const unit = { ...u, type }, [w, d] = unitSize(unit), key = [type, w.toFixed(1), d.toFixed(1), u.corner && u.floor > 1].join();
     if (seen.has(key)) continue;
     seen.add(key);
     const list = layouts(unit); assert.ok(list.length, key);
-    if (type.length === 2 && 'sb'.includes(type[0]) && type !== 'sh') assert.ok(list.length > 1, `${key} has one layout only`);
-    for (const { name, boxes, walls, doors } of list) {
-      const real = boxes.filter(b => b.mat !== 'tile' && b.mat !== 'rug');
-      for (const b of real) {
-        assert.ok(b.u0 >= 0.19 && b.v0 >= 0.19 && b.u1 <= w - 0.19 && b.v1 <= d - 0.19, `${key} ${name}: ${b.mat} leaves the home`);
-        for (const q of walls) assert.ok(!(b.u0 < q[2] - 0.03 && b.u1 > q[0] + 0.03 && b.v0 < q[3] - 0.03 && b.v1 > q[1] + 0.03), `${key} ${name}: ${b.mat} crosses a wall`);
+    if (isHome(unit)) assert.ok(list.length > 1, `${key} has one layout only`);
+    for (const l of list) walkable(key, w, d, w - 2.8, l);
+  }
+});
+
+test('units that share a wall join into one, with room for its furniture', () => {
+  const seen = new Set(), types = new Set();
+  let corners = 0;
+  for (const s of SITES) for (const [mix, use] of [[s.layout.projectMix, 'mix'], [s.residentialMix, 'res'], [null, 'com']]) {
+    const units = s.layout.solve(mix, use).units, pairs = units.flatMap((a, i) => units.slice(0, i).filter(b => b.floor === a.floor).map(b => [b, a])).filter(joinUnits);
+    const more = pairs.flatMap(p => units.filter(x => x.floor === p[0].floor && !p.includes(x)).map(x => [...p, x])).filter(joinUnits);
+    for (const list of [...pairs, ...more]) {
+      const one = joinUnits(list), [w, d] = unitSize(one);
+      assert.ok(Math.abs(unitArea(one) - list.reduce((sum, u) => sum + unitArea(u), 0)) < 2, unitId(one));
+      assert.ok(allowedTypes(one).includes(one.type), unitId(one));
+      for (const type of allowedTypes(one)) {
+        const unit = { ...one, type }, key = [s.id, unitId(unit), type, w.toFixed(1), d.toFixed(1)].join(), same = [type, w.toFixed(1), d.toFixed(1), unit.corner, unit.wing && [unit.wing.at, ...unitSize(unit.wing)].map(x => x.toFixed(1))].join();
+        if (seen.has(same)) continue;
+        seen.add(same); types.add(type);
+        const plans = layouts(unit); assert.ok(plans.length, key);
+        for (const l of plans) {
+          const reach = walkable(key, w, d, w - 2.8, l);
+          if (unit.wing) assert.ok(reach(w - 1.2, 2.1), `${key} ${l.name}: no way to the wing`);
+        }
+        if (unit.wing) { corners++; const [gw, gd] = unitSize(unit.wing); walkable(key + ' wing', gw, gd, unit.wing.at + 1.4, wingLayout(unit)); }
       }
-      // walk from the entry to every door, half a foot at a time, as a person 1.6 feet wide
-      const g = 0.25, r = 0.8, W = Math.ceil(w / g), D = Math.ceil(d / g), things = [...walls, ...real.filter(b => b.z1 > 0.4).map(b => [b.u0, b.v0, b.u1, b.v1])], block = new Uint8Array(W * D);
-      for (const [a, b, c, e] of [...things, [-9, -9, 0.2, d + 9], [w - 0.2, -9, w + 9, d + 9], [-9, d - 0.2, w + 9, d + 9]]) for (let i = Math.max(0, Math.ceil((a - r) / g - 0.5)); i < Math.min(W, (c + r) / g - 0.5); i++) for (let j = Math.max(0, Math.ceil((b - r) / g - 0.5)); j < Math.min(D, (e + r) / g - 0.5); j++) block[i + j * W] = 1;
-      const next = [Math.floor((w - 2.8) / g) + W * 4];
-      assert.ok(!block[next[0]], `${key} ${name}: entry blocked`);
-      while (next.length) {
-        const p = next.pop(), i = p % W;
-        if (p < 0 || p >= W * D || block[p]) continue;
-        block[p] = 2; if (i) next.push(p - 1); if (i < W - 1) next.push(p + 1); next.push(p - W, p + W);
-      }
-      for (const [x, y] of doors) assert.equal(block[Math.floor(x / g) + W * Math.floor(y / g)], 2, `${key} ${name}: no way to the door at ${x.toFixed(1)}, ${y.toFixed(1)}`);
     }
   }
+  assert.ok(types.has('b4') && corners);
+  const [a, b, c] = ['3-W1', '3-W2', '3-N1'].map(id => project.find(u => unitId(u) === id));
+  assert.equal(joinUnits([a, c]), null); assert.equal(joinUnits([a, { ...b, floor: 4 }]), null);
+});
+
+test('homes have one bathroom up to three bedrooms and two with four', () => {
+  const baths = (type, w, d) => layouts({ type, side: 'S', floor: 2, x0: 0, x1: w, y0: 0, y1: d }).map(l => l.boxes.filter(b => b.mat === 'tile').length);
+  for (const [type, w, n] of [['st', 20, 1], ['b1', 26, 1], ['b2', 40, 1], ['b3', 50, 1], ['b4', 56, 2]]) assert.deepEqual([...new Set(baths(type, w, 26))], [n], type);
+  assert.deepEqual([...new Set(baths('b3', 58, 15.4))], [1]); assert.deepEqual([...new Set(baths('b4', 80, 15.4))], [2]);
 });
 
 test('the version stamp is up to date (run npm run version)', () => assert.equal(stamp(page()), page()));

@@ -1,5 +1,5 @@
 import { calc, controlledRent, marketRent, DEFAULTS, MIN_CRA, MIN_LIHTC } from './model.js';
-import { mixAreas, unitArea, unitId, allowedTypes, isHome, TYPES, HOMES as KEYS, WORK } from './layout.js';
+import { mixAreas, unitArea, unitId, allowedTypes, joinUnits, isHome, TYPES, HOMES as KEYS, WORK } from './layout.js';
 import { layouts } from './furniture.js';
 import superior from './superior.js';
 import rockefeller from './rockefeller.js';
@@ -25,15 +25,17 @@ let site = superior;
 const solve = (mix, use) => site.layout.solve(mix, use);
 const defaults = () => ({ ...DEFAULTS, ...site.finance.inputs, ...site.start.p });
 const fresh = () => ({
-  drawn: KEYS.map(k => site.layout.projectMix[k]).join(),      // tells which drawing the saved changes belong to
+  drawn: ['st', 'b1', 'b2', 'b3'].map(k => site.layout.projectMix[k]).join(),      // tells which drawing the saved changes belong to
   use: 'mix',
   mix: { mix: { ...site.layout.projectMix }, res: { ...site.layout.projectMix, ...site.residentialMix } },
   t: { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true, ...site.start.t },
   p: defaults(), affBefore: null,
   changed: { mix: {}, res: {}, com: {} },     // units whose type was changed one by one: { '3-W1': 'of' }
+  joined: { mix: [], res: [], com: [] },      // units joined into one: [['3-W1', '3-W2']]
   plans: { mix: {}, res: {}, com: {} },       // interior layout picked for a unit: { '3-W1': 2 }
 });
 const store = (version = 5) => `ready-to-issue:${site.id}:${version}`;
+let group = [], adding = false, last = null;         // units picked with Shift, to be joined; last: the one before the view moved
 let state, view = 0, scene = null, solution, result, selected = null;
 
 function load() {
@@ -44,13 +46,13 @@ function load() {
     if (!s && (s = JSON.parse(localStorage.getItem(store(4))))) delete s.p?.hard;
     if (!s) return base;
     // Unit changes saved for an earlier drawing of the building do not fit the new one.
-    if (s.drawn ? s.drawn !== base.drawn : site.redrawn) s.mix = s.changed = s.plans = null;
+    if (s.drawn ? s.drawn !== base.drawn : site.redrawn) s.mix = s.changed = s.plans = s.joined = null;
     const merged = {
       drawn: base.drawn,
       use: USES.includes(s.use) ? s.use : 'mix', affBefore: s.affBefore ?? null,
       mix: { mix: { ...base.mix.mix, ...s.mix?.mix }, res: { ...base.mix.res, ...s.mix?.res } },
       t: { ...base.t, ...s.t }, p: { ...base.p, ...s.p },
-      changed: Object.fromEntries(USES.map(k => [k, { ...s.changed?.[k] }])), plans: Object.fromEntries(USES.map(k => [k, { ...s.plans?.[k] }])),
+      changed: Object.fromEntries(USES.map(k => [k, { ...s.changed?.[k] }])), plans: Object.fromEntries(USES.map(k => [k, { ...s.plans?.[k] }])), joined: Object.fromEntries(USES.map(k => [k, s.joined?.[k] ?? []])),
     };
     return ['mix', 'res'].every(k => solve(merged.mix[k], k)) ? merged : base;
   } catch { return base; }
@@ -59,10 +61,16 @@ const save = () => { try { localStorage.setItem(store(), JSON.stringify(state));
 
 const residentialOnly = (s = state) => s.use === 'res';
 const flags = s => ({ ...s.t, retail: s.t.retail && !residentialOnly(s), retailSpace: !residentialOnly(s) });
-/** Floor layout for the current mix, with the one-by-one changes applied on top. */
+/** Floor layout for the current mix, with the changes made one by one applied on top: types, joined units and interiors. */
 function arrange(s) {
   const base = solve(s.mix[s.use], s.use), changed = s.changed[s.use], plans = s.plans[s.use];
-  return { ...base, units: base.units.map(x => { const id = unitId(x), t = changed[id], y = { ...x, plan: plans[id] ?? 0 }; return t && allowedTypes(x).includes(t) ? { ...y, was: x.type, type: t } : y; }) };
+  const typed = x => { const t = changed[unitId(x)]; return t && t !== x.type && allowedTypes(x).includes(t) ? { ...x, was: x.type, type: t } : x; };
+  let units = base.units.map(typed);
+  for (const ids of s.joined[s.use]) {
+    const parts = ids.map(id => units.find(x => unitId(x) === id)), one = parts.every(Boolean) && joinUnits(parts);
+    if (one) units = [...units.filter(x => !parts.includes(x)), typed(one)];
+  }
+  return { ...base, units: units.map(x => ({ ...x, plan: plans[unitId(x)] ?? 0 })) };
 }
 const evaluate = s => calc(s.p, flags(s), mixAreas(arrange(s).units), site.finance);
 
@@ -85,8 +93,8 @@ const SWITCHES = [
   ['ohio', 'Ohio historic credit', r => short(r.ohio)],
 ];
 const INPUTS = [
-  ['Market rent, $/SF per month', [['rst', 'Studio', 0.01], ['rb1', '1-bedroom', 0.01], ['rb2', '2-bedroom', 0.01], ['rb3', '3-bedroom', 0.01]]],
-  ['Controlled rent, $ per month', [['ast', 'Studio', 1], ['ab1', '1-bedroom', 1], ['ab2', '2-bedroom', 1], ['ab3', '3-bedroom', 1]]],
+  ['Market rent, $/SF per month', [['rst', 'Studio', 0.01], ['rb1', '1-bedroom', 0.01], ['rb2', '2-bedroom', 0.01], ['rb3', '3-bedroom', 0.01], ['rb4', '4-bedroom', 0.01]]],
+  ['Controlled rent, $ per month', [['ast', 'Studio', 1], ['ab1', '1-bedroom', 1], ['ab2', '2-bedroom', 1], ['ab3', '3-bedroom', 1], ['ab4', '4-bedroom', 1]]],
   ['Cost to build', [['price', 'Building purchase ($)', 1000], ['close', 'Closing costs (% of purchase)', 0.5, 100], ['hard', 'Construction ($/SF)', 1], ['cont', 'Contingency (% of construction)', 0.5, 100],
     ['design', 'Design and engineering (% of construction)', 0.5, 100], ['env', 'Environmental cleanup ($/SF)', 0.5], ['legal', 'Legal and title ($/SF)', 0.1], ['permits', 'Permits and approvals ($/SF)', 0.1],
     ['fin', 'Loan fees and interest ($/SF)', 0.5], ['hold', 'Insurance and taxes during the works ($/SF)', 0.5], ['mkt', 'Marketing before opening ($ per home)', 100], ['suits', 'Lawsuits ($)', 10000],
@@ -114,8 +122,13 @@ function buildControls() {
     + '<div class="row sum"><b>Cost after tax credits</b><b id="after"></b></div>';
   $('steppers').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) setMix(b.dataset.k, current()[b.dataset.k] + +b.dataset.d); });
   $('steppers').addEventListener('change', e => { if (e.target.matches('input')) setMix(e.target.dataset.k, Math.max(0, Math.floor(+e.target.value) || 0)); });
-  $('mix-reset').addEventListener('click', () => { if (state.use !== 'com') state.mix[state.use] = fresh().mix[state.use]; state.changed[state.use] = {}; state.plans[state.use] = {}; update(true); });
-  $('card').addEventListener('click', e => { if (!selected) return; const { type, plan, all } = e.target.dataset; if (type) setType(selected, type); else if (plan) setPlan(selected, +plan); else if (all) setPlan(selected, selected.plan, true); });
+  $('mix-reset').addEventListener('click', () => { if (state.use !== 'com') state.mix[state.use] = fresh().mix[state.use]; state.changed[state.use] = {}; state.plans[state.use] = {}; state.joined[state.use] = []; update(true); });
+  $('card').addEventListener('click', e => {
+    if ('join' in e.target.dataset) return join();
+    if (!selected) return;
+    if ('split' in e.target.dataset) return splitUp(selected);
+    if ('more' in e.target.dataset) { adding = true; e.target.outerHTML = '<span>Now click a unit next to it.</span>'; return; }
+    const { type, plan, all } = e.target.dataset; if (type) setType(selected, type); else if (plan) setPlan(selected, +plan); else if (all) setPlan(selected, selected.plan, true); });
   for (const box of ['switches', 'benefits']) $(box).addEventListener('change', e => { if (e.target.dataset.s) { state = toggled(state, e.target.dataset.s, e.target.checked); update(e.target.dataset.s === 'retail'); } });
   $('rate').addEventListener('click', e => {
     if (!e.target.dataset.rate) return;
@@ -175,7 +188,7 @@ function setMix(k, n) {
     }
   }
   while (next[k] > 0 && !solve(next, state.use)) { next[k]--; limited = true; }
-  if (solve(next, state.use)) { state.mix[state.use] = next; state.changed[state.use] = kept; state.plans[state.use] = {}; }
+  if (solve(next, state.use)) { state.mix[state.use] = next; state.changed[state.use] = kept; state.plans[state.use] = {}; state.joined[state.use] = []; }
   update(true);
   if (traded) $('mix-note').textContent = `Made room by removing ${['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][traded[0] - 1]} ${TYPES[traded[1]].name.toLowerCase()}${traded[0] > 1 ? 's' : ''}.`;
   if (limited) $('mix-note').textContent = 'No more room. Reduce another type to make space.';
@@ -222,10 +235,10 @@ function render() {
     minus.disabled = !mix[k]; plus.disabled = com;
   }
   const free = solution.free.reduce((s, f) => s + unitArea(f), 0);
-  const changes = solution.units.filter(x => x.was).length;
+  const changes = solution.units.filter(x => x.was || x.parts).length;
   const plan = com ? 'One open suite on each side of the floor.' : solution.project ? `${site.planNote}${flexible().length ? ` ${site.flexNote}` : ''}` : `Floors redrawn to fit${free > 60 ? `, with ${nf(free)} SF left free` : ''}.`;
   const shared = site.sharedNote?.(solution.units.filter(isHome).length) ?? '';
-  $('mix-note').textContent = `${plan} ${shared} ${changes ? `${changes} ${changes > 1 ? 'units' : 'unit'} changed by you.` : com ? 'Click one to change its use or its layout.' : 'Click a home to change its type or its layout.'}`;
+  $('mix-note').textContent = `${plan} ${shared} ${changes ? `${changes} ${changes > 1 ? 'units' : 'unit'} changed by you.` : com ? 'Click one to change its use or its layout.' : 'Click a home to change its type or its layout.'} Hold Shift and click units side by side to join them.`;
   $('mix-reset').hidden = !changes && !solution.units.some(x => x.plan) && (com || same(state.mix[state.use], fresh().mix[state.use]));
 
   $('irr').textContent = r.irr === null ? 'No return' : pct(r.irr);
@@ -355,7 +368,7 @@ function renderCosts(r) {
 }
 
 const floorName = v => (v === 1 ? 'ground floor' : `level ${v}`);
-function closeCard() { $('card').hidden = true; if (selected) { selected = null; scene?.select(null); } }
+function closeCard() { $('card').hidden = true; adding = false; if (selected || group.length) { selected = null; group = []; scene?.select(); } }
 function showCard(html, x, y, tiny) {
   const c = $('card');
   c.innerHTML = html; c.classList.toggle('tiny', !!tiny); c.classList.remove('edit'); c.hidden = false;
@@ -365,12 +378,12 @@ function showCard(html, x, y, tiny) {
 }
 let cardAt = [0, 0];
 function unitCard() {
-  const unit = selected, a = unitArea(unit), t = unit.type, ok = allowedTypes(unit), w = site.sideWindows?.(unit) ?? null, home = isHome(unit);
+  const unit = selected, a = unitArea(unit), t = unit.type, ok = allowedTypes(unit), w = unit.wing ? null : site.sideWindows?.(unit) ?? null, home = isHome(unit);
   const warn = home && t !== 'st' && w !== null && unit.floor > 1 && w < 2
     ? `<p>${w ? 'It has one window' : 'It has no window'}, so a separate bedroom would need another one.</p>` : '';
   const plans = layouts(unit), now = Math.min(unit.plan, plans.length - 1), others = solution.units.filter(x => x.type === t && x !== unit && layouts(x).some(l => l.name === plans[now].name));
-  const button = k => `<button type="button" data-type="${k}" aria-pressed="${k === t}" ${ok.includes(k) || k === t ? '' : 'disabled title="The size does not fit"'}>${TYPES[k].name}</button>`;
-  showCard(`<b>${home ? 'Home' : TYPES[t].name} ${unit.tag}, ${floorName(unit.floor)}</b>
+  const button = k => `<button type="button" data-type="${k}" aria-pressed="${k === t}" ${ok.includes(k) || k === t ? '' : 'disabled title="The size does not fit"'} aria-label="${TYPES[k].name}">${TYPES[k].name.replace('-bedroom', ' bed')}</button>`;
+  showCard(`<b>${home ? 'Home' : TYPES[t].name} ${unit.tag.replace(/\+/g, ' + ')}, ${floorName(unit.floor)}</b>
     <div class="seg full" role="group" aria-label="Type">${KEYS.map(button).join('')}</div>
     <div class="seg full" role="group" aria-label="Commercial">${WORK.map(button).join('')}</div>
     ${plans.length > 1 ? `<div class="plans"><span>Layout</span><div class="seg" role="group" aria-label="Interior layout">${plans.map((l, i) => `<button type="button" data-plan="${i}" aria-pressed="${i === now}" aria-label="${l.name}" title="${l.name}">${i + 1}</button>`).join('')}</div></div>
@@ -379,12 +392,13 @@ function unitCard() {
     ${home ? `<div><span>Market rent</span><span>${money(marketRent(state.p, t, a))} a month</span></div>
     <div><span>Controlled rent</span><span>${money(controlledRent(state.p, flags(state), t, a))} a month</span></div>${warn}`
     : `<div><span>Rent</span><span>${money(a * (t === 'of' ? state.p.or : state.p.cr) / 12)} a month</span></div>
-    <div><span>Time empty</span><span>${t === 'of' ? nf(state.p.ovac) : 10}%</span></div>${unit.floor > 1 ? '<p>Next to homes, it needs fire-rated walls and the right zoning.</p>' : ''}`}`, ...cardAt);
+    <div><span>Time empty</span><span>${t === 'of' ? nf(state.p.ovac) : 10}%</span></div>${unit.floor > 1 ? '<p>Next to homes, it needs fire-rated walls and the right zoning.</p>' : ''}`}
+    <p class="join"><button type="button" class="link" data-more>Join with another unit</button>${unit.parts ? `<button type="button" class="link" data-split>Split into ${unit.parts.length} units</button>` : ''}</p>`, ...cardAt);
   $('card').classList.add('edit');
 }
 function setType(unit, type) {
-  const id = unitId(unit), changed = { ...state.changed[state.use] }, base = solve(state.mix[state.use], state.use).units.find(x => unitId(x) === id);
-  if (base.type === type) delete changed[id]; else changed[id] = type;
+  const id = unitId(unit), changed = { ...state.changed[state.use] }, original = unit.was ?? unit.type;
+  if (original === type) delete changed[id]; else changed[id] = type;
   const plans = { ...state.plans[state.use] }; delete plans[id]; state.plans[state.use] = plans;
   state.changed[state.use] = changed;
   update(true, true);
@@ -407,7 +421,45 @@ function setPlan(unit, plan, everywhere) {
   $('card').querySelector(`[data-plan="${plan}"]`)?.focus({ preventScroll: true });
 }
 
-function onPick(h, x, y) {
+/** Card for several units picked with Shift. */
+function groupCard() {
+  const one = joinUnits(group.flatMap(u => u.parts ?? [u])), a = group.reduce((s, u) => s + unitArea(u), 0);
+  showCard(`<b>${group.length} units, ${floorName(group[0].floor)}</b><div><span>Together</span><span>${nf(a)} SF, ${nf(a * 0.092903)} m²</span></div>
+    ${one ? `<div><span>Becomes</span><span>${TYPES[one.type].name}</span></div><button type="button" class="wide" data-join>Join into one unit</button>`
+    : '<p>These cannot be joined. They need to share a wall, in a row or around a corner.</p>'}`, ...cardAt);
+  $('card').classList.add('edit');
+}
+function showUnit(id) {
+  selected = solution.units.find(x => unitId(x) === id);
+  scene.select(selected); unitCard();
+}
+function join() {
+  const one = joinUnits(group.flatMap(u => u.parts ?? [u]));
+  if (!one) return;
+  const ids = one.parts.map(unitId), id = unitId(one), use = state.use;
+  state.joined[use] = [...state.joined[use].filter(g => !g.some(x => ids.includes(x))), ids];
+  delete state.changed[use][id]; delete state.plans[use][id];
+  group = []; update(true, true); showUnit(id);
+}
+function splitUp(unit) {
+  const ids = unit.parts.map(unitId), id = unitId(unit), use = state.use;
+  state.joined[use] = state.joined[use].filter(g => !g.some(x => ids.includes(x)));
+  delete state.changed[use][id]; delete state.plans[use][id];
+  update(true, true); showUnit(ids[0]);
+}
+
+function onPick(h, x, y, shift) {
+  const before = selected ?? last;
+  last = null;
+  if (h?.unit && (shift || adding)) {
+    const list = group.length ? group : solution.units.includes(before) && before.floor === h.unit.floor ? [before] : [], more = adding;
+    closeCard(); adding = more; cardAt = [x, y];
+    const next = list.includes(h.unit) ? list.filter(u => u !== h.unit) : [...list, h.unit];
+    if (!next.length) return;
+    if (next.length === 1) { selected = next[0]; scene.select(selected); return unitCard(); }
+    group = next; scene.select(...group);
+    return groupCard();
+  }
   closeCard();
   if (!h) return;
   if (h.floor && !h.unit) return setView(h.floor);
@@ -423,7 +475,7 @@ function label(h, x, y) {
   showCard(name, x, y, true);
 }
 function onHover(h, x, y) {
-  if (selected) return;
+  if (selected || group.length) return;
   if (!h) { $('card').hidden = true; return; }
   if (h.unit) showCard(`${TYPES[h.unit.type].name}, ${nf(unitArea(h.unit))} SF`, x, y, true);
   else if (h.floor) showCard(`Go to ${floorName(h.floor)}`, x, y, true);
@@ -458,7 +510,7 @@ async function showScene(id) {
     started ??= import('./scene.js').then(({ createScene }) => {
       let width = innerWidth;
       const made = createScene($('view'), {
-        onPick, onHover, onMove: closeCard,
+        onPick, onHover, onMove: () => { if (group.length) return; const more = adding; last = selected; closeCard(); adding = more; },   // also runs at the start of a click
         state: () => ({ residentialOnly: residentialOnly(), retail: flags(state).retail, byType }),
       });
       new ResizeObserver(() => { if ($('building').hidden) return; made.setInset(insets(), innerWidth === width); width = innerWidth; }).observe($('stage'));

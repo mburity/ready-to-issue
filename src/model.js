@@ -2,13 +2,13 @@
 export const G = 1.03;
 
 // Gross rent limit at 60% of median income (Cleveland, 2026), utilities included.
-export const LIHTC_CAP = { st: 1102.5, b1: 1181.25, b2: 1417.5, b3: 1638 };
+export const LIHTC_CAP = { st: 1102.5, b1: 1181.25, b2: 1417.5, b3: 1638, b4: 1827 };
 export const MIN_CRA = 25;    // % of controlled homes
 export const MIN_LIHTC = 40;
 
 export const DEFAULTS = {
-  rst: 2.38, rb1: 2.01, rb2: 1.75, rb3: 1.99,   // market, $/SF per month
-  ast: 924, ab1: 1050, ab2: 1274, ab3: 1628,    // controlled, $/month
+  rst: 2.38, rb1: 2.01, rb2: 1.75, rb3: 1.99, rb4: 1.99,   // market, $/SF per month
+  ast: 924, ab1: 1050, ab2: 1274, ab3: 1628, ab4: 1756,    // controlled, $/month
   aff: 25, cr: 16.07, vac: 7,
   price: 1092000, hard: 200, ltv: 12.5, goal: 8,
   lihtcPrice: 0.827,
@@ -24,10 +24,10 @@ export const DEFAULTS = {
 };
 export const HOME_COSTS = ['staff', 'repair', 'util', 'ins', 'reserve', 'lease'];
 
-const TYPES = ['st', 'b1', 'b2', 'b3'];
+const TYPES = ['st', 'b1', 'b2', 'b3', 'b4'];
 const CAP = 7.5;                                       // sale cap rate, %
 const QUALIFIED = 1.0575 / 1.165;                      // share of construction, design and contingency that earns the historic credits
-const NONE = { n: 0, sf: 0 }, EMPTY = { st: NONE, b1: NONE, b2: NONE, b3: NONE };
+const NONE = { n: 0, sf: 0 }, EMPTY = { st: NONE, b1: NONE, b2: NONE, b3: NONE, b4: NONE };
 
 export const npv = (c, r) => c.reduce((s, x, i) => s + x / (1 + r) ** i, 0);
 
@@ -50,7 +50,7 @@ export function controlledRent(p, t, type, sf) {
 
 /**
  * p: inputs (DEFAULTS); t: switches { cra, lihtc, lihtcRate: 4|9, fed, ohio, retail };
- * mix: { st: {n, sf}, b1, b2, b3, of, sh }, where sf is the average area per home, office or shop;
+ * mix: { st: {n, sf}, b1, b2, b3, b4, of, sh }, where sf is the average area per home, office or shop;
  * building: { sf, retail }, total floor area and ground-floor shops.
  */
 export function calc(p, t, mix, building) {
