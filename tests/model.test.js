@@ -30,7 +30,7 @@ import hoyt from '../src/hoyt.js';
 import caxton from '../src/caxton.js';
 import superiorBuilding from '../src/superior-building.js';
 
-const SITES = [superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham, josephFeiss, blanket, halle, mayCompany, arcade, east40th, landmark, huronNinth, unionTrust];
+const SITES = [superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham, josephFeiss, blanket, halle, mayCompany, arcade, east40th, landmark, huronNinth, unionTrust].flatMap(s => s.designs?.map(d => d.site) ?? [s]);      // every design option
 const T = { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, retail: true, retailSpace: true };
 const P = { ...DEFAULTS, ...superior.finance.inputs };
 const project = superior.layout.solve(superior.layout.projectMix, 'mix').units;

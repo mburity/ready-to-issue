@@ -51,6 +51,12 @@ Copy `src/hoyt.js`. `study()` in `src/study.js` builds everything from a short d
 
 Then add it to `SITES` in `src/app.js` and in the tests, add its entry with an `href` to `src/buildings.js`, and add its outline to `src/parcels.js`. The first six buildings are written out by hand.
 
+### Design options
+
+A building can have several designs of the same shell. Its file exports `designs(base, [{ key, name, note, ...changes }])`; the first one opens by default, and the page lists them below the unit mix with their homes and return. A change can be new `courts` (gardens cut into the floors), `atria` (wells under a glass roof), `homes`, `rooms` or `core`. `yards()` fills a dark band with homes and small courtyards. The construction cost counts the full floor area in every design.
+
+`npm run optimize [building ...]` finds the starting unit mix with the best return for each design and writes `src/best.js`. It keeps studios at 45% or less, homes with two or more bedrooms at 20% or more, and 3-bedrooms at 10% or less, because studios earn the most per square foot and an unlimited search picks only them.
+
 ## Credits
 
 Map: OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. Building photos: Wikimedia Commons, trimmed to fit; authors and licenses are in `src/buildings.js` on each card and under each picture, and the photos keep their own licenses. Libraries in `vendor/`: three.js (MIT) and MapLibre GL JS (BSD 3-Clause).

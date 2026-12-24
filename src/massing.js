@@ -9,13 +9,28 @@ const T = 1.3;                                       // wall thickness
  * base: the first level the face has, for a courtyard above the ground floor.
  * windows are [start, end] pairs inside one bay. Returns { material: [box, …] }.
  */
-export function massing({ blocks, levels, top, faces }) {
-  const bins = {};
-  const add = (mat, ...b) => (bins[mat] ??= []).push(b);
+export function massing({ blocks, levels, top, faces, wells = [] }) {
+  const bins = {}, add = (mat, ...b) => (bins[mat] ??= []).push(b);
+  // floors leave out the open wells: [x0, y0, x1, y1, level of the floor of the well]
+  const floor = (mat, x0, y0, x1, y1, z0, z1, level) => {
+    let parts = [[x0, y0, x1, y1]];
+    for (const [a, b, c, d, from = 2] of wells) if (level > from) parts = parts.flatMap(r => { const [p, q, u, v] = r, m = Math.max(q, b), n = Math.min(v, d); return c <= p || a >= u || n <= m ? [r] : [[p, q, u, m], [p, m, Math.min(u, a), n], [Math.max(p, c), m, u, n], [p, n, u, v]].filter(k => k[2] - k[0] > 0.01 && k[3] - k[1] > 0.01); });
+    for (const r of parts) add(mat, ...r, z0, z1);
+  };
   for (const [x0, y0, x1, y1] of blocks) {
-    for (const z of levels) add('slab', x0 + 0.4, y0 + 0.4, x1 - 0.4, y1 - 0.4, z - 0.9, z);
-    add('roof', x0 + 0.4, y0 + 0.4, x1 - 0.4, y1 - 0.4, top - 1, top - 0.2);
+    levels.forEach((z, i) => floor('slab', x0 + 0.4, y0 + 0.4, x1 - 0.4, y1 - 0.4, z - 0.9, z, i + 1));
+    floor('roof', x0 + 0.4, y0 + 0.4, x1 - 0.4, y1 - 0.4, top - 1, top - 0.2, 99);
   }
+  // floors and roofs meet where two blocks touch
+  blocks.forEach((p, i) => blocks.slice(0, i).forEach(q => {
+    for (const [k, l] of [[0, 1], [1, 0]]) for (const e of [p[k] === q[k + 2] ? p[k] : null, q[k] === p[k + 2] ? q[k] : null]) {
+      const lo = Math.max(p[l], q[l]) + 0.4, hi = Math.min(p[l + 2], q[l + 2]) - 0.4;
+      if (e === null || hi - lo < 0.5) continue;
+      const at = k ? [lo, e - 0.4, hi, e + 0.4] : [e - 0.4, lo, e + 0.4, hi];
+      levels.forEach((z, i) => floor('slab', ...at, z - 0.9, z, i + 1));
+      floor('roof', ...at, top - 1, top - 0.2, 99);
+    }
+  }));
   for (const f of faces) {
     // a, b: along the wall; d0, d1: depth from the outer face, negative when it projects
     const put = (mat, a, b, d0, d1, z0, z1) => {

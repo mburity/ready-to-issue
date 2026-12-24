@@ -51,7 +51,7 @@ const open = (s, floor) => {
 const tooShallow = (type, depth) => depth < SHALLOW && BEDS[type] > 1;      // the search for a mix keeps larger homes out of shallow strips
 const CORNER_WIDTH = { b2: 26, b3: 37.1 };             // corner homes have windows on two sides, so they can be narrower
 /** Narrowest unit of a type on a strip. i: its place by size; the two largest units take the ends. */
-const minWidth = (type, s, i) => (tooShallow(type, s.depth) ? Infinity : Math.max(s.floor > 1 && s.corners?.[i] ? CORNER_WIDTH[type] ?? TYPES[type].width : TYPES[type].width, TYPES[type].min / s.depth));
+export const minWidth = (type, s, i) => (tooShallow(type, s.depth) ? Infinity : Math.max(s.floor > 1 && s.corners?.[i] ? CORNER_WIDTH[type] ?? TYPES[type].width : TYPES[type].width, TYPES[type].min / s.depth));
 const bySize = units => [...units].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
 export const needed = (units, s) => bySize(units).reduce((sum, t, i) => sum + minWidth(t, s, i), 0);
 

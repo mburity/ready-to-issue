@@ -15,7 +15,7 @@ const CUT = 4.6;                         // height of the cut above the floor, i
 const COLORS = {
   st: 0xbcd7ff, b1: 0xbfe8d2, b2: 0xd9ccff, b3: 0xffc9d8, b4: 0xf3e08f, of: 0xa6dfe4, sh: 0xffd9b8, retail: 0xffd9b8, support: 0xc9d0dc, stair: 0x9aa6ba, lift: 0x9aa6ba, tread: 0xffffff, treadDown: 0x76839a, plant: 0x5f8248, glass: 0xcfe3ee, lobby: 0xfff0c2, court: 0xdfe3d6, free: 0xf7f7f9, empty: 0xeeeef1,
   wall: 0xffffff, wallTop: 0x47474c,
-  white: 0xf6f5f2, wood: 0xc9a27a, fabric: 0xe4ddd3, accent: 0x8fa6c4, sofa: 0x9aa3ae, rug: 0xf3eee6,
+  white: 0xf6f5f2, wood: 0xc9a27a, fabric: 0xe4ddd3, accent: 0x8fa6c4, sofa: 0x9aa3ae, rug: 0xf3eee6, lawn: 0x7f9d62, trunk: 0x6f5a48,
   cabinet: 0x6d7f77, metal: 0xc3c7ca, dark: 0x2a2a2c, tile: 0xdfe9ee, water: 0xeaf2f4, shelf: 0xd8b48c,
 };
 const SHELL = {
@@ -36,7 +36,7 @@ const TINTED = ['st', 'b1', 'b2', 'b3', 'b4', 'of', 'sh', 'retail'];
 const SOLID = ['brick', 'stone', 'pale'];
 // Where two materials meet on the same plane, the one later in this list always wins, so surfaces never flicker.
 const ORDER = ['cut', 'slab', 'roof', 'glass', 'blind', 'frame', 'pale', 'brick', 'stone', 'green', 'lobby', 'court', 'support', 'stair', 'lift', 'retail', 'empty', 'free', 'st', 'b1', 'b2', 'b3', 'b4', 'of', 'sh',
-  'treadDown', 'tile', 'rug', 'wall', 'cabinet', 'shelf', 'fabric', 'white', 'wood', 'accent', 'sofa', 'metal', 'dark', 'water', 'plant', 'tread', 'glassWall', 'wallTop', 'outline'];
+  'treadDown', 'tile', 'rug', 'lawn', 'trunk', 'wall', 'cabinet', 'shelf', 'fabric', 'white', 'wood', 'accent', 'sofa', 'metal', 'dark', 'water', 'plant', 'tread', 'glassWall', 'wallTop', 'outline'];
 const layer = name => ({ polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: name === 'cut' ? 40 : -3 * ORDER.indexOf(name) });
 
 export function createScene(canvas, handlers) {
@@ -69,11 +69,11 @@ export function createScene(canvas, handlers) {
   scene.add(world);
 
   const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 70);
-  let building = null, shell = new THREE.Group(), proxy = null, context = null, site = null, parcel = null, cuts = [], solids = [], high = 70, loads = 0;
+  let building = null, shell = new THREE.Group(), proxy = null, context = null, site = null, parcel = null, cuts = [], solids = [], garden = null, high = 70, loads = 0;
 
   /** Swaps the building: a surveyed shell from a file, or a simple one drawn from its measurements. */
   async function load(next) {
-    const turn = ++loads, boxes = next.shell ? null : next.exterior(), parts = boxes ? Object.entries(boxes).map(([name, list]) => [name, merge(list)]) : await readShell(next.shell);
+    const turn = ++loads, boxes = next.shell ? null : next.exterior(), parts = boxes ? Object.entries(boxes).filter(([name]) => name !== 'tree').map(([name, list]) => [name, merge(list)]) : await readShell(next.shell);
     if (turn !== loads) return parts.forEach(([, g]) => g.dispose());
     clearInterior();
     for (const old of [shell, proxy, context, site, parcel]) if (old) { world.remove(old); old.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); }
@@ -100,6 +100,8 @@ export function createScene(canvas, handlers) {
         cuts.push(cut); shell.add(cut);
       }
     }
+    garden = boxes?.tree ? crowns(boxes.tree) : null;                                  // trees in the courtyards
+    if (garden) shell.add(garden);
     site = surroundings(next); world.add(site);
     world.add(shell);
     proxy = new THREE.Mesh(new THREE.BoxGeometry(w, d, next.top).translate(w / 2, d / 2, next.top / 2), new THREE.MeshBasicMaterial({ visible: false }));
@@ -211,7 +213,7 @@ export function createScene(canvas, handlers) {
       anim = { p0: camera.position.clone(), p1: p, t0: controls.target.clone(), t1: t, c0: Math.min(plane.constant, building.height + 5), c1, ms: 1100, done };
     }
     if (context) context.visible = !v;
-    site.visible = v !== PARCEL; site.userData.trees.visible = !v; site.userData.ground.material.opacity = inside ? 0.4 : 1;
+    site.visible = v !== PARCEL; site.userData.trees.visible = !v; if (garden) garden.visible = !v || v > building.yard; site.userData.ground.material.opacity = inside ? 0.4 : 1;
     light(inside);
     showCuts();
     invalidate();
@@ -242,16 +244,21 @@ export function createScene(canvas, handlers) {
     };
     for (const [x0, y0, x1, y1, z0, z1] of solids) if (z0 < z + CUT - 0.05 && z1 > z + CUT) add('wallTop', x0, y0, x1, y1, Math.max(CUT - 0.1, z0 - z), CUT);
     const [siteW, siteD] = building.size, lining = (x0, y0, x1, y1) => { if (x1 > 1.6 && y1 > 1.6 && x0 < siteW - 1.6 && y0 < siteD - 1.6) wall(x0, y0, x1, y1); };   // not over the windows
+    const hidden = s => {                              // an open well: nothing to see, but it can be named
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(s.pts.map(p => new THREE.Vector2(...p)))), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      m.position.z = z + 0.04; m.userData = { space: s }; interior.add(m); return m;
+    };
     const rect = (r, pad = 0) => [[r.x0 + pad, r.y0 + pad], [r.x1 - pad, r.y0 + pad], [r.x1 - pad, r.y1 - pad], [r.x0 + pad, r.y1 - pad]];
 
     const ground = view === 1, { residentialOnly, retail } = handlers.state();
     const here = units.units.filter(x => x.floor === view);
     for (const s of plan.spaces) {
+      if (s.kind === 'void') { pickables.push(hidden(s)); continue; }
       const color = s.kind !== 'retail' ? s.kind : residentialOnly ? 'support' : retail ? 'retail' : 'empty';
       plate(color, s.pts, 0.04, { space: s });
     }
     for (const w of plan.walls) wall(...w);
-    const fit = ([mat, x0, y0, x1, y1, z0, z1]) => add(mat, x0, y0, x1, y1, z0 + 0.05, Math.min(CUT - 0.05, z1 + 0.05), 0.14);
+    const fit = ([mat, x0, y0, x1, y1, z0, z1]) => add(mat, x0, y0, x1, y1, z0 + 0.05, mat === 'tree' ? z1 : Math.min(CUT - 0.05, z1 + 0.05), 0.14);
     plan.fittings.forEach(fit);
     if (ground && retail) plan.shops.forEach(fit);
     for (const [x, y] of plan.columns) {
@@ -293,9 +300,10 @@ export function createScene(canvas, handlers) {
       }
     }
     for (const [mat, list] of Object.entries(bins)) {
+      if (mat === 'tree') { interior.add(crowns(list)); continue; }
       if (mat === 'plant') { interior.add(leaves(list, material(mat))); continue; }
       const mesh = new THREE.Mesh(textures.mapInFeet(merge(list)), material(mat));
-      mesh.castShadow = mat !== 'rug' && mat !== 'tile' && mat !== 'glass'; mesh.receiveShadow = true;
+      mesh.castShadow = mat !== 'rug' && mat !== 'lawn' && mat !== 'tile' && mat !== 'glass'; mesh.receiveShadow = true;
       interior.add(mesh);
     }
     world.add(interior);
@@ -368,6 +376,19 @@ function stairs(put, list, upper) {
 function outlineWalls(r, wall) {
   wall(r.x0, r.y0 - 0.2, r.x1, r.y0 + 0.2); wall(r.x0, r.y1 - 0.2, r.x1, r.y1 + 0.2);
   wall(r.x0 - 0.2, r.y0, r.x0 + 0.2, r.y1); wall(r.x1 - 0.2, r.y0, r.x1 + 0.2, r.y1);
+}
+
+/** Crowns of small trees: [x0, y0, x1, y1, z0, z1] becomes a few round clumps. */
+function crowns(list) {
+  const blob = new THREE.IcosahedronGeometry(1, 2), o = new THREE.Object3D(), tint = new THREE.Color(), parts = [[0, 0, 0.5, 0.78], [0.4, 0.25, 0.35, 0.55], [-0.4, 0.3, 0.4, 0.56], [0.1, -0.42, 0.32, 0.55], [0, 0.05, 0.8, 0.5]];
+  const mesh = new THREE.InstancedMesh(blob, new THREE.MeshStandardMaterial({ color: 0x6f8f55, roughness: 1 }), list.length * parts.length);
+  list.forEach(([x0, y0, x1, y1, z0, z1], i) => parts.forEach(([a, b, c, k], j) => {
+    const r = (x1 - x0) / 2;
+    o.position.set((x0 + x1) / 2 + a * r, (y0 + y1) / 2 + b * r, z0 + (z1 - z0) * c); o.scale.set(r * k, r * k, (z1 - z0) * k * 0.55); o.updateMatrix();
+    mesh.setMatrixAt(i * parts.length + j, o.matrix); mesh.setColorAt(i * parts.length + j, tint.setScalar(0.85 + (i * 7 + j * 3) % 5 * 0.07));
+  }));
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
 }
 
 /** Potted plants: [x0, y0, x1, y1, z0, z1] becomes a tuft of leaves. */

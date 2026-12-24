@@ -15,11 +15,11 @@ const faces = f => (f.side === 'N' ? { bay: 15.6, floor: i => ({ mat: 'brick', w
 export default study({
   id: 'park', name: 'Park Building', address: '140 Public Square, Cleveland', size: [W, D], levels: LEVELS, top: TOP, blocks: [[0, 0, W, D]], faces, core,
   homes: [{ levels: [2, 3, 4, 5, 6, 7, 8, 9], strips: [front] }], shares: { st: 0.2, b1: 0.45, b2: 0.35 },
-  rooms: level => [room(level % 3 === 2 ? 'Laundry' : 'Storage', [30, 33, 56, 39.7], ['S', 42]), room(level === 9 ? 'Fitness room' : 'Storage', [72, 33, 105, 39.7], ['S', 87])],
+  rooms: () => [room('Storage', [30, 33, 56, 39.7], ['S', 42]), room('Storage', [72, 33, 105, 39.7], ['S', 87])],
   ground: {
     rooms: [
       room('West shop', [1.3, 1.3, 48, 27.2], ['E', 14]), room('Lobby', [48, 1.3, 64, 27.2], ['N', 53, 6]), room('Corner restaurant', [64, 1.3, 124.7, 27.2], ['W', 14]),
-      room('Mail and parcels', [30, 33, 56, 39.7], ['S', 42]), room('Bike room', [72, 33, 92, 39.7], ['S', 80]), room('Waste room', [92, 33, 105, 39.7], 'S'),
+      room('Laundry', [30, 33, 56, 39.7], ['S', 42]), room('Bike room', [72, 33, 92, 39.7], ['S', 80]), room('Waste room', [92, 33, 105, 39.7], 'S'),
     ],
     strips: [strip('S', 1.3, 1.3, 48, 27.2), strip('S', 64, 1.3, 124.7, 27.2)],
   },

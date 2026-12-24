@@ -53,7 +53,7 @@ const fresh = () => ({
   joined: { mix: [], res: [], com: [] },      // units joined into one: [['3-W1', '3-W2']]
   plans: { mix: {}, res: {}, com: {} },       // interior layout picked for a unit: { '3-W1': 2 }
 });
-const store = (version = 5) => `ready-to-issue:${site.id}:${version}`;
+const store = (version = 6) => `ready-to-issue:${site.id}:${version}${version > 5 && site.design ? `:${site.design}` : ''}`;
 let group = [], adding = false, last = null;         // units picked with Shift, to be joined; last: the one before the view moved
 let state, view = 0, scene = null, solution, result, selected = null;
 
@@ -62,10 +62,14 @@ function load() {
   try {
     let s = JSON.parse(localStorage.getItem(store()));
     // Version 4 had another starting construction cost in each building.
-    if (!s && (s = JSON.parse(localStorage.getItem(store(4))))) delete s.p?.hard;
+    if (!s) {                                       // before the design options, a building had one saved state; its inputs still count
+      s = JSON.parse(localStorage.getItem(store(5)));
+      if (!s && (s = JSON.parse(localStorage.getItem(store(4))))) delete s.p?.hard;
+      if (s && site.designs) delete s.drawn;
+    }
     if (!s) return base;
     // Unit changes saved for an earlier drawing of the building do not fit the new one.
-    if (s.drawn ? s.drawn !== base.drawn : site.redrawn) s.mix = s.changed = s.plans = s.joined = null;
+    if (s.drawn ? s.drawn !== base.drawn : site.redrawn || site.designs) s.mix = s.changed = s.plans = s.joined = null;
     const merged = {
       drawn: base.drawn,
       use: USES.includes(s.use) ? s.use : 'mix', affBefore: s.affBefore ?? null,
@@ -76,7 +80,8 @@ function load() {
     return ['mix', 'res'].every(k => solve(merged.mix[k], k)) ? merged : base;
   } catch { return base; }
 }
-const save = () => { try { localStorage.setItem(store(), JSON.stringify(state)); } catch { /* private browsing */ } };
+const designKey = id => `ready-to-issue:${id}:design`;
+const save = () => { try { localStorage.setItem(store(), JSON.stringify(state)); if (site.designs) localStorage.setItem(designKey(site.id), site.design); } catch { /* private browsing */ } };
 
 const residentialOnly = (s = state) => s.use === 'res';
 const flags = s => ({ ...s.t, retail: s.t.retail && !residentialOnly(s), retailSpace: !residentialOnly(s) });
@@ -142,6 +147,7 @@ function buildControls() {
   $('steppers').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) setMix(b.dataset.k, current()[b.dataset.k] + +b.dataset.d); });
   $('steppers').addEventListener('change', e => { if (e.target.matches('input')) setMix(e.target.dataset.k, Math.max(0, Math.floor(+e.target.value) || 0)); });
   $('mix-reset').addEventListener('click', () => { if (state.use !== 'com') state.mix[state.use] = fresh().mix[state.use]; state.changed[state.use] = {}; state.plans[state.use] = {}; state.joined[state.use] = []; update(true); });
+  $('designs').addEventListener('click', e => { const b = e.target.closest('[data-design]'); if (b) setDesign(b.dataset.design).then(() => $('designs').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true })); });
   $('card').addEventListener('click', e => {
     if ('join' in e.target.dataset) return join();
     if (!selected) return;
@@ -274,6 +280,8 @@ function render() {
   if (state.t.fed && !r.passes) rules.push('The historic tax credits are not counted: qualified rehabilitation costs must exceed the acquisition price.');
   if (state.t.lihtc && r.lihtcOn) rules.push(state.t.lihtcRate === 9 ? 'The 9% LIHTC is awarded competitively.' : 'The 4% LIHTC needs tax-exempt bond financing.');
   $('rule').textContent = $('rule-c').textContent = rules.join(' ');
+
+  renderDesigns();
 
   $('metrics').innerHTML = [
     ['Total development cost', short(r.cost)], ['Equity multiple', r.multiple ? nf(r.multiple, 2) + 'x' : 'n/a'],
@@ -499,12 +507,55 @@ function insets() {
   return { left: $('mix').offsetWidth + 30, right: $('returns').offsetWidth + 30, top: 90, bottom: 60 };
 }
 
+/** The design option last used for a building, or its first one. */
+function chosen(id) {
+  const first = SITES[id];
+  try { const key = localStorage.getItem(designKey(id)); return first.designs?.find(d => d.key === key)?.site ?? first; } catch { return first; }
+}
+/** Switches to another design of the same building. Inputs, tax benefits and use carry over; each design keeps its own homes. */
+async function setDesign(key) {
+  const next = site.designs.find(d => d.key === key), { p, t, use, affBefore } = state;
+  if (!next || key === site.design) return;
+  save(); closeCard();
+  site = next.site;
+  state = Object.assign(load(), { p, t, use, affBefore });
+  group = []; last = null;
+  if (scene) await scene.load(site);
+  if (site !== next.site) return;                    // another one was picked meanwhile
+  update(true);
+  scene?.setView(view, true);
+}
+const returnsNow = new Map();                        // homes and return of the designs that are not open, for the current inputs
+function renderDesigns() {
+  const list = site.designs, key = JSON.stringify([site.id, state.p, state.t, state.use]);
+  $('designs').hidden = !list;
+  if (!list) return;
+  if (returnsNow.key !== key) { returnsNow.clear(); returnsNow.key = key; }
+  const facts = d => {
+    if (d.key === site.design) return result;
+    if (!returnsNow.has(d.key)) {
+      const other = d.site, start = state.use === 'res' ? other.residentialMix : other.layout.projectMix;
+      returnsNow.set(d.key, calc(state.p, flags(state), mixAreas(other.layout.solve(start, state.use).units), other.finance));
+    }
+    return returnsNow.get(d.key);
+  };
+  const all = list.map(d => [d, facts(d)]), best = Math.max(...all.map(([, r]) => r.irr ?? -9));
+  $('designs').innerHTML = `<h3>Design options</h3>${all.map(([d, r]) => `<button type="button" class="design" data-design="${d.key}" aria-pressed="${d.key === site.design}">${footprint(d.site)}
+    <span><b>${d.name}</b><small>${r.n ? `${r.n} homes` : `${nf(r.offices)} SF of offices`}</small></span><span class="irr2${r.irr === best ? ' best' : ''}"><b>${r.irr === null ? 'None' : pct(r.irr)}</b><small>IRR</small></span></button>`).join('')}
+    <p class="note">${list.find(d => d.key === site.design).note}</p>`;
+}
+/** A small plan of a typical floor, with its courtyards in green. */
+function footprint({ size: [w, d], footprint: { blocks, courts, atria = [] } }) {
+  const k = 34 / Math.max(w, d), at = ([x0, y0, x1, y1]) => `x="${(20 + (x0 - w / 2) * k).toFixed(1)}" y="${(20 + (d / 2 - y1) * k).toFixed(1)}" width="${Math.max(1.8, (x1 - x0) * k + 0.15).toFixed(1)}" height="${Math.max(1.8, (y1 - y0) * k + 0.15).toFixed(1)}"`;
+  return `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">${blocks.map(b => `<rect ${at(b)} fill="#c9ccd3"/>`).join('')}${courts.map(c => `<rect ${at(c)} fill="#6fa35a"/>`).join('')}${atria.map(c => `<rect ${at(c)} fill="#8fc3e6"/>`).join('')}</svg>`;
+}
+
 let built = false, started = null, current3d = null;
 /** Opens a building page. The 3D scene is created once and then swaps buildings. */
 export function openBuilding(id) {
   if (!built) { buildControls(); built = true; }
   if (current3d === id) { requestAnimationFrame(() => scene?.setInset(insets(), true)); return; }
-  current3d = id; site = SITES[id]; selected = null; view = 0; year = 12;
+  current3d = id; site = chosen(id); selected = null; view = 0; year = 12;
   $('card').hidden = true;
   state = load();
   $('name').innerHTML = site.name; $('address').textContent = site.address;
@@ -530,7 +581,7 @@ async function showScene(id) {
     });
     const made = await started;
     scene = null;
-    await made.load(SITES[id]);
+    await made.load(site);
     if (current3d !== id) return;                    // another building was opened meanwhile
     scene = made;
     scene.setUnits(solution);

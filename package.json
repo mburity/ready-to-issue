@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
+    "optimize": "node tools/optimize.mjs",
     "version": "node tools/version.mjs"
   }
 }
