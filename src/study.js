@@ -17,10 +17,11 @@ const inside = (pts, x, y) => pts.reduce((on, [x0, y0], i) => { const [x1, y1] =
 /**
  * A room. The name says what goes in it: Stair, Elevator, Laundry, Storage, Gym, Bike room, Lobby, Lounge, Mail, Waste, Building services,
  * Administration, Indoor parking, Garage entrance, Ramp, shop, restaurant. at: [x0, y0, x1, y1], or a list of corners. doors: sides, 'N' for the middle or ['N', 40] for a door that starts at 40.
+ * A room may also have `fit`, its own furniture in feet of the plan, and `bare: true` when its walls belong to the rooms around it.
  */
 export const room = (name, at, ...doors) => ({ name, pts: Array.isArray(at[0]) ? at : [[at[0], at[1]], [at[2], at[1]], [at[2], at[3]], [at[0], at[3]]], doors: doors.map(d => (Array.isArray(d) ? d : [d])) });
-const RETAIL = /shop|restaurant|market/i;
-const kindOf = name => (/^stair/i.test(name) ? 'stair' : /^elevator/i.test(name) ? 'lift' : RETAIL.test(name) ? 'retail' : /lobby|hall$/i.test(name) ? 'lobby' : /courtyard|^atrium/i.test(name) ? 'court' : /^open to/i.test(name) ? 'void' : 'support');
+const RETAIL = /shop|restaurant|market|^anchor|^food hall|^cinema/i, MALL = /^(mall|anchor|food hall|cinema)/i;     // MALL: rented as part of a shopping mall, not as a shop on the street
+const kindOf = name => (/^stair/i.test(name) ? 'stair' : /^elevator/i.test(name) ? 'lift' : RETAIL.test(name) ? 'retail' : /lobby|concourse|hall$/i.test(name) ? 'lobby' : /courtyard|^atrium/i.test(name) ? 'court' : /^open to/i.test(name) ? 'void' : 'support');
 
 const DOOR = 3, LIFT_DOOR = 4;
 /** Openings in the walls of a room: [vertical?, line, start, end]. */
@@ -45,7 +46,7 @@ function lifts(r) {
 /** One wall for every edge that rooms share, open at their doors. edge(vertical, line, at) tells where a facade already stands. */
 function wallsOf(rooms, edge) {
   const lines = [], open = rooms.flatMap(gaps);
-  for (const { name, pts } of rooms) if (!['court', 'void'].includes(kindOf(name))) pts.forEach(([x0, y0], i) => {
+  for (const { name, pts, bare } of rooms) if (!bare && !['court', 'void'].includes(kindOf(name))) pts.forEach(([x0, y0], i) => {
     const [x1, y1] = pts[(i + 1) % pts.length], up = Math.abs(x1 - x0) < 0.01, at = up ? x0 : y0, [a, b] = (up ? [y0, y1] : [x0, x1]).sort((p, q) => p - q);
     if (edge(up, at, (a + b) / 2)) return;
     let l = lines.find(q => q.up === up && Math.abs(q.at - at) < 0.3);
@@ -95,12 +96,16 @@ function furnish(name, w, d) {
   if (is(/lounge|community/i)) return [...every(1, w - 1, 13, u => sofaSet(u + 1, d - 12.4)), ...(d > 24 ? every(1, w - 1, 13, u => table(u + 2, d - 20, u + 11, d - 17, 3)) : []), plant(1.6, 1.8)];
   if (is(/mail|parcel/i)) return [...every(0.4, w - 0.4, 3, u => shelves(u, d - 2.2, u + 3, d - 0.4, 1)), ...(d > 12 ? [table(w / 2 - 3, d / 2 - 1.4, w / 2 + 3, d / 2 + 1.4, 2)] : [])];
   if (is(/waste/i)) return every(0.6, w - 0.6, 4, u => [['dark', u + 0.2, d - 4, u + 3.6, d - 0.6, 0, 3.6]]);
-  if (is(/services|shaft|loading/i)) return is(/services/i) ? every(1, w - 1, 9, u => [['metal', u + 1, d - 8, u + 6, d - 1.5, 0, 4]]) : [];
+  if (is(/loading/i)) return every(4, w - 4, 15, u => [['white', u + 3, d - 29, u + 11, d - 8, 1.6, 8.4], ['metal', u + 3.4, d - 7.6, u + 10.6, d - 1.5, 0.6, 5.6]]);
+  if (is(/services|shaft/i)) return is(/services/i) ? every(1, w - 1, 9, u => [['metal', u + 1, d - 8, u + 6, d - 1.5, 0, 4]]) : [];
   if (is(/ramp/i)) return Array.from({ length: Math.floor(d - 2) }, (_, i) => [['tread', 0.6, i + 1, w - 0.6, i + 2.02, 0, 0.15 + i * Math.min(0.14, 9 / d)]]);
   if (is(/garage entrance/i)) return every(3, d - 6, 12, v => [['white', w / 2 - 0.25, v, w / 2 + 0.25, v + 5, 0.02, 0.06]]);
   if (is(/parking/i)) { const rows = [d - 17, ...(d >= 50 && d < 58 ? [1.2] : [])]; for (let v = d - 57; v > 1; v -= 57) rows.push(v, ...(v > 18 ? [v - 16.5] : [])); return rows.flatMap((v, k) => every(1, w - 1, 9, (u, i) => [[PAINT[(i + 2 * k) % 5], u + 1.5, v, u + 7.5, v + 15.4, 0.7, 4.2]])); }
   if (is(/courtyard/i)) return garden(w, d);
   if (is(/^atrium/i)) return [...every(3, w - 3, 12, u => [['wood', u + 4, d / 2 - 1.5, u + 8, d / 2 + 1.5, 0, 1.6], ['tree', u + 3.4, d / 2 - 2.4, u + 8.4, d / 2 + 2.4, 2, 9]]), ...every(3, w - 3, 24, u => bench(u + 9.4, d / 2 - 4.4, true))];
+  if (is(/restroom/i)) return [...every(0.4, w - 0.4, 3.2, u => [['white', u + 0.1, d - 5.2, u + 0.3, d - 0.4, 0.5, 4.4], ['white', u + 0.9, d - 2.6, u + 2.3, d - 0.4, 0, 1.4]]), ...every(0.4, w - 0.4, 3.2, u => [['white', u + 0.4, d / 2 - 1, u + 2.8, d / 2 + 0.6, 2.2, 2.8]])];
+  if (is(/^cinema/i)) return [[['white', 2.5, d - 1.6, w - 2.5, d - 1.2, 1, 4.5]], ...Array.from({ length: Math.max(0, Math.floor((d - 34) / 3.6)) }, (_, i) => 11 + i * 3.6).flatMap(v => [[4.4, w / 2 - 0.2], [w / 2 + 0.2, w - 4.4]].map(([a, c]) => [['accent', a, v + 0.6, c, v + 2.2, 0, 1.5], ['accent', a, v, c, v + 0.6, 0, 3]]))];
+  if (is(/^food hall/i)) return [...every(2, w - 2, 16, u => [['wood', u + 1, d - 9, u + 15, d - 6.8, 0, 3.5], ['metal', u + 1, d - 3, u + 15, d - 0.6, 0, 4]]), ...every(6, d - 13, 9, v => every(2, w - 2, 9.5, u => cafe(u + 4.7, v + 4.5))).flat()];
   if (is(/restaurant/i)) return [...every(5, d - 14, 10.5, v => every(1, w - 1, 11, u => cafe(u + 5.5, v + 5))).flat(), [['wood', 4, d - 9, w - 6, d - 6.6, 0, 3.5]], ...every(4, w - 6, 3.2, u => stool(u + 1, d - 11.4)), [['metal', 4, d - 2.6, w - 6, d - 0.6, 0, 3]]];
   if (is(RETAIL)) return shopFloor(0, 0, w, d).map(b => [b]);
   return [];
@@ -111,7 +116,7 @@ function fittingsOf(r, columns, garage = []) {
   const map = ([mat, a, b, c, e, z0, z1]) => { const [v0, v1] = side === 'N' || side === 'E' ? [d - e, d - b] : [b, e]; return up ? [mat, x0 + v0, y0 + a, x0 + v1, y0 + c, z0, z1] : [mat, x0 + a, y0 + v0, x0 + c, y0 + v1, z0, z1]; };
   const keep = [...gaps(r).map(([vertical, line, a, b]) => (vertical ? [line - 3.6, a - 0.4, line + 3.6, b + 0.4] : [a - 0.4, line - 3.6, b + 0.4, line + 3.6])), ...columns.map(([x, y]) => [x - 0.6, y - 0.6, x + 0.6, y + 0.6]),
     ...(cars ? garage.map(([s, at, a, b]) => (s === 'S' ? [a, at, b, at + 22] : s === 'N' ? [a, at - 22, b, at] : s === 'W' ? [at, a, at + 22, b] : [at - 22, a, at, b])) : [])];
-  return furnish(r.name, w, d).map(g => g.map(map)).filter(g => g.every(([, a, b, c, e]) => [[a, b], [c, b], [c, e], [a, e]].every(([x, y]) => x > x0 + 0.2 && x < x1 - 0.2 && y > y0 + 0.2 && y < y1 - 0.2 && inside(r.pts, x, y))
+  return [...furnish(r.name, w, d).map(g => g.map(map)), ...(r.fit ?? [])].filter(g => g.every(([, a, b, c, e]) => [[a, b], [c, b], [c, e], [a, e]].every(([x, y]) => x > x0 + 0.2 && x < x1 - 0.2 && y > y0 + 0.2 && y < y1 - 0.2 && inside(r.pts, x, y))
     && keep.every(k => a >= k[2] || c <= k[0] || b >= k[3] || e <= k[1]))).flat();
 }
 function stairOf(r) {
@@ -119,9 +124,22 @@ function stairOf(r) {
   return { ...(along && { along: 'x' }), up: [a + 0.8, mid - 0.2], down: [mid + 0.3, b - 0.8], y0: c - run / 2, y1: c + run / 2 };
 }
 /** Glass railings around an open well. */
-function railings({ pts }) {
-  const [x0, y0, x1, y1] = rectOf(pts), out = [];
-  for (const [a, b, c, d] of [[x0 - 0.1, y0 - 0.1, x1 + 0.1, y0 + 0.05], [x0 - 0.1, y1 - 0.05, x1 + 0.1, y1 + 0.1], [x0 - 0.1, y0, x0 + 0.05, y1], [x1 - 0.05, y0, x1 + 0.1, y1]]) out.push(['glass', a, b, c, d, 0.2, 3.3], ['dark', a - 0.05, b - 0.05, c + 0.05, d + 0.05, 3.3, 3.5]);
+function railings({ name, pts }) {
+  const [x0, y0, x1, y1] = rectOf(pts), out = [], sides = [[x0 - 0.1, y0 - 0.1, x1 + 0.1, y0 + 0.05], [x0 - 0.1, y1 - 0.05, x1 + 0.1, y1 + 0.1], [x0 - 0.1, y0, x0 + 0.05, y1], [x1 - 0.05, y0, x1 + 0.1, y1]];
+  for (const [a, b, c, d] of /escalators$/.test(name) ? sides.slice(0, 2) : sides) out.push(['glass', a, b, c, d, 0.2, 3.3], ['dark', a - 0.05, b - 0.05, c + 0.05, d + 0.05, 3.3, 3.5]);
+  return out;
+}
+/** Two escalators side by side along x in an open well, rising a floor: a flat landing at both ends and steps between. */
+function escalators([x0, y0, x1, y1], rise) {
+  const flat = 4, n = 26, run = (x1 - x0 - 2 * flat) / n, out = [], wide = (y1 - y0 - 2) / 2;
+  for (const y of [y0 + 0.5, y1 - 0.5 - wide]) {
+    out.push(['metal', x0, y, x0 + flat, y + wide, 0, 0.12], ['metal', x1 - flat, y, x1, y + wide, rise - 0.5, rise]);
+    for (let i = 0; i < n; i++) {
+      const a = x0 + flat + i * run, z = rise * (i + 1) / n;
+      out.push(['tread', a, y + 0.7, a + run, y + wide - 0.7, Math.max(0, z - 1.6), z]);
+      for (const v of [y + 0.1, y + wide - 0.6]) out.push(['metal', a, v, a + run, v + 0.5, Math.max(0, z - 1.8), z + 2.8]);
+    }
+  }
   return out;
 }
 /** What the scene draws on a level. */
@@ -209,15 +227,15 @@ export const COMMONS = (file, by, license, url) => `Photo: ${by}, ${url ? `<a hr
 
 /**
  * b: { size, levels, top, blocks, low: { levels, blocks } for lower wings, faces(face) => style of a facade (see massing.js), core: rooms on every level, rooms(level): more rooms,
- *   homes: [{ levels, strips, mix or shares }], courts: [[x0, y0, x1, y1, from]] opened in the blocks, from a level (2 when left out, on the roof of the ground floor), atria: [[x0, y0, x1, y1, from]] open wells under a glass roof with galleries around, glazed: true to cover the courtyards with glass, gardens: [[x0, y0, x1, y1, level]] on the roof of a lower wing, garage: [[side, line, from, to]] car doors, ground: { rooms, strips, flex: [[side, x0, y0, x1, y1, type]] }, columns, door, doorY: place of the entrance, decks: courts that the ground floor runs under (atrium: true leaves its hall open above), extra(bins), price, inputs, published: a sentence about the real costs behind the inputs, … }.
+ *   homes: [{ levels, strips, mix or shares }], courts: [[x0, y0, x1, y1, from]] opened in the blocks, from a level (2 when left out, on the roof of the ground floor), atria: [[x0, y0, x1, y1, from, to, moving]] open wells with galleries around, under a glass roof, or up to the level `to` when it is given; moving: true for a pair of escalators in the well, glazed: true to cover the courtyards with glass, gardens: [[x0, y0, x1, y1, level]] on the roof of a lower wing, garage: [[side, line, from, to]] car doors, ground: { rooms, strips, flex: [[side, x0, y0, x1, y1, type]] }, columns, door, doorY: place of the entrance, decks: courts that the ground floor runs under (atrium: true leaves its hall open above), extra(bins), price, inputs, published: a sentence about the real costs behind the inputs, … }.
  */
 export function study(given) {
   let b = given;
   const [W, D] = b.size, { levels, top } = b, low = b.low?.levels ?? 0, holes = b.courts ?? [], gardens = [...holes, ...(b.gardens ?? [])], yard = level => gardens.filter(c => (c[4] ?? 2) === level);
-  const wells = b.atria ?? [], floored = level => wells.filter(c => (c[4] ?? 2) === level), above = level => wells.filter(c => (c[4] ?? 2) < level);
+  const wells = b.atria ?? [], tall = wells.filter(c => !c[5]), floored = level => tall.filter(c => (c[4] ?? 2) === level), above = level => wells.filter(c => (c[4] ?? 2) < level && level <= (c[5] ?? 99));
   const upperBlocks = cut(b.blocks, holes), lowBlocks = low ? cut(b.low.blocks, holes) : [], decks = [...(b.decks ?? []), ...holes.filter(c => (c[4] ?? 2) > 1).map(c => c.slice(0, 4))];
   const courtRooms = level => yard(level).map((c, i, all) => room(all.length > 1 ? `Courtyard ${i + 1}` : 'Courtyard', c.slice(0, 4), ...(c[5] ?? [])));
-  const wellRooms = level => [...floored(level).map(c => room('Atrium', c.slice(0, 4))), ...above(level).map(c => room('Open to the atrium', c.slice(0, 4)))];
+  const wellRooms = level => [...floored(level).map(c => room('Atrium', c.slice(0, 4))), ...above(level).map(c => room(c[6] ? 'Open to the escalators' : c[5] ? 'Open to the mall' : 'Open to the atrium', c.slice(0, 4)))];
   /** The facade of a new courtyard: windows where homes look into it, tall glass along corridors, a plain wall behind rooms. */
   const inYard = f => {
     const c = holes.find(([x0, y0, x1, y1]) => (f.side === 'E' ? f.at === x0 : f.side === 'W' ? f.at === x1 : f.side === 'N' ? f.at === y0 : f.at === y1) && (f.side === 'E' || f.side === 'W' ? f.to > y0 + 1 && f.from < y1 - 1 : f.to > x0 + 1 && f.from < x1 - 1));
@@ -254,6 +272,8 @@ export function study(given) {
   const plans = new Map(), columns = b.columns ?? [];
   const plan = level => {
     if (!plans.has(level)) plans.set(level, planOf([...((level === 1 && b.ground.core) || b.core), ...courtRooms(level), ...wellRooms(level), ...(level === 1 ? b.ground.rooms : b.rooms?.(level) ?? [])], edge(level), level === 1 ? columns : [], level === 1 ? b.garage : []));
+    const moving = wells.filter(c => c[6] && level >= (c[4] ?? 2) && level < c[5]);
+    if (moving.length && !plans.get(level).moving) Object.assign(plans.get(level), { moving: true, fittings: [...plans.get(level).fittings, ...moving.flatMap(c => escalators(c, levels[level] - levels[level - 1]))] });
     return plans.get(level);
   };
   const exterior = () => {
@@ -265,12 +285,12 @@ export function study(given) {
     if (b.door !== undefined) entrance(bins, b.door, levels[0], b.doorWidth ?? 10, b.doorY ?? 0);
     (bins.pale ??= []); (bins.metal ??= []); (bins.brick ??= []); (bins.stone ??= []);
     // stairs and elevators come out on the roof; sizes are estimated
-    for (const r of b.core) if (['lift', 'stair'].includes(kindOf(r.name)) && !wells.some(w => { const q = rectOf(r.pts); return q[0] < w[2] && q[2] > w[0] && q[1] < w[3] && q[3] > w[1]; })) {
+    for (const r of b.core) if (['lift', 'stair'].includes(kindOf(r.name)) && !tall.some(w => { const q = rectOf(r.pts); return q[0] < w[2] && q[2] > w[0] && q[1] < w[3] && q[3] > w[1]; })) {
       const [x0, y0, x1, y1] = rectOf(r.pts), z = top + (kindOf(r.name) === 'lift' ? 13 : 9);
       bins[b.bulkhead ?? 'brick'].push([x0, y0, x1, y1, top - 0.2, z]); bins.stone.push([x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3, z, z + 0.5]);
     }
     // rooftop units, left out where a courtyard or a stair takes their place
-    const taken = [...holes, ...wells, ...b.core.filter(c => ['lift', 'stair'].includes(kindOf(c.name))).map(c => rectOf(c.pts))];
+    const taken = [...holes, ...tall, ...b.core.filter(c => ['lift', 'stair'].includes(kindOf(c.name))).map(c => rectOf(c.pts))];
     for (const [x, y] of (b.units ?? []).filter(([p, q]) => !taken.some(c => p < c[2] + 2 && p + 11 > c[0] - 2 && q < c[3] + 2 && q + 7 > c[1] - 2))) bins.metal.push([x, y, x + 11, y + 7, top - 0.2, top + 5.5]);
     for (const [x0, y0, x1, y1] of decks) for (const z of levels.slice(0, b.atrium ? 1 : 2)) bins.slab.push([x0 - 0.4, y0 - 0.4, x1 + 0.4, y1 + 0.4, z - 0.9, z]);
     // the gardens, seen from above: lawn and trees
@@ -279,7 +299,7 @@ export function study(given) {
       if (mat === 'tree') (bins.tree ??= []).push([...at, z + z0, z + z1]);
       else if (mat === 'lawn' || mat === 'plant') (bins.green ??= []).push([...at, z + z0, z + z1]);
     }
-    for (const w of wells) glassRoof(bins, w, top);
+    for (const w of tall) glassRoof(bins, w, top);
     if (b.glazed) for (const c of holes) glassRoof(bins, c, low ? levels[low] : top);
     // car doors
     for (const [side, line, from, to] of b.garage ?? []) {
@@ -293,27 +313,28 @@ export function study(given) {
     const inside = ([x0, y0, x1, y1]) => x0 > 3 && y0 > 3 && x1 < W - 3 && y1 < D - 3;
     return Object.fromEntries(Object.entries(bins).map(([mat, list]) => [mat, mat === 'slab' || mat === 'roof' ? list : list.filter(inside)]).filter(([, list]) => list.length));
   };
+  const rented = list => Math.round(sum(list.filter(r => kindOf(r.name) === 'retail'), r => areaOf(r.pts)));
   const trees = b.trees ?? every(14, W - 8, 27).filter(x => Math.abs(x - (b.door ?? -99)) > 9).map(x => [x, -9]);
   return {
-    id: b.id, design: b.design, homes, redraw: mixes => study({ ...given, mixes }), footprint: { blocks: solidAt(2), courts: [...(b.decks ?? []), ...gardens], atria: [...wells, ...(b.glazed ? holes : [])] }, openings: [...wells.map(c => [...c.slice(0, 4), c[4] ?? 2]), ...(b.atrium ? b.decks.map(c => [...c, 1]) : [])], yard: Math.min(...gardens.map(c => c[4] ?? 2), 99), name: b.name, address: b.address, size: b.size, height: b.height ?? top + 4, streets: b.streets ?? ['S'], trees, view: b.view ?? [-0.6, 0.35, 0.9], levels, top, windows,
-    layout: makeLayout({ windows, upper, strips: floor => homes.find(h => h.levels.includes(floor)).strips, flex, project, projectMix, groundStrips, groundMixes: below }),
+    id: b.id, design: b.design, tab: b.tab, homes, redraw: mixes => study({ ...given, mixes }), footprint: { blocks: solidAt(2), courts: [...(b.decks ?? []), ...gardens], atria: [...tall, ...(b.glazed ? holes : [])] }, openings: [...wells.map(c => [...c.slice(0, 4), c[4] ?? 2, ...(c[5] ? [c[5]] : [])]), ...(b.atrium ? b.decks.map(c => [...c, 1]) : [])], yard: Math.min(...gardens.map(c => c[4] ?? 2), 99), name: b.name, address: b.address, size: b.size, height: b.height ?? top + 4, streets: b.streets ?? ['S'], trees, view: b.view ?? [-0.6, 0.35, 0.9], levels, top, windows,
+    layout: makeLayout({ windows, upper, strips: floor => homes.find(h => h.levels.includes(floor))?.strips ?? [], flex, project, projectMix, groundStrips, groundMixes: below }),
     residentialMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n + sum(below, m => m[k] ?? 0)])),
     solid: (x, y, level) => [...solidAt(level), ...(level === 1 ? decks : [])].some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1) && !above(level).some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1), plan, exterior, shell: b.shell, colors: b.colors, context: b.context,
-    finance: { sf: b.sf, retail: Math.round(sum(b.ground.rooms.filter(r => kindOf(r.name) === 'retail'), r => areaOf(r.pts))), inputs: { price: b.price, hard: START_COST, ...b.inputs }, published: b.published },
+    finance: { sf: b.sf, retail: rented(b.ground.rooms.filter(r => !MALL.test(r.name))), ...(b.mall && { mall: rented(b.ground.rooms.filter(r => MALL.test(r.name))) + sum(levels.map((_, i) => i + 1).slice(1), l => rented(b.rooms?.(l) ?? [])) }), inputs: { price: b.price, hard: START_COST, ...b.inputs }, published: b.published },
     cost: b.cost ?? 'No cost has been published for this building.', start: b.start ?? {}, pictures: b.pictures, notes: b.notes,
   };
 }
 export { strip, pair };
 
 /**
- * The design options of a building: [{ key, name, note, ...changes to the plan, or site: a finished site }]. The first one is what the page opens with.
+ * The design options of a building: [{ key, name, note, tab, ...changes to the plan, or site: a finished site }]. The first one is what the page opens with. tab: 'mix' or 'com' for a design that belongs to one of the uses in the menu.
  * Each is drawn only when it is needed. Every site of the family carries the list as `designs`.
  */
 export function designs(base, list) {
   const made = {};
-  const all = list.map(({ key, name, note, site, ...plan }) => ({
-    key, name, note,
-    get site() { return (made[key] ??= Object.defineProperty({ ...(site ?? study({ ...base, ...plan, design: key })), design: key }, 'designs', { value: all, enumerable: true })); },
+  const all = list.map(({ key, name, note, tab, site, ...plan }) => ({
+    key, name, note, ...(tab && { tab }),
+    get site() { return (made[key] ??= Object.defineProperty({ ...(site ?? study({ ...base, ...plan, tab, design: key })), design: key }, 'designs', { value: all, enumerable: true })); },
   }));
   return all[0].site;
 }

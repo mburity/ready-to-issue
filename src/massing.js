@@ -13,9 +13,9 @@ const tidy = x => Math.round(x * 100) / 100;         // edges that are meant to 
 export function massing({ blocks, levels, top, faces, wells = [] }) {
   blocks = blocks.map(b => b.map(tidy));
   const bins = {}, add = (mat, ...b) => (bins[mat] ??= []).push(b);
-  // One floor plate from all the blocks: whole inside, 0.4 ft short of the outer edge. The open wells are left out: [x0, y0, x1, y1, level of the floor of the well].
+  // One floor plate from all the blocks: whole inside, 0.4 ft short of the outer edge. The open wells are left out: [x0, y0, x1, y1, level of the floor of the well, last level that is open].
   const plates = level => {
-    const holes = wells.filter(([, , , , from = 2]) => level > from), line = k => [...new Set([...blocks, ...holes].flatMap(r => [r[k], r[k + 2]]).map(tidy))].sort((p, q) => p - q), xs = line(0), ys = line(1), out = [];
+    const holes = wells.filter(([, , , , from = 2, to = 99]) => level > from && level <= to), line = k => [...new Set([...blocks, ...holes].flatMap(r => [r[k], r[k + 2]]).map(tidy))].sort((p, q) => p - q), xs = line(0), ys = line(1), out = [];
     const within = (list, x, y) => list.some(([a, b, c, d]) => x > a && x < c && y > b && y < d), mid = (list, i) => (i < 0 || i > list.length - 2 ? -1e6 : (list[i] + list[i + 1]) / 2);
     const solid = (i, j) => within(blocks, mid(xs, i), mid(ys, j)), open = (i, j) => within(holes, mid(xs, i), mid(ys, j));
     for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) {

@@ -96,7 +96,7 @@ export function settled(b, windows, onFacade, wells) {
   const upper = b.levels.map((_, i) => i + 1).slice(1), items = [], all = [1, ...upper];
   const put = (pts, name, levels, more) => { const r = { pts: pts.map(p => [...p]), name, levels, still: fixed({ name }), ...more }; items.push(r); return r; };
   const area = (x0, y0, x1, y1, levels) => put(corners([x0, y0, x1, y1]), 'homes', levels, { strip: true });
-  const own = b.ground.core, core = b.core.map(r => put(r.pts, r.name, own ? upper : all));
+  const own = b.ground.core, core = b.core.map(r => put(r.pts, r.name, own ? upper : all, r.still && { still: true }));
   const byLevel = new Map(), known = new Map();
   for (const level of upper) {
     const list = b.rooms?.(level) ?? [], key = JSON.stringify(list);
