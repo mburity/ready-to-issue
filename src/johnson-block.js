@@ -49,8 +49,8 @@ const single = {
   core: ends, homes: deep, rooms: () => [room('Storage', [28.3, 41.4, 35, 75.7], ['S', 30])],
     ground: {
       rooms: [
-        room('West 6th restaurant', [1.3, 1.3, 58, 35.9], ['N', 40]), room('Lobby', [58, 1.3, 78, 35.9], ['N', 65, 6]), room('West 6th shop', [78, 1.3, 114, 35.9], ['N', 96]), room('St. Clair corner restaurant', [114, 1.3, 153.7, 35.9], ['N', 124]),
-        room('Waste room', [28.3, 41.4, 34.3, 75.7], ['S', 30]), room('Laundry', [34.3, 41.4, 57, 75.7], ['S', 44]), room('Bike room', [57, 41.4, 82, 75.7], ['S', 68]), room('Fitness room', [82, 41.4, 120, 75.7], ['S', 100]), room('Building services', [120, 41.4, 142.7, 75.7], ['S', 130]),
+        room('West 6th restaurant', [1.3, 1.3, 58, 35.9], ['N', 40]), room('Lobby', [58, 1.3, 78, 35.9], ['N', 65, 6]), room('West 6th shop', [[78, 1.3], [114, 1.3], [114, 75.7], [50, 75.7], [50, 41.4], [78, 41.4]], ['W', 37]), room('St. Clair corner restaurant', [[114, 1.3], [153.7, 1.3], [153.7, 35.9], [142.7, 35.9], [142.7, 75.7], [114, 75.7]], ['E', 37.2]),
+        room('Waste room', [28.3, 41.4, 34.3, 75.7], ['S', 30]), room('Laundry', [34.3, 41.4, 43, 75.7], ['S', 37]), room('Building services', [43, 41.4, 50, 75.7], ['S', 45]),
       ],
       strips: [strip('S', 1.3, 1.3, 58, 35.9), strip('S', 78, 1.3, 114, 35.9), strip('S', 114, 1.3, 153.7, 35.9, [false, true])],
     },

@@ -17,10 +17,10 @@ const base = {
   id: 'bloch', name: 'Bloch Building', address: '2310 Superior Ave E, Cleveland', size: [W, D], levels: LEVELS, top: TOP, blocks: [[0, 0, W, D]], faces, core,
   ground: {
     rooms: [
-      room('Superior Avenue shop', [1.3, 1.3, 52, 28], ['N', 30]), room('Lobby', [52, 1.3, 70, 28], ['N', 58, 6]), room('Corner restaurant', [70, 1.3, 120.7, 28], ['N', 90]),
-      room('Fitness room', [1.3, 33.5, 28, 70], ['E', 50]), room('Laundry', [44.5, 33.5, 66, 60], ['S', 53]), room('Bike room', [66, 33.5, 88.5, 60], ['S', 76]),
+      room('Superior Avenue shop', [[1.3, 1.3], [52, 1.3], [52, 28], [28, 28], [28, 70], [1.3, 70]], ['N', 40]), room('Lobby', [52, 1.3, 70, 28], ['N', 58, 6]), room('Corner restaurant', [70, 1.3, 120.7, 28], ['N', 90]),
+      room('Laundry', [44.5, 33.5, 60, 50], ['S', 51]),
       room('Waste room', [33.5, 78, 44.5, 96], ['W', 85]), room('Building services', [33.5, 96, 44.5, 116], ['W', 104]),
-      room('Storage', [33.5, 134.5, 44.5, 166.7], ['W', 150]), room('Indoor parking', [44.5, 60, 88.5, 140], ['E', 100]), room('Garage entrance', [44.5, 140, 67, 166.7], ['S', 47, 17]),
+      room('Bike room', [33.5, 134.5, 44.5, 166.7], ['W', 150]), room('Indoor parking', [[60, 33.5], [88.5, 33.5], [88.5, 140], [44.5, 140], [44.5, 50], [60, 50]], ['E', 100]), room('Garage entrance', [44.5, 140, 67, 166.7], ['S', 47, 17]),
     ],
     strips: [strip('S', 1.3, 1.3, 52, 28), strip('S', 70, 1.3, 120.7, 28, [false, true])],
     flex: [...[0, 1, 2].map(i => ['W', 1.3, 70 + i * 32.2, 28, 102.2 + i * 32.2]), ...[0, 1, 2, 3].map(i => ['E', 94, 33.5 + i * 33.3, 120.7, 66.8 + i * 33.3]), ['N', 67, 140, 88.5, 166.7, 'b1', 'high']],

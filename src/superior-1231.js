@@ -31,6 +31,6 @@ const base = {
 const levels = [2, 3], middle = [6.8, 52, 46.7, 68];
 export default designs(base, [
   { key: 'yard', name: 'Courtyard', note: 'A garden cut in the middle, from the ground up. Without it the building has windows only at its two ends. Two more homes per floor look into it.', courts: [[8.1, 53.3, W, 66.7, 1, [['W', 58]]]], homes: [{ levels, strips: [...ends, ...around] }] },
-  { key: 'solid', name: 'No courtyard', note: 'Homes only on the street and at the rear. The middle has no windows, so it holds storage lockers.', homes: [{ levels, strips: ends }], rooms: () => [room('Storage lockers', [6.8, 33.5, 28, 52], ['W', 42]), room('Storage lockers', [6.8, 68, 36, 86.5], ['W', 76]), room('Storage', middle, ['W', 58])],
-    ground: { ...base.ground, flex: base.ground.flex.slice(0, 2), rooms: [...base.ground.rooms, room('Laundry', [6.8, 33.5, 28, 52], ['W', 42]), room('Bike room', middle, ['W', 58]), room('Building services', [6.8, 68, 36, 86.5], ['W', 76])] } },
+  { key: 'solid', name: 'No courtyard', note: 'Homes only on the street and at the rear. The middle has no windows, so it holds a workshop on the ground floor and storage lockers above.', homes: [{ levels, strips: ends }], rooms: () => [room('Storage lockers', [6.8, 33.5, 28, 52], ['W', 42]), room('Storage lockers', [6.8, 68, 36, 86.5], ['W', 76]), room('Storage', middle, ['W', 58])],
+    ground: { ...base.ground, flex: base.ground.flex.slice(0, 2), rooms: [...base.ground.rooms, room('Building services', [6.8, 33.5, 28, 41], ['W', 36]), room('Workshop', [[6.8, 41], [28, 41], [28, 52], [46.7, 52], [46.7, 68], [36, 68], [36, 86.5], [6.8, 86.5]], ['W', 57, 6])] } },
 ]);

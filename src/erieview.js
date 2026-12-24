@@ -13,8 +13,8 @@ const base = {
   id: 'erieview', name: '55 Erieview Plaza', address: '55 Erieview Plaza, Cleveland', size: [W, D], levels: LEVELS, top: TOP, blocks: [[0, 0, W, D]], faces, core, bulkhead: 'pale',
   ground: {
     rooms: [
-      room('Plaza restaurant', [1.3, 1.3, 50, 28], ['N', 28]), room('Lobby', [50, 1.3, 72, 28], ['N', 58, 6]), room('Plaza shop', [72, 1.3, 120.7, 28], ['N', 94]),
-      room('Laundry', [30, 33.5, 46, 60.5], ['S', 36]), room('Fitness room', [46, 33.5, 70, 60.5], ['S', 56]), room('Bike room', [70, 33.5, 86, 47], ['S', 76]), room('Administration', [70, 47, 86, 60.5], ['N', 76]), room('Building services', [86, 33.5, 102, 60.5], ['S', 92]), room('Waste room', [107.5, 50, 120.7, 60.5], ['W', 54]),
+      room('Plaza restaurant', [1.3, 1.3, 50, 28], ['N', 28]), room('Lobby', [50, 1.3, 72, 28], ['N', 58, 6]), room('Plaza shop', [[72, 1.3], [120.7, 1.3], [120.7, 33.5], [102, 33.5], [102, 60.5], [44, 60.5], [44, 33.5], [72, 33.5]], ['W', 29.5]),
+      room('Laundry', [30, 33.5, 44, 48], ['S', 36]), room('Building services', [30, 48, 37, 60.5], 'N'), room('Administration', [37, 48, 44, 60.5], 'N'), room('Waste room', [107.5, 50, 120.7, 60.5], ['W', 54]),
     ],
     strips: [strip('S', 1.3, 1.3, 50, 28), strip('S', 72, 1.3, 120.7, 28)], flex: [0, 1, 2, 3].map(i => ['N', 1.3 + i * 29.85, 66, 31.15 + i * 29.85, 92.7]),
   },

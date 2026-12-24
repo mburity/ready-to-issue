@@ -27,8 +27,8 @@ const base = {
   id: 'huron-ninth', name: 'Huron-Ninth', address: '834 to 852 Huron Rd, Cleveland', size: [W, D], levels: LEVELS, top: TOP, blocks, low, faces, core,
   ground: {
     rooms: [
-      room('Corner restaurant', [1.3, 1.3, 44, 28], ['N', 30]), room('Lobby', [44, 1.3, 58, 28], ['N', 48, 6]), room('Huron shop', [58, 1.3, 98.7, 28], ['N', 65]), stair,
-      room('Laundry', [33, 33.5, 63.3, 52], ['W', 40]), room('Fitness room', [33, 52, 63.3, 70], ['W', 58]), room('Bike room', [33, 70, 48, 85.8], ['W', 77]), room('Building services', [48, 70, 63.3, 85.8], ['E', 76]), room('Waste room', [53, 85.8, 63.3, 95.5], ['N', 56]),
+      room('Corner restaurant', [[1.3, 1.3], [44, 1.3], [44, 33.5], [63.3, 33.5], [63.3, 70], [33, 70], [33, 28], [1.3, 28]], ['E', 29.5]), room('Lobby', [44, 1.3, 58, 28], ['N', 48, 6]), room('Huron shop', [58, 1.3, 98.7, 28], ['N', 65]), stair,
+      room('Laundry', [33, 70, 48, 85.8], ['W', 77]), room('Building services', [48, 70, 63.3, 85.8], ['E', 76]), room('Waste room', [53, 85.8, 63.3, 95.5], ['N', 56]),
       room('Side shop', [68.8, 43.2, 98.7, 72], ['W', 55]),
     ],
     strips: [strip('S', 1.3, 1.3, 44, 28, [true, false]), strip('S', 58, 1.3, 98.7, 28, [false, true]), east],
@@ -53,7 +53,7 @@ const base = {
 const homes = more => [{ levels: [2, 3], strips: [...lower, ...more] }, { levels: [4, 5], strips: upper }], shared = more => level => (level <= BASE ? [stair, closet, ...more] : []);
 const garden = { courts: [[34.3, 61.8, 60.1, 84.5]], homes: homes([strip('N', 33, 33.5, 61.4, 60.5)]), rooms: shared([]) };
 // 28 homes on the upper floors: ten on levels 2 and 3 and four on levels 4 and 5. No floor plan was published.
-const front = { ...base.ground, flex: base.ground.flex.slice(0, 2), rooms: [...base.ground.rooms, room('Storage lockers', [1.3, 81.1, 27.5, 128.7], ['E', 88]), room('Storage lockers', [33, 101, 60.7, 128.7], ['S', 45])] };
+const front = { ...base.ground, flex: base.ground.flex.slice(0, 2), rooms: [...base.ground.rooms, room('Ninth Street shop', [1.3, 81.1, 27.5, 128.7], ['E', 97]), room('Workshop', [33, 101, 60.7, 128.7], ['S', 45])] };
 export default designs(base, [
   { key: 'real', name: 'Published program', note: 'The 28 apartments of the real project, on the upper floors, with the restaurant and shops below. No floor plan has been published, so the size and place of the homes are a guess.', ground: front, homes: homes([]),
     mixes: [[{ st: 5 }, { b1: 3 }, { b1: 1 }, { b1: 1 }], [{ st: 2 }, { st: 2 }]], rooms: shared([room('Storage lockers', [33, 33.5, 63.3, 85.8], ['W', 45])]) },

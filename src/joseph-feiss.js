@@ -18,9 +18,9 @@ const base = {
   id: 'joseph-feiss', name: 'Joseph &amp; Feiss Clothcraft Shops', address: '2149 W 53rd St, Cleveland', size: [W, D], levels: LEVELS, top: TOP, blocks, faces, core,
   ground: {                                          // the whole rear is parking; everything shared is in the windowless middle
     rooms: [
-      room('Lobby', [90, 20.3, 110, 47], ['N', 97, 6]), room('Laundry', [29, 52.6, 60, 72.4], ['S', 42]), room('Bike room', [60, 52.6, 96, 72.4], ['S', 76]),
-      room('Building services', [134, 52.6, 160, 72.4], ['S', 142]), room('Waste room', [160, 52.6, 170.8, 72.4], ['N', 164]), room('Storage lockers', [170.8, 52.6, 181.7, 72.4], ['N', 175]), ...closets,
-      room('Indoor parking', [29, 72.4, 203.7, 104.7], ['W', 78, 5]),
+      room('Lobby', [90, 20.3, 110, 47], ['N', 97, 6]), room('Laundry', [82, 52.6, 96, 72.4], ['S', 87]),
+      room('Building services', [134, 52.6, 145, 72.4], ['S', 138]), room('Waste room', [145, 52.6, 156, 72.4], ['N', 149]),
+      room('Indoor parking', [[29, 52.6], [82, 52.6], [82, 72.4], [104, 72.4], [104, 62], [134, 62], [134, 72.4], [156, 72.4], [156, 52.6], [181.7, 52.6], [181.7, 62.4], [203.7, 62.4], [203.7, 104.7], [29, 104.7]], ['W', 78, 5]),
     ],
     strips: [strip('S', 29, 20.3, 90, 47), strip('S', 110, 20.3, 203.7, 47, [false, true])],
     flex: [

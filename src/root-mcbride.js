@@ -18,9 +18,9 @@ const base = {
   id: 'root-mcbride', name: 'Root-McBride Building', address: '1240 W 6th St, Cleveland', size: [W, D], levels: LEVELS, top: TOP, blocks: [[0, 0, W, D]], faces, core,
   ground: {
     rooms: [
-      room('Corner restaurant', [1.3, 1.3, 46, 28], ['N', 29.5]), room('Lobby', [46, 1.3, 64, 28], ['N', 52, 6]), room('West 6th shop', [64, 1.3, 110.7, 28], ['N', 84]),
-      room('Laundry', [44.5, 33.5, 66, 60], ['S', 53]), room('Fitness room', [66, 33.5, 110.7, 60], ['S', 86]), room('Bike room', [44.5, 60, 66, 92.5], ['N', 54]),
-      room('Waste room', [66, 60, 72.4, 92.5], ['N', 68]), room('Indoor parking', [[44.5, 92.5], [72.4, 92.5], [72.4, 60], [110.7, 60], [110.7, 148.7], [44.5, 148.7]], ['W', 124, 18]), room('Garage entrance', [1.3, 122, 44.5, 148.7], ['E', 124, 18]),
+      room('Corner restaurant', [1.3, 1.3, 46, 28], ['N', 29.5]), room('Lobby', [46, 1.3, 64, 28], ['N', 52, 6]), room('West 6th shop', [[64, 1.3], [110.7, 1.3], [110.7, 60], [60, 60], [60, 33.5], [64, 33.5]], ['W', 29.5]),
+      room('Laundry', [44.5, 33.5, 60, 48], ['S', 51]), room('Bike room', [44.5, 48, 60, 60], ['N', 57]),
+      room('Waste room', [44.5, 60, 56, 78], ['N', 48]), room('Indoor parking', [[56, 60], [110.7, 60], [110.7, 148.7], [44.5, 148.7], [44.5, 78], [56, 78]], ['W', 124, 18]), room('Garage entrance', [1.3, 122, 44.5, 148.7], ['E', 124, 18]),
       room('Building services', [33.5, 88, 44.5, 93], ['W', 89]),
     ],
     strips: [strip('S', 1.3, 1.3, 46, 28, [true, false]), strip('S', 64, 1.3, 110.7, 28)],

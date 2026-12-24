@@ -21,7 +21,7 @@ const base = {
     core: [lifts, room('Stair 1', [34, 34, 58, 44], ['N', 53]), room('Stair 2', [90, 34, 114, 44], ['N', 92]), room('Shafts', [58, 34, 62, 42.6])],
     rooms: [
       room('West shop', west, ['E', 14]), room('East shop', west.map(([x, y]) => [W - x, y]).reverse(), ['W', 14]), room('Lobby', [62, 1.3, 86, 34], ['N', 79, 6]), room('Shafts', [86, 34, 90, 44]),
-      room('West shop support', [34, 49, 45, 76], ['W', 60]), room('Laundry', [45, 49, 58, 76], ['N', 50]), room('Fitness room', [58, 49, 78, 76], ['E', 58]), room('Building services', [84, 49, 92, 62], ['W', 54]), room('Waste room', [84, 62, 92, 76], ['N', 86.5]), room('Bike room', [92, 49, 103, 76], ['N', 96]), room('East shop support', [103, 49, 114, 76], ['E', 60]),
+      room('West shop support', [34, 49, 62, 76], ['W', 60]), room('Laundry', [62, 49, 78, 62], ['E', 54]), room('Bike room', [62, 62, 78, 76], ['E', 67]), room('Building services', [84, 49, 92, 62], ['W', 54]), room('Waste room', [84, 62, 92, 76], ['N', 86.5]), room('East shop support', [92, 49, 114, 76], ['E', 60]),
     ],
     strips: [strip('S', 1.3, 1.3, 61.6, 28, [true, false]), strip('S', 86.4, 1.3, 146.7, 28, [false, true]), strip('W', 1.3, 34, 28.3, 76), strip('E', 119.7, 34, 146.7, 76)],
     flex: [0, 1, 2, 3, 4].map(i => ['N', 1.3 + i * 29.08, 82, 30.38 + i * 29.08, 108.7]),
