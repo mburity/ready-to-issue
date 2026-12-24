@@ -8,10 +8,10 @@ const SPENT = [0.039, 0.647, 0.314];                                            
 export function development(r) {
   const p = r.parts;
   const lines = [
-    ['Building purchase and closing', p.purchase, 'purchase'], ['Construction', p.construction, 'work'], ['Contingency', p.contingency, 'work'],
-    ['Design and engineering', p.design, 'early'], ['Environmental cleanup', p.environmental, 'early'], ['Legal and title', p.legal, 'early'], ['Permits and approvals', p.permits, 'early'],
-    ['Loan fees and interest', p.finance, 'work'], ['Insurance and taxes during the works', p.holding, 'work'], ['Lawsuits', p.lawsuits, 'work'],
-    ['Tax credit paperwork (LIHTC)', p.lihtc, 'work'], ['Developer fee', p.developer, 'work'], ['Marketing before opening', p.leasing, 'late'],
+    ['Acquisition and closing', p.purchase, 'purchase'], ['Hard costs', p.construction, 'work'], ['Hard cost contingency', p.contingency, 'work'],
+    ['Architecture and engineering', p.design, 'early'], ['Environmental remediation', p.environmental, 'early'], ['Legal and title', p.legal, 'early'], ['Permits and entitlements', p.permits, 'early'],
+    ['Financing fees and interest', p.finance, 'work'], ['Insurance and taxes during construction', p.holding, 'work'], ['Litigation', p.lawsuits, 'work'],
+    ['LIHTC transaction costs', p.lihtc, 'work'], ['Developer fee', p.developer, 'work'], ['Pre-opening marketing', p.leasing, 'late'],
   ].filter(x => x[1] > 0);
   const sum = kind => lines.reduce((s, x) => s + (x[2] === kind ? x[1] : 0), 0);
   const early = sum('early'), work = sum('work'), first = SPENT[0] * r.cost;
@@ -22,16 +22,16 @@ export function development(r) {
   return lines.map(([name, total, kind]) => ({ name, total, years: (fits ? share[kind] : SPENT).map(x => x * total) }));
 }
 
-/** Running costs in the first full year, 2030: { income, costs: [{ name, total }], total, left }. */
+/** First full year, 2030: { income: EGI, costs: [{ name, total }], total: OPEX with replacement reserves, noi }. */
 export function running(r) {
   const o = r.running, costs = [
-    ['Staff and administration', o.staff], ['Repairs and maintenance', o.repair], ['Utilities for shared areas', o.util],
-    ['Insurance', o.ins], ['Reserve for big repairs', o.reserve], ['Marketing and leasing', o.lease],
-    ['Property tax', o.tax], ['Management company', o.management], ['Office running costs', o.offices],
+    ['Payroll and administration', o.staff], ['Repairs and maintenance', o.repair], ['Common area utilities', o.util],
+    ['Insurance', o.ins], ['Replacement reserves', o.reserve], ['Marketing and leasing', o.lease],
+    ['Real estate taxes', o.tax], ['Management fee', o.management], ['Office operating expenses', o.offices],
   ].filter(x => x[1] > 0).map(([name, total]) => ({ name, total }));
   const total = costs.reduce((s, x) => s + x.total, 0);
-  return { income: o.income, costs, total, left: o.income - total };
+  return { income: o.income, costs, total, noi: o.income - total };
 }
 
 /** The same, for each year of operation. */
-export const yearly = r => { const o = running(r); return Array.from({ length: 10 }, (_, i) => ({ year: 2030 + i, income: o.income * G ** i, costs: o.total * G ** i, left: o.left * G ** i, loan: r.debt })); };
+export const yearly = r => { const o = running(r); return Array.from({ length: 10 }, (_, i) => ({ year: 2030 + i, income: o.income * G ** i, costs: o.total * G ** i, noi: o.noi * G ** i, debt: r.debt })); };

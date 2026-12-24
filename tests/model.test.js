@@ -173,7 +173,7 @@ test('the cost lines add up to the model, year by year', () => {
     near(lines.reduce((a, x) => a + x.total, 0), r.cost);
     [0.039, 0.647, 0.314].forEach((x, i) => near(lines.reduce((a, l) => a + l.years[i], 0), x * r.cost));
     for (const l of lines) { near(l.years.reduce((a, b) => a + b), l.total); assert.ok(l.years.every(v => v > -0.01), l.name); }
-    near(run.left, r.noi); near(yearly(r)[0].left, r.noi);
+    near(run.noi, r.noi); near(yearly(r)[0].noi, r.noi);
   }
 });
 

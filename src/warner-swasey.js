@@ -101,6 +101,6 @@ export default {
 <p>Estimated for this site: the core, corridors, homes, shops, floor heights and facade details. There is no survey behind them.</p>
 <h3>Its costs and rents</h3>
 <p>Purchase: <a href="https://neo-trans.blog/?p=68538">$2,236,134</a>, paid to the city for the whole site. Construction starts at $200 per SF. About $274 would match the developer's <a href="https://pcapidev.ohiohome.org/ppd/proposals/2021/BGF/Warner-Swasey-II-Redevelopment.pdf">2021 proposal</a> ($15.8 million for 56 homes, taken here as half of this wing), not updated for inflation. The press now quotes $64 million for the renovation.</p>
-<p>Controlled rents come from the same proposal, at 60% of median income. Some of the real homes will rent for less. Market rents are downtown averages and are probably high for Midtown.</p>
+<p>Affordable rents come from the same proposal, at 60% of median income. Some of the real homes will rent for less. Market rents are downtown averages and are probably high for Midtown.</p>
 <p>The real project combines 24 sources of money. Only tax credits and a loan are modeled here. Try more public money under Inputs, in "Grants".</p>`,
 };

@@ -86,24 +86,24 @@ function toggled(s, key, on) {
 }
 
 const SWITCHES = [
-  ['retail', 'Ground-floor retail', r => `${short(r.commercial)} a year`],
-  ['cra', 'Tax exemption', r => `${short(r.taxSaved)} a year`],
+  ['retail', 'Ground-floor retail', r => `${short(r.commercial)} gross rent a year`],
+  ['cra', 'Property tax abatement (CRA)', r => `${short(r.taxSaved)} a year`],
   ['lihtc', 'LIHTC', r => short(r.lihtc)],
-  ['fed', 'Federal historic credit', r => short(r.fed)],
-  ['ohio', 'Ohio historic credit', r => short(r.ohio)],
+  ['fed', 'Federal historic tax credit', r => short(r.fed)],
+  ['ohio', 'Ohio historic tax credit', r => short(r.ohio)],
 ];
 const INPUTS = [
   ['Market rent, $/SF per month', [['rst', 'Studio', 0.01], ['rb1', '1-bedroom', 0.01], ['rb2', '2-bedroom', 0.01], ['rb3', '3-bedroom', 0.01], ['rb4', '4-bedroom', 0.01]]],
-  ['Controlled rent, $ per month', [['ast', 'Studio', 1], ['ab1', '1-bedroom', 1], ['ab2', '2-bedroom', 1], ['ab3', '3-bedroom', 1], ['ab4', '4-bedroom', 1]]],
-  ['Cost to build', [['price', 'Building purchase ($)', 1000], ['close', 'Closing costs (% of purchase)', 0.5, 100], ['hard', 'Construction ($/SF)', 1], ['cont', 'Contingency (% of construction)', 0.5, 100],
-    ['design', 'Design and engineering (% of construction)', 0.5, 100], ['env', 'Environmental cleanup ($/SF)', 0.5], ['legal', 'Legal and title ($/SF)', 0.1], ['permits', 'Permits and approvals ($/SF)', 0.1],
-    ['fin', 'Loan fees and interest ($/SF)', 0.5], ['hold', 'Insurance and taxes during the works ($/SF)', 0.5], ['mkt', 'Marketing before opening ($ per home)', 100], ['suits', 'Lawsuits ($)', 10000],
-    ['devfee', 'Developer fee (% of the other costs)', 0.5, 100], ['lfee', 'LIHTC paperwork (% of the other costs)', 0.5, 100]], 'build'],
-  ['Operating costs (OPEX)', [['staff', 'Staff and administration ($ per home)', 50], ['repair', 'Repairs and maintenance ($ per home)', 50], ['util', 'Utilities for shared areas ($ per home)', 50], ['ins', 'Insurance ($ per home)', 50],
-    ['reserve', 'Reserve for big repairs ($ per home)', 50], ['lease', 'Marketing and leasing ($ per home)', 50], ['mgmt', 'Management company (% of rent)', 0.5, 50], ['ptax', 'Full property tax ($/SF)', 0.01]], 'opex'],
-  ['Market and target', [['cr', 'Shops ($/SF per year)', 0.01], ['vac', 'Vacancy (%)', 1, 100], ['ltv', 'Loan to value (%)', 0.5, 80],
-    ['lihtcPrice', 'LIHTC price ($ per $1)', 0.001, 1.5], ['grant', 'Grants ($)', 100000], ['goal', 'Target return (%)', 0.5, 50]]],
-  ['Offices', [['or', 'Rent ($/SF per year)', 0.01], ['ovac', 'Vacancy (%)', 1, 100], ['oex', 'Running costs ($/SF per year)', 0.5], ['ocap', 'Sale cap rate (%)', 0.1, 50]]],
+  ['Affordable rent, $ per month', [['ast', 'Studio', 1], ['ab1', '1-bedroom', 1], ['ab2', '2-bedroom', 1], ['ab3', '3-bedroom', 1], ['ab4', '4-bedroom', 1]]],
+  ['Development costs', [['price', 'Acquisition price ($)', 1000], ['close', 'Closing costs (% of acquisition)', 0.5, 100], ['hard', 'Hard costs ($/SF)', 1], ['cont', 'Contingency (% of hard costs and remediation)', 0.5, 100],
+    ['design', 'Architecture and engineering (% of hard costs)', 0.5, 100], ['env', 'Environmental remediation ($/SF)', 0.5], ['legal', 'Legal and title ($/SF)', 0.1], ['permits', 'Permits and entitlements ($/SF)', 0.1],
+    ['fin', 'Financing fees and interest ($/SF)', 0.5], ['hold', 'Insurance and taxes during construction ($/SF)', 0.5], ['mkt', 'Pre-opening marketing ($ per unit)', 100], ['suits', 'Litigation ($)', 10000],
+    ['devfee', 'Developer fee (% of the other costs)', 0.5, 100], ['lfee', 'LIHTC transaction costs (% of the other costs)', 0.5, 100]], 'build'],
+  ['Operating expenses (OPEX), per year', [['staff', 'Payroll and administration ($ per unit)', 50], ['repair', 'Repairs and maintenance ($ per unit)', 50], ['util', 'Common area utilities ($ per unit)', 50], ['ins', 'Insurance ($ per unit)', 50],
+    ['reserve', 'Replacement reserves ($ per unit)', 50], ['lease', 'Marketing and leasing ($ per unit)', 50], ['mgmt', 'Management fee (% of EGI)', 0.5, 50], ['ptax', 'Real estate taxes before abatement ($/SF)', 0.01]], 'opex'],
+  ['Retail, financing and returns', [['cr', 'Retail rent ($/SF per year)', 0.01], ['vac', 'Residential vacancy (%)', 1, 100], ['ltv', 'Maximum loan-to-value, LTV (%)', 0.5, 80],
+    ['lihtcPrice', 'LIHTC equity price ($ per $1 of credit)', 0.001, 1.5], ['grant', 'Grants ($)', 100000], ['goal', 'Target IRR and discount rate (%)', 0.5, 50]]],
+  ['Offices', [['or', 'Rent ($/SF per year)', 0.01], ['ovac', 'Vacancy (%)', 1, 100], ['oex', 'Operating expenses ($/SF per year)', 0.5], ['ocap', 'Exit cap rate (%)', 0.1, 50]]],
 ];
 
 function buildControls() {
@@ -119,7 +119,7 @@ function buildControls() {
     `<label for="i-${k}">${l}<input id="i-${k}" data-i="${k}" type="text" inputmode="decimal" autocomplete="off" ${max ? `data-max="${max}"` : ''} data-step="${step}"></label>`).join('')}</div>${id === 'build' ? '<p class="note" id="cost-note"></p>' : id === 'opex' ? '<p class="note">Yearly amounts in 2027 prices. They grow 3% a year.</p>' : ''}</fieldset>`).join('');
 
   $('benefits').innerHTML = SWITCHES.filter(([k]) => k !== 'retail').map(([k, name]) => `<div class="row"><label for="b-${k}"><b>${name}</b><small id="bx-${k}"></small></label><input class="sw" type="checkbox" role="switch" id="b-${k}" data-s="${k}"></div>`).join('')
-    + '<div class="row sum"><b>Cost after tax credits</b><b id="after"></b></div>';
+    + '<div class="row sum"><b>Cost net of tax credits</b><b id="after"></b></div>';
   $('steppers').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) setMix(b.dataset.k, current()[b.dataset.k] + +b.dataset.d); });
   $('steppers').addEventListener('change', e => { if (e.target.matches('input')) setMix(e.target.dataset.k, Math.max(0, Math.floor(+e.target.value) || 0)); });
   $('mix-reset').addEventListener('click', () => { if (state.use !== 'com') state.mix[state.use] = fresh().mix[state.use]; state.changed[state.use] = {}; state.plans[state.use] = {}; state.joined[state.use] = []; update(true); });
@@ -224,7 +224,7 @@ function render() {
   const mix = current(), areas = mixAreas(solution.units), r = result;
   const com = state.use === 'com', work = solution.units.filter(x => x.floor > 1 && !isHome(x)).reduce((s, x) => s + unitArea(x), 0);
   $('total').textContent = com ? nf(work) : r.n;
-  $('total-unit').textContent = com ? 'SF upstairs' : r.n === 1 ? 'home' : 'homes';
+  $('total-unit').textContent = com ? 'SF upstairs' : r.n === 1 ? 'residential unit' : 'residential units';
   $('mix').classList.toggle('commercial', com); $('mix-h').textContent = com ? 'Commercial space' : 'Unit mix';
   $('steppers').hidden = com;
   $('work').textContent = !com && r.offices + r.shops ? WORK.filter(k => areas[k].n).map(k => `${areas[k].n} ${k === 'of' ? 'office' : 'shop'}${areas[k].n > 1 ? 's' : ''}, ${nf(areas[k].n * areas[k].sf)} SF`).join(' · ') : '';
@@ -244,7 +244,7 @@ function render() {
   $('irr').textContent = r.irr === null ? 'No return' : pct(r.irr);
   $('irr').style.fontSize = r.irr === null ? '34px' : '';
   const gap = r.npv;
-  $('goal').textContent = gap >= 0 ? `Beats the ${nf(state.p.goal, 1)}% target by ${short(gap)} in today's value` : `${short(-gap)} short, in today's value, of the ${nf(state.p.goal, 1)}% target`;
+  $('goal').textContent = `NPV at a ${nf(state.p.goal, 1)}% discount rate: ${short(gap)}`;
   for (const b of $('use').children) b.setAttribute('aria-pressed', b.dataset.use === state.use);
   for (const [k, , value] of SWITCHES) {
     const off = evaluate(toggled(state, k, false)), on = evaluate(toggled(state, k, true));
@@ -255,46 +255,46 @@ function render() {
     $('r-' + k).classList.toggle('off', !active);
     const diff = on.irr !== null && off.irr !== null ? (on.irr - off.irr) * 100 : null;
     const effect = diff === null ? '' : `, ${diff < 0 ? '−' : '+'}${nf(Math.abs(diff), 1)} pts`;
-    $('fx-' + k).textContent = homeless ? 'Needs homes' : k === 'retail' && residentialOnly() ? 'Does not apply' : k === 'ohio' && !state.t.fed ? 'Needs the federal credit' : value(on) + effect;
+    $('fx-' + k).textContent = homeless ? 'Needs residential units' : k === 'retail' && residentialOnly() ? 'Not applicable' : k === 'ohio' && !state.t.fed ? 'Needs the federal credit' : value(on) + effect;
   }
   for (const b of $('rate').children) b.setAttribute('aria-pressed', +b.dataset.rate === state.t.lihtcRate);
-  $('aff').value = state.p.aff; $('aff-out').textContent = r.n ? `${state.p.aff}%, ${nf(r.n * state.p.aff / 100)} homes` : 'No homes';
+  $('aff').value = state.p.aff; $('aff-out').textContent = r.n ? `${state.p.aff}%, ${nf(r.n * state.p.aff / 100)} units` : 'No units';
   $('aff').disabled = !r.n;
   const rules = [];
-  if (!r.n) rules.push('Without homes, the tax exemption and LIHTC do not apply. The historic credits still do.');
-  if (r.n && state.t.cra && !r.cra) rules.push(`The tax exemption does not count: it needs ${MIN_CRA}% controlled rent.`);
-  if (r.n && state.t.lihtc && !r.lihtcOn) rules.push(`LIHTC does not count: it needs ${MIN_LIHTC}% controlled rent.`);
-  if (state.t.fed && !r.passes) rules.push('The historic credits do not count: construction must cost more than the purchase.');
+  if (!r.n) rules.push('Without residential units, the tax abatement and LIHTC do not apply. The historic tax credits still do.');
+  if (r.n && state.t.cra && !r.cra) rules.push(`The tax abatement is not counted: it requires ${MIN_CRA}% affordable units.`);
+  if (r.n && state.t.lihtc && !r.lihtcOn) rules.push(`LIHTC is not counted: it requires ${MIN_LIHTC}% affordable units.`);
+  if (state.t.fed && !r.passes) rules.push('The historic tax credits are not counted: qualified rehabilitation costs must exceed the acquisition price.');
   if (state.t.lihtc && r.lihtcOn) rules.push(state.t.lihtcRate === 9 ? 'The 9% LIHTC is awarded competitively.' : 'The 4% LIHTC needs tax-exempt bond financing.');
   $('rule').textContent = $('rule-c').textContent = rules.join(' ');
 
   $('metrics').innerHTML = [
-    ['Project cost', short(r.cost)], ['Received per $1', r.multiple ? '$' + nf(r.multiple, 2) : 'n/a'],
-    ['Building income in 2030', short(r.noi)], ['Loan payments a year', short(r.debt)],
-    ['Income on cost', pct(r.yoc)], ['Sale price in 2039', short(r.sale)],
+    ['Total development cost', short(r.cost)], ['Equity multiple', r.multiple ? nf(r.multiple, 2) + 'x' : 'n/a'],
+    ['NOI, 2030', short(r.noi)], ['Annual debt service', short(r.debt)],
+    ['Yield on cost, net of credits', pct(r.yoc)], ['Gross sale price, 2039', short(r.sale)],
   ].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   renderFlow(r); renderCosts(r);
-  const parts = [['Investor, once credits are paid', r.equity, '#0071e3'], ['Federal historic credit', r.fed, '#5e5ce6'], ['Ohio historic credit', r.ohio, '#b8765c'], ['LIHTC', r.lihtc, '#1f8a5b'], ['Grants', state.p.grant, '#c79400'], ['Loan', r.loan, '#a1a1a8']].filter(p => p[1] > 0);
+  const parts = [['Equity, net of tax credits', r.equity, '#0071e3'], ['Federal historic tax credit', r.fed, '#5e5ce6'], ['Ohio historic tax credit', r.ohio, '#b8765c'], ['LIHTC', r.lihtc, '#1f8a5b'], ['Grants', state.p.grant, '#c79400'], ['Permanent loan', r.loan, '#a1a1a8']].filter(p => p[1] > 0);
   $('stack').innerHTML = `<div class="bars" aria-hidden="true">${parts.map(p => `<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')}</div>
     <ul class="keys">${parts.map(p => `<li><i class="dot" style="background:${p[2]}"></i><span>${p[0]}</span><span>${short(p[1])}</span></li>`).join('')}</ul>`;
   renderLegend();
 }
 
-const FLOWS = [['put', 'Invested', '#d9602b'], ['rent', 'Yearly income, after costs and loan', '#0071e3'], ['credit', 'Tax credits', '#a77bf0'], ['sale', 'Sale, after repaying the loan', '#178a55']];
+const FLOWS = [['put', 'Equity invested', '#d9602b'], ['rent', 'Cash flow after debt service', '#0071e3'], ['credit', 'Tax credit proceeds', '#a77bf0'], ['sale', 'Net sale proceeds, after loan payoff', '#178a55']];
 let byType = false;                                  // color the floors by type instead of showing the finishes
 let year = 12;                                       // the year picked in the chart
 /** What the investor puts in, receives and keeps, then the same money year by year. */
 function renderFlow(r) {
   const sum = k => r.flows.reduce((s, f) => s + f[k], 0), kinds = FLOWS.filter(([k]) => sum(k) > 0), gain = r.profit >= 0;
-  $('profit').innerHTML = `<div><dt>Invested</dt><dd>${short(r.putIn)}</dd></div><span aria-hidden="true">→</span>
-    <div><dt>Received</dt><dd>${short(r.received)}</dd></div><span aria-hidden="true">=</span>
+  $('profit').innerHTML = `<div><dt>Equity</dt><dd>${short(r.putIn)}</dd></div><span aria-hidden="true">→</span>
+    <div><dt>Total received</dt><dd>${short(r.received)}</dd></div><span aria-hidden="true">=</span>
     <div class="${gain ? 'gain' : 'loss'}"><dt>${gain ? 'Total profit' : 'Total loss'}</dt><dd>${short(Math.abs(r.profit))}</dd></div>`;
-  $('totals').innerHTML = kinds.map(([k, name, color]) => `<li><i class="dot" style="background:${color}"></i><span>${k === 'credit' && state.p.grant ? 'Tax credits and grants' : name}</span><span>${k === 'put' ? '−' : '+'}${short(sum(k))}</span></li>`).join('')
+  $('totals').innerHTML = kinds.map(([k, name, color]) => `<li><i class="dot" style="background:${color}"></i><span>${k === 'credit' && state.p.grant ? 'Tax credit proceeds and grants' : name}</span><span>${k === 'put' ? '−' : '+'}${short(sum(k))}</span></li>`).join('')
     + `<li class="sum"><span>${gain ? 'Total profit' : 'Total loss'} before income tax</span><span>${short(r.profit)}</span></li>`;
 
   let kept = 0; const back = r.cash.findIndex((x, i) => { kept += x; return i > 2 && kept >= 0; });
-  $('payback').textContent = back < 0 ? 'The money received never covers the money invested, so there is no profit.'
-    : `Yearly income is not profit yet: it first pays back what was invested. That happens in ${2027 + back}${back === 12 ? ', with the sale' : ''}. What comes after is profit.`;
+  $('payback').textContent = back < 0 ? 'The equity is not paid back by 2039, so there is no profit.'
+    : `Payback in ${2027 + back}${back === 12 ? ', with the sale' : ''}. Until then, the cash received returns the equity invested. What comes after is profit.`;
 
   const W = 324, H = 170, top = 10, left = 34, hi = Math.max(0, ...r.cash), lo = Math.min(0, ...r.cash), span = hi - lo || 1;
   const step = [1, 2, 5].flatMap(m => [1e4, 1e5, 1e6, 1e7].map(e => m * e)).sort((a, b) => a - b).find(s => span / s <= 5) ?? span;
@@ -321,11 +321,11 @@ function renderFlow(r) {
   };
   pick(year);
   for (const g of $('flow').querySelectorAll('g')) for (const ev of ['pointerenter', 'focus', 'click']) g.addEventListener(ev, () => pick(+g.dataset.y));
-  $('years').innerHTML = `<tr><th>Year</th><th>Invested</th><th>Received</th></tr>${r.flows.map((f, i) => `<tr><td>${2027 + i}</td><td>${f.put ? short(f.put) : ''}</td><td>${f.put ? '' : short(r.cash[i])}</td></tr>`).join('')}
+  $('years').innerHTML = `<tr><th>Year</th><th>Equity invested</th><th>Received</th></tr>${r.flows.map((f, i) => `<tr><td>${2027 + i}</td><td>${f.put ? short(f.put) : ''}</td><td>${f.put ? '' : short(r.cash[i])}</td></tr>`).join('')}
     <tr><th>Total</th><th>${short(r.putIn)}</th><th>${short(r.received)}</th></tr>`;
 }
 function sayYear(r, i) {
-  const f = r.flows[i], from = [['rent', 'yearly income'], ['credit', state.p.grant ? 'tax credits and grants' : 'tax credits'], ['sale', 'the sale']].filter(([k]) => f[k] > 0);
+  const f = r.flows[i], from = [['rent', 'cash flow after debt service'], ['credit', state.p.grant ? 'tax credits and grants' : 'tax credits'], ['sale', 'the sale']].filter(([k]) => f[k] > 0);
   if (f.put) return `${2027 + i}: ${short(f.put)} invested.`;
   return `${2027 + i}: ${short(r.cash[i])} received${from.length > 1 ? `: ${from.map(([k, n]) => `${short(f[k])} from ${n}`).join(', ')}` : from.length ? ` from ${from[0][1]}` : ''}.`;
 }
@@ -344,27 +344,27 @@ function renderCosts(r) {
   const { sf } = site.finance, dev = development(r), run = running(r), per = r.n || null;
   const sums = list => list.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   const bars = (list, whole) => { const top = Math.max(...list.map(x => x.total)); return list.map(x => `<li><span>${x.name}</span><b>${short(x.total)}</b><small>${pct(x.total / whole)}</small><i style="width:${x.total / top * 100}%"></i></li>`).join(''); };
-  $('dev-sum').innerHTML = sums([['Total', short(r.cost)], ['Per SF', money(r.cost / sf)], per ? ['Per home', short(r.cost / per)] : ['Construction', pct(r.parts.construction / r.cost)]]);
+  $('dev-sum').innerHTML = sums([['Total', short(r.cost)], ['Per SF', money(r.cost / sf)], per ? ['Per unit', short(r.cost / per)] : ['Hard costs', pct(r.parts.construction / r.cost)]]);
   const { hard } = state.p, start = site.finance.inputs.hard;
-  $('cost-note').textContent = $('cost-why').textContent = `Construction is at $${nf(hard, hard % 1 ? 2 : 0)} per SF. ${hard === start ? 'All six buildings start at this value.' : `You changed it from $${start}.`} ${site.cost}`;
+  $('cost-note').textContent = $('cost-why').textContent = `Hard costs are at $${nf(hard, hard % 1 ? 2 : 0)} per SF. ${hard === start ? 'All six buildings start at this value.' : `You changed it from $${start}.`} ${site.cost}`;
   $('dev').innerHTML = bars([...dev].sort((a, b) => b.total - a.total), r.cost);
   const credits = r.fed + r.ohio + r.lihtc;
-  for (const el of document.querySelectorAll('[data-live]')) el.innerHTML = [['Return', r.irr === null ? 'None' : pct(r.irr)], ['Cost to build', short(r.cost)], ['After credits', short(r.cost - credits)], ['OPEX', short(run.total)]].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
+  for (const el of document.querySelectorAll('[data-live]')) el.innerHTML = [['IRR', r.irr === null ? 'None' : pct(r.irr)], ['Total cost', short(r.cost)], ['OPEX', short(run.total)], ['NOI', short(run.noi)]].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
   const off = k => (state.t[k] ? 'On, but not counted' : 'Off');
-  $('bx-fed').textContent = r.fed ? `−${short(r.fed)} of the cost to build` : off('fed');
-  $('bx-ohio').textContent = r.ohio ? `−${short(r.ohio)} of the cost to build` : off('ohio');
-  $('bx-lihtc').textContent = r.lihtc ? `−${short(r.lihtc)}, and +${short(r.parts.lihtc)} in paperwork` : off('lihtc');
-  $('bx-cra').textContent = r.cra ? `−${short(r.running.taxFull - r.running.tax)} a year of OPEX in 2030` : off('cra');
+  $('bx-fed').textContent = r.fed ? `−${short(r.fed)} of development cost` : off('fed');
+  $('bx-ohio').textContent = r.ohio ? `−${short(r.ohio)} of development cost` : off('ohio');
+  $('bx-lihtc').textContent = r.lihtc ? `−${short(r.lihtc)}, and +${short(r.parts.lihtc)} in transaction costs` : off('lihtc');
+  $('bx-cra').textContent = r.cra ? `−${short(r.running.taxFull - r.running.tax)} of real estate taxes in 2030` : off('cra');
   $('after').textContent = short(r.cost - credits);
-  const phase = ['Studies, design and approvals', 'Purchase and most of the works', 'Rest of the works and opening'];
+  const phase = ['Pre-development', 'Acquisition and most of construction', 'Rest of construction and lease-up'];
   $('phases').innerHTML = bars(YEARS.map((y, i) => ({ name: `${y}: ${phase[i]}`, total: dev.reduce((s, x) => s + x.years[i], 0) })), r.cost);
   $('dev-years').innerHTML = `<tr><th>Cost</th>${YEARS.map(y => `<th>${y}</th>`).join('')}</tr>${dev.map(x => `<tr><td>${x.name}</td>${x.years.map(v => `<td>${v > 0.5 ? short(v) : ''}</td>`).join('')}</tr>`).join('')}
     <tr><th>Total</th>${YEARS.map((_, i) => `<th>${short(dev.reduce((s, x) => s + x.years[i], 0))}</th>`).join('')}</tr>`;
-  $('run-sum').innerHTML = sums([['Rent received', short(run.income)], ['OPEX', short(run.total)], ['Left', short(run.left)]]);
+  $('run-sum').innerHTML = sums([['EGI', short(run.income)], ['OPEX', short(run.total)], ['NOI', short(run.noi)]]);
   $('run').innerHTML = bars([...run.costs].sort((a, b) => b.total - a.total), run.total);
-  $('run-note').innerHTML = `What is left pays the loan, ${short(r.debt)} a year, before the investor. ${per && r.offices + r.shops < 0.1 * r.net
-    ? `The costs are ${money(run.total / per)} per home${r.cra ? ', with the tax exemption on' : ''}. A US survey found <a href="https://www.irem.org/file%20library/globalnavigation/learning/tools/irem-income-expense-iq-national-summary-24.pdf">$7,981 per home in 2024</a>.` : ''}`;
-  $('run-years').innerHTML = `<tr><th>Year</th><th>Rent</th><th>Costs</th><th>Loan</th><th>Left</th></tr>${yearly(r).map(y => `<tr><td>${y.year}</td><td>${short(y.income)}</td><td>${short(y.costs)}</td><td>${short(y.loan)}</td><td>${short(y.left - y.loan)}</td></tr>`).join('')}`;
+  $('run-note').innerHTML = `EGI, effective gross income, is rent after vacancy and credit loss. NOI, net operating income, is EGI minus OPEX, here after replacement reserves. Debt service takes ${short(r.debt)} a year, and the rest is cash flow before income tax. ${per && r.offices + r.shops < 0.1 * r.net
+    ? `OPEX is ${money(run.total / per)} per unit${r.cra ? ', with the tax abatement on' : ''}. A US survey found <a href="https://www.irem.org/file%20library/globalnavigation/learning/tools/irem-income-expense-iq-national-summary-24.pdf">$7,981 per unit in 2024</a>.` : ''}`;
+  $('run-years').innerHTML = `<tr><th>Year</th><th>EGI</th><th>OPEX</th><th>NOI</th><th>Debt service</th><th>Cash flow</th></tr>${yearly(r).map(y => `<tr><td>${y.year}</td><td>${short(y.income)}</td><td>${short(y.costs)}</td><td>${short(y.noi)}</td><td>${short(y.debt)}</td><td>${short(y.noi - y.debt)}</td></tr>`).join('')}`;
 }
 
 const floorName = v => (v === 1 ? 'ground floor' : `level ${v}`);
@@ -390,9 +390,9 @@ function unitCard() {
     <p class="plan">${plans[now].name}.${others.length ? ` <button type="button" class="link" data-all="1">Use in every ${TYPES[t].name.toLowerCase()} it fits</button>` : ''}</p>` : ''}
     <div><span>Area</span><span>${nf(a)} SF, ${nf(a * 0.092903)} m²</span></div>
     ${home ? `<div><span>Market rent</span><span>${money(marketRent(state.p, t, a))} a month</span></div>
-    <div><span>Controlled rent</span><span>${money(controlledRent(state.p, flags(state), t, a))} a month</span></div>${warn}`
+    <div><span>Affordable rent</span><span>${money(controlledRent(state.p, flags(state), t, a))} a month</span></div>${warn}`
     : `<div><span>Rent</span><span>${money(a * (t === 'of' ? state.p.or : state.p.cr) / 12)} a month</span></div>
-    <div><span>Time empty</span><span>${t === 'of' ? nf(state.p.ovac) : 10}%</span></div>${unit.floor > 1 ? '<p>Next to homes, it needs fire-rated walls and the right zoning.</p>' : ''}`}
+    <div><span>Vacancy</span><span>${t === 'of' ? nf(state.p.ovac) : 10}%</span></div>${unit.floor > 1 ? '<p>Next to homes, it needs fire-rated walls and the right zoning.</p>' : ''}`}
     <p class="join"><button type="button" class="link" data-more>Join with another unit</button>${unit.parts ? `<button type="button" class="link" data-split>Split into ${unit.parts.length} units</button>` : ''}</p>`, ...cardAt);
   $('card').classList.add('edit');
 }
