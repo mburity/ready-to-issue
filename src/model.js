@@ -18,6 +18,7 @@ export const DEFAULTS = {
   tmudPrice: 0.9, tmudAward: 0,                        // price of the mixed-use credit; an award already made, $, takes the place of the estimate
   city: 1000000,                                       // low-interest loan from the city, $
   hadr: 167, hocc: 60, hcost: 70, hffe: 22900, hopen: 5500, hcap: 8.5,   // hotel: room rate, % occupied, costs before property tax (% of revenue), furniture and opening ($ per room), sale cap rate
+  mr: 9.5, mvac: 40, mex: 8, mfit: 40,                 // shopping mall, all our estimates: rent, $/SF a year, below the street shops; % empty; running cost, $/SF a year; fit-out and escalators, $/SF
   // Cost to build
   close: 2,                                            // closing, % of the purchase
   cont: 7.5, design: 9,                                // contingency, % of construction and cleanup; design, % of construction
@@ -63,11 +64,11 @@ export function controlledRent(p, t, type, sf) {
 /**
  * p: inputs (DEFAULTS); t: switches { cra, lihtc, lihtcRate: 4|9, fed, ohio, tmud, tif, port, city, retail };
  * mix: { st: {n, sf}, b1, b2, b3, b4, of, sh, ho }, where sf is the average area per home, office, shop or hotel room;
- * building: { sf, retail, floors }, total floor area, ground-floor shops and number of floors.
+ * building: { sf, retail, mall, floors }, total floor area, ground-floor shops, shopping mall (not in retail) and number of floors.
  * need: what keeps each incentive from counting in this building, when something does.
  */
 export function calc(p, t, mix, building) {
-  const { sf, retail, floors = 0 } = building, { of = NONE, sh = NONE, ho = NONE } = mix, offices = of.n * of.sf, shops = sh.n * sh.sf, hotel = ho.n * ho.sf;
+  const { sf, retail, mall: center = 0, floors = 0 } = building, { of = NONE, sh = NONE, ho = NONE } = mix, offices = of.n * of.sf, shops = sh.n * sh.sf, hotel = ho.n * ho.sf;
   mix = { ...EMPTY, ...mix };
   const n = TYPES.reduce((s, k) => s + mix[k].n, 0);
   const net = TYPES.reduce((s, k) => s + mix[k].n * mix[k].sf, 0);
@@ -80,16 +81,18 @@ export function calc(p, t, mix, building) {
 
   const hotelRent = ho.n * 365 * p.hadr * p.hocc / 100, hotelNet = hotelRent * (1 - p.hcost / 100) * G ** 3;
 
+  const mall = t.retail ? center : 0, mallRent = mall * p.mr, mallNet = (mallRent * (1 - p.mvac / 100) * FEE - p.mex * mall) * G ** 3;   // sold at the general cap rate, like the shops
+
   const cra = t.cra && n > 0 && p.aff >= MIN_CRA;
-  // Upper floors turned into offices, shops or hotel rooms pay the full property tax.
-  const covered = net / (net + offices + shops + hotel || 1);
+  // Upper floors turned into offices, shops, a mall or hotel rooms pay the full property tax.
+  const covered = net / (net + offices + shops + hotel + center || 1);
   const taxFull = p.ptax * sf, abated = cra ? taxFull * (1 - 0.544 * covered) : taxFull;
   const saved = t.port ? PORT_SAVING * p.hard * sf : 0, hard = p.hard * sf - saved;
   const lihtcOn = t.lihtc && n > 0 && p.aff >= MIN_LIHTC;
   const parts = {
     purchase: p.price * (1 + p.close / 100), construction: hard, environmental: p.env * sf, design: p.design / 100 * hard,
     contingency: p.cont / 100 * (hard + p.env * sf), legal: p.legal * sf, permits: p.permits * sf, finance: p.fin * sf, holding: p.hold * sf,
-    leasing: p.mkt * n, lawsuits: p.suits, hotel: ho.n * (p.hffe + p.hopen),
+    leasing: p.mkt * n, lawsuits: p.suits, hotel: ho.n * (p.hffe + p.hopen), mall: mall * p.mfit,
   };
   const base = Object.values(parts).reduce((a, b) => a + b, 0);
   parts.lihtc = lihtcOn ? p.lfee / 100 * base : 0;             // structuring: legal, agency, monitoring
@@ -99,18 +102,18 @@ export function calc(p, t, mix, building) {
   // The TIF returns part of the new taxes that are still paid after the abatement, so the two never count the same dollar.
   // Today's tax does not count: its share is taken as the price over the whole cost.
   const back = paid => (t.tif ? TIF_SHARE * Math.max(0, paid - taxFull * p.price / (cost || 1)) : 0), tif = back(abated), tax = abated - tif;
-  const noi = (egi * FEE - perHome * n - tax) * G ** 3 + officeNet + hotelNet;   // 2030
+  const noi = (egi * FEE - perHome * n - tax) * G ** 3 + officeNet + hotelNet + mallNet;   // 2030
 
   const qre = QUALIFIED * hard * (1 + (p.design + p.cont) / 100), passes = qre > Math.max(5000, p.price);
   const fedOn = t.fed && passes;
   const fed = fedOn ? qre * 0.2 * 0.85 : 0;
   const ohio = t.ohio && fedOn ? Math.min(qre * 0.25, p.ohioMax || 5e6) * 0.965 : 0;
-  const resShare = net / (net + (t.retailSpace ? retail : 0) + offices + shops + hotel || 1);
+  const resShare = net / (net + (t.retailSpace ? retail : 0) + offices + shops + hotel + center || 1);
   const basis = (qre - (fedOn ? qre * 0.2 : 0)) * resShare;
   const lihtc = lihtcOn ? Math.min(basis * af * (t.lihtcRate / 100), p.lihtcMax || Infinity) * 10 * p.lihtcPrice : 0;
 
   // Mixed-use credit: large projects with two or more uses. The purchase is left out of its base.
-  const uses = [n, offices, (t.retail ? retail : 0) + shops, hotel].filter(x => x > 0).length, eligible = cost - parts.purchase;
+  const uses = [n, offices, (t.retail ? retail : 0) + shops + mall, hotel].filter(x => x > 0).length, eligible = cost - parts.purchase;
   const need = {
     cra: !n ? 'Needs homes.' : p.aff < MIN_CRA ? `Needs ${MIN_CRA}% affordable homes.` : '',
     lihtc: !n ? 'Needs homes.' : p.aff < MIN_LIHTC ? `Needs ${MIN_LIHTC}% affordable homes.` : '',
@@ -158,11 +161,11 @@ export function calc(p, t, mix, building) {
   const outflow = -c.reduce((s, x) => s + Math.min(0, x), 0);
   const credits = fed + ohio + lihtc + tmud + gift + p.grant;
   return {
-    n, net, offices, shops, residential, commercial, officeRent, hotel, rooms: ho.n, hotelRent, noi, parts, cost,
-    // First full year, 2030. income - management - home costs - tax - offices = noi.
+    n, net, offices, shops, residential, commercial, officeRent, hotel, rooms: ho.n, hotelRent, mall, mallRent, noi, parts, cost,
+    // First full year, 2030. income - management - home costs - tax - offices - hotel - mall = noi.
     running: {
-      income: (egi + officeRent * (1 - p.ovac / 100) + hotelRent) * G ** 3, management: (egi + officeRent * (1 - p.ovac / 100)) * (1 - FEE) * G ** 3,
-      ...Object.fromEntries(HOME_COSTS.map(k => [k, p[k] * n * G ** 3])), taxFull: taxFull * G ** 3, tax: tax * G ** 3, offices: p.oex * offices * G ** 3, hotel: hotelRent * G ** 3 - hotelNet,
+      income: (egi + officeRent * (1 - p.ovac / 100) + mallRent * (1 - p.mvac / 100) + hotelRent) * G ** 3, management: (egi + officeRent * (1 - p.ovac / 100) + mallRent * (1 - p.mvac / 100)) * (1 - FEE) * G ** 3,
+      ...Object.fromEntries(HOME_COSTS.map(k => [k, p[k] * n * G ** 3])), taxFull: taxFull * G ** 3, tax: tax * G ** 3, offices: p.oex * offices * G ** 3, hotel: hotelRent * G ** 3 - hotelNet, mall: p.mex * mall * G ** 3,
     }, cra, lihtcOn, fedOn, passes, fed, ohio, lihtc, tmud, tif, saved, cityLoan, gift, need, credits,
     loan, debt: paid, sale, cash: c, flows, putIn: outflow, received: inflow, profit: inflow - outflow, taxSaved: taxFull - abated,
     equity: Math.max(0, cost - credits - loan - cityLoan),

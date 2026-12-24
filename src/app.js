@@ -46,7 +46,12 @@ import { development, running, yearly, YEARS } from './breakdown.js';
 export const SITES = Object.fromEntries([superior, rockefeller, warnerSwasey, richman, payne, oldRiver, superiorBuilding, caxton, hoyt, park, perryPayne, westernReserve, bingham, josephFeiss, blanket, halle, mayCompany, arcade, east40th, landmark, huronNinth, unionTrust, artcraft, marion, rose, superior1231, bloch, rootMcbride, johnsonBlock, liberty, stoneBlock, schofield, broadway, erieview, east17th, columbus, lorain, vega].map(b => [b.id, b]));
 const PARCEL_NOTE = `<h3>The parcel view</h3>
 <p>Parcel lines come from the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a> of the City of Cleveland and the Western Reserve Land Conservancy. Streets, parking lots and the buildings around come from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors through Overture Maps, December 2026. Heights are estimated where the map gives none, and tall buildings across the street are cut low so they do not hide the site. None of this replaces a land survey.</p>`;
-const USES = ['mix', 'res', 'com'];
+const USES = ['mix', 'res', 'com'], TABS = { mix: 'Mixed', res: 'Residential', com: 'Commercial' };
+/** Some buildings have designs of their own under Mixed and under Commercial. There, both have homes over shops, so the state keeps 'mix'. */
+const tabOf = (use = state.use) => (use === 'mix' ? site.tab ?? 'mix' : use);
+/** The designs shown under a tab. Residential takes the ones of Commercial. */
+const designsOf = tab => (site.designs ?? []).filter(d => !d.tab || d.tab === (tab === 'mix' ? 'mix' : 'com'));
+const lastIn = {};                                   // the design last open under each tab, by building
 
 const $ = id => document.getElementById(id);
 const nf = (x, d = 0) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -94,7 +99,7 @@ function load() {
     if (s.drawn ? s.drawn !== base.drawn : site.redrawn || site.designs) s.mix = s.changed = s.plans = s.joined = s.hotel = null;
     const merged = {
       drawn: base.drawn, published: base.published, hotel: { ...base.hotel, ...s.hotel },
-      use: USES.includes(s.use) ? s.use : 'mix', affBefore: s.affBefore ?? null,
+      use: USES.includes(s.use) && !(site.tab && (s.use === 'com' || site.tab === 'mix')) ? s.use : 'mix', affBefore: s.affBefore ?? null,
       mix: { mix: { ...base.mix.mix, ...s.mix?.mix }, res: { ...base.mix.res, ...s.mix?.res } },
       t: { ...base.t, ...s.t }, p: { ...base.p, ...s.p },
       changed: Object.fromEntries(USES.map(k => [k, { ...s.changed?.[k] }])), plans: Object.fromEntries(USES.map(k => [k, { ...s.plans?.[k] }])), joined: Object.fromEntries(USES.map(k => [k, s.joined?.[k] ?? []])),
@@ -132,7 +137,7 @@ function toggled(s, key, on) {
 }
 
 const SWITCHES = [
-  ['retail', 'Ground-floor retail', r => `${short(r.commercial)} gross rent a year`],
+  ['retail', 'Ground-floor retail', r => `${short(r.commercial + r.mallRent)} gross rent a year`],
 ];
 /** What an incentive is worth in this building, as shown on its row. */
 const WORTH = {
@@ -151,6 +156,7 @@ const INPUTS = [
   ['Retail, financing and returns', [['cr', 'Retail rent ($/SF per year)', 0.01], ['vac', 'Residential vacancy (%)', 1, 100], ['ltv', 'Maximum loan-to-value, LTV (%)', 0.5, 80],
     ['lihtcPrice', 'LIHTC equity price ($ per $1 of credit)', 0.001, 1.5], ['tmudPrice', 'TMUD price ($ per $1 of credit)', 0.01, 1], ['city', 'City loan ($)', 100000], ['grant', 'Grants ($)', 100000], ['goal', 'Target IRR and discount rate (%)', 0.5, 50]]],
   ['Hotel', [['hadr', 'Room rate ($ per night)', 1], ['hocc', 'Occupancy (%)', 1, 100], ['hcost', 'Operating expenses, before property tax (% of revenue)', 1, 100], ['hffe', 'Furniture and equipment ($ per room)', 500], ['hopen', 'Pre-opening and working capital ($ per room)', 500], ['hcap', 'Exit cap rate (%)', 0.1, 50]]],
+  ['Shopping mall (our estimates)', [['mr', 'Rent ($/SF per year)', 0.01], ['mvac', 'Vacancy (%)', 1, 100], ['mex', 'Operating expenses ($/SF per year)', 0.5], ['mfit', 'Fit-out and escalators ($/SF)', 1]], 'mall'],
   ['Offices', [['or', 'Rent ($/SF per year)', 0.01], ['ovac', 'Vacancy (%)', 1, 100], ['oex', 'Operating expenses ($/SF per year)', 0.5], ['ocap', 'Exit cap rate (%)', 0.1, 50]]],
 ];
 
@@ -192,7 +198,7 @@ function buildControls() {
     if (!e.target.dataset.rate) return;
     state.t.lihtcRate = +e.target.dataset.rate; if (!state.t.lihtc) state = toggled(state, 'lihtc', true); update();
   });
-  $('use').addEventListener('click', e => { if (e.target.dataset.use && e.target.dataset.use !== state.use) { state.use = e.target.dataset.use; update(true); } });
+  $('use').addEventListener('click', e => { if (e.target.dataset.use) setUse(e.target.dataset.use); });
   $('aff').addEventListener('input', e => { state.p.aff = +e.target.value; state.affBefore = null; update(); });
   $('inputs').addEventListener('submit', e => e.preventDefault());
   $('inputs').addEventListener('input', e => {
@@ -243,6 +249,15 @@ function setMix(k, n) {
   $('mix-note').textContent = full || mix[k] < n ? `No more room for ${TYPES[k].name.toLowerCase()}s.` : gone.length ? `Made room by removing ${gone.join(' and ')}.` : '';
 }
 
+/** Opens a tab: mixed, residential or commercial. Where the tab has other designs, one of them opens too. */
+function setUse(tab) {
+  if (tab === tabOf()) return;
+  if (!site.tab) { state.use = tab; return update(true); }
+  const use = tab === 'res' ? 'res' : 'mix', list = designsOf(tab), next = list.find(d => d.key === site.design) ?? list.find(d => d.key === lastIn[site.id + tab]) ?? list[0];
+  if (next && next.key !== site.design) return setDesign(next.key, use);
+  state.use = use; update(true);
+}
+
 /** Gives the first n upper floors to the hotel. The homes on the other floors stay as they are, unless the counts were changed before. */
 function setHotel(n) {
   const switched = state.use === 'res' && n > 0;             // hotel floors make the building mixed
@@ -262,7 +277,7 @@ function setHotel(n) {
   for (const list of [state.changed[use], state.plans[use]]) for (const id of Object.keys(list)) if (!stays(id)) delete list[id];
   state.joined[use] = state.joined[use].filter(g => g.every(stays));
   update(true);
-  if (switched) $('mix-note').textContent = 'Now in Mixed use, because hotel floors are not residential.';
+  if (switched) $('mix-note').textContent = `Now in ${TABS[tabOf()]} use, because hotel floors are not residential.`;
 }
 
 function setView(v) {
@@ -298,7 +313,9 @@ function render() {
   $('total-unit').textContent = com ? 'SF upstairs' : r.n === 1 ? 'residential unit' : 'residential units';
   $('mix').classList.toggle('commercial', com); $('mix-h').textContent = com ? 'Commercial space' : 'Unit mix';
   $('steppers').hidden = com;
-  $('work').textContent = !com && r.offices + r.shops ? WORK.filter(k => areas[k].n).map(k => `${areas[k].n} ${k === 'of' ? 'office' : 'shop'}${areas[k].n > 1 ? 's' : ''}, ${nf(areas[k].n * areas[k].sf)} SF`).join(' · ') : '';
+  const { mall } = site.finance;
+  $('work').textContent = com ? '' : [...WORK.filter(k => areas[k].n).map(k => `${areas[k].n} ${k === 'of' ? 'office' : 'shop'}${areas[k].n > 1 ? 's' : ''}, ${nf(areas[k].n * areas[k].sf)} SF`), ...(mall ? [`Shopping mall${r.mall ? '' : ', empty'}, ${nf(mall)} SF`] : [])].join(' · ');
+  $('f-mall').hidden = !mall;
   for (const k of KEYS) {
     if (document.activeElement !== $('n-' + k) || +$('n-' + k).value !== mix[k]) $('n-' + k).value = mix[k];
     $('sf-' + k).textContent = mix[k] ? `${nf(areas[k].sf)} SF avg` : 'none';
@@ -317,11 +334,11 @@ function render() {
   $('irr').style.fontSize = r.irr === null ? '34px' : '';
   const gap = r.npv;
   $('goal').textContent = `NPV at a ${nf(state.p.goal, 1)}% discount rate: ${short(gap)}`;
-  for (const b of $('use').children) b.setAttribute('aria-pressed', b.dataset.use === state.use);
-  for (const [k, , value] of SWITCHES) {
+  for (const b of $('use').children) b.setAttribute('aria-pressed', b.dataset.use === tabOf());
+  for (const [k, name, value] of SWITCHES) {
     const off = evaluate(toggled(state, k, false)), on = evaluate(toggled(state, k, true));
     const active = flags(state).retail, input = $('s-' + k);
-    input.checked = active; input.disabled = residentialOnly();
+    input.checked = active; input.disabled = residentialOnly(); $('r-' + k).querySelector('b').textContent = mall ? 'Shops and mall' : name;
     $('r-' + k).classList.toggle('off', !active);
     $('fx-' + k).textContent = residentialOnly() ? 'Not applicable' : value(on) + gain(on, off);
   }
@@ -428,7 +445,7 @@ function renderLegend() {
   }
   if (!view) { $('legend').innerHTML = '<span>Click a floor to go inside. Drag to rotate.</span>'; return; }
   for (const k of [...KEYS, ...WORK, 'ho']) { const n = here.filter(x => x.type === k).length; if (n) items.push([k, `${TYPES[k].name}: ${n}`]); }
-  if (view === 1 && !residentialOnly()) items.push([state.t.retail ? 'retail' : 'support', state.t.retail ? 'Shops' : 'Empty shops']);
+  if (!residentialOnly() && (view === 1 || site.finance.mall && site.plan(view, result.n).spaces.some(s => s.kind === 'retail'))) items.push([state.t.retail ? 'retail' : 'support', state.t.retail ? 'Shops' : 'Empty shops']);
   items.push(['support', 'Support rooms'], ['stair', 'Stairs and elevators']);
   $('legend').innerHTML = `<button type="button" id="by-type" aria-pressed="${byType}">Colors by type</button>` + items.map(([c, l]) => `<span>${byType ? `<i class="dot" style="background:var(--${c})"></i>` : ''}${l}</span>`).join('') + (site.size[0] > 300 ? '<span>Zoom in to see each unit</span>' : '');
 }
@@ -455,7 +472,7 @@ function renderCosts(r) {
     <tr><th>Total</th>${YEARS.map((_, i) => `<th>${short(dev.reduce((s, x) => s + x.years[i], 0))}</th>`).join('')}</tr>`;
   $('run-sum').innerHTML = sums([['EGI', short(run.income)], ['OPEX', short(run.total)], ['NOI', short(run.noi)]]);
   $('run').innerHTML = bars([...run.costs].sort((a, b) => b.total - a.total), run.total);
-  $('run-note').innerHTML = `EGI, effective gross income, is rent after vacancy and credit loss. NOI, net operating income, is EGI minus OPEX, here after replacement reserves. Debt service takes ${short(r.debt)} a year, and the rest is cash flow before income tax. ${per && r.offices + r.shops + r.hotel < 0.1 * r.net
+  $('run-note').innerHTML = `EGI, effective gross income, is rent after vacancy and credit loss. NOI, net operating income, is EGI minus OPEX, here after replacement reserves. Debt service takes ${short(r.debt)} a year, and the rest is cash flow before income tax. ${per && r.offices + r.shops + r.hotel + r.mall < 0.1 * r.net
     ? `OPEX is ${money(run.total / per)} per unit${r.cra ? ', with the tax abatement on' : ''}. A US survey found <a href="https://www.irem.org/file%20library/globalnavigation/learning/tools/irem-income-expense-iq-national-summary-24.pdf">$7,981 per unit in 2024</a>.` : ''}`;
   $('run-years').innerHTML = `<tr><th>Year</th><th>EGI</th><th>OPEX</th><th>NOI</th><th>Debt service</th><th>Cash flow</th></tr>${yearly(r).map(y => `<tr><td>${y.year}</td><td>${short(y.income)}</td><td>${short(y.costs)}</td><td>${short(y.noi)}</td><td>${short(y.debt)}</td><td>${short(y.noi - y.debt)}</td></tr>`).join('')}`;
 }
@@ -589,8 +606,8 @@ function chosen(id) {
     const key = localStorage.getItem(designKey(id)); return first.designs?.find(d => d.key === key)?.site ?? first; } catch { return first; }
 }
 /** Switches to another design of the same building. Inputs, tax benefits and use carry over; each design keeps its own homes. */
-async function setDesign(key) {
-  const next = site.designs.find(d => d.key === key), { p, t, use, affBefore } = state;
+async function setDesign(key, use = state.use) {
+  const next = site.designs.find(d => d.key === key), { p, t, affBefore } = state;
   if (!next || key === site.design) return;
   save(); closeCard();
   site = next.site;
@@ -603,8 +620,8 @@ async function setDesign(key) {
 }
 const returnsNow = new Map();                        // homes and return of the designs that are not open, for the current inputs
 function renderDesigns() {
-  const list = site.designs, key = JSON.stringify([site.id, state.p, state.t, state.use, state.hotel]);
-  $('designs').hidden = !list;
+  const list = site.designs && designsOf(tabOf()), key = JSON.stringify([site.id, state.p, state.t, state.use, state.hotel]);
+  $('designs').hidden = !list; if (site.tab) lastIn[site.id + tabOf()] = site.design;
   if (!list) return;
   if (returnsNow.key !== key) { returnsNow.clear(); returnsNow.key = key; }
   const facts = d => {

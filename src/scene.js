@@ -263,7 +263,7 @@ export function createScene(canvas, handlers) {
     for (const w of plan.walls) wall(...w);
     const fit = ([mat, x0, y0, x1, y1, z0, z1]) => add(mat, x0, y0, x1, y1, z0 + 0.05, mat === 'tree' ? z1 : Math.min(CUT - 0.05, z1 + 0.05), 0.14);
     plan.fittings.forEach(fit);
-    if (ground && retail) plan.shops.forEach(fit);
+    if (retail) plan.shops?.forEach(fit);
     for (const [x, y] of plan.columns) {
       if (!here.some(r => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1)) { add('wood', x - 0.5, y - 0.5, x + 0.5, y + 0.5, 0, CUT - 0.1); add('wallTop', x - 0.5, y - 0.5, x + 0.5, y + 0.5, CUT - 0.1, CUT); }
     }
@@ -318,7 +318,8 @@ export function createScene(canvas, handlers) {
 
   /** What an open well shows of the floors under it: galleries, railings, walls and doors, down to the floor of the atrium. */
   function below(bins, plate) {
-    const wells = (building.openings ?? []).filter(o => o[4] < view), homes = units.units.filter(isHome).length;
+    // [x0, y0, x1, y1, floor, to]: open over that floor, up to the floor of level `to`, or to the top
+    const { retail } = handlers.state(), wells = (building.openings ?? []).filter(([, , , , floor, to = Infinity]) => floor < view && view <= to), homes = units.units.filter(isHome).length;
     for (let level = Math.min(...wells.map(o => o[4])); level < view; level++) {
       const z = building.levels[level - 1], high = building.levels[level] - 0.9 - z, open = wells.filter(o => o[4] <= level), plan = building.plan(level, homes);
       const near = (r, reach) => open.some(o => r[0] < o[2] + reach && r[2] > o[0] - reach && r[1] < o[3] + reach && r[3] > o[1] - reach);
@@ -331,7 +332,7 @@ export function createScene(canvas, handlers) {
       }
       plan.walls.forEach(r => wall(r));
       plan.liftDoors.forEach(r => door(r, 'metal'));
-      for (const [mat, x0, y0, x1, y1, z0, z1] of [...plan.fittings, ...(level === 1 ? plan.shops : [])]) if (near([x0, y0, x1, y1], 3)) add(mat, x0, y0, x1, y1, z0 + 0.05, z1 + 0.05, 0.14);
+      for (const [mat, x0, y0, x1, y1, z0, z1] of [...plan.fittings, ...(retail && plan.shops || [])]) if (near([x0, y0, x1, y1], 3)) add(mat, x0, y0, x1, y1, z0 + 0.05, z1 + 0.05, 0.14);
       for (const unit of units.units.filter(u => u.floor === level)) {
         if (unit.gate) continue;                                                          // its door is not on the well
         const [w] = unitSize(unit), { entry } = layouts(unit)[0], at = (u0, u1) => toBuilding(unit, u0, -0.2, u1, 0.2);

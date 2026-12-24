@@ -291,6 +291,19 @@ test('hotel floors replace the homes of whole floors, in every building', () => 
   }
 });
 
+test('a shopping mall counts in rent, costs, taxes and value, only while the shops are on', () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1, `${a} and ${b}`), mix = mixAreas(superior.layout.solve(superior.layout.projectMix, 'mix').units);
+  const at = (mall, p = {}, t = {}) => calc({ ...P, ...p }, { ...T, tmud: true, ...t }, mix, { ...superior.finance, mall, floors: 20 }), none = at(0), r = at(50000), off = at(50000, {}, { retail: false });
+  assert.ok(DEFAULTS.mr < DEFAULTS.cr && none.mall === 0 && r.mall === 50000 && off.mall === 0 && off.parts.mall === 0 && off.mallRent === 0);
+  near(r.cost - none.cost, DEFAULTS.mfit * 50000); near(r.mallRent, DEFAULTS.mr * 50000);
+  near(r.noi - none.noi, (50000 * (DEFAULTS.mr * (1 - DEFAULTS.mvac / 100) * (1 - DEFAULTS.mgmt / 100) - DEFAULTS.mex) * 1.03 ** 3) - (none.taxSaved - r.taxSaved) * 1.03 ** 3);
+  assert.ok(r.taxSaved < none.taxSaved && at(50000, { aff: 40 }, { lihtc: true }).lihtc < at(0, { aff: 40 }, { lihtc: true }).lihtc);
+  const better = { mr: 14, mvac: 10 }; assert.ok(at(50000, better).noi > r.noi && at(50000, better).sale > r.sale);
+  for (const x of [r, off, at(50000, better, { lihtc: true })]) { near(running(x).noi, x.noi); near(development(x).reduce((a, l) => a + l.total, 0), x.cost); }
+  assert.ok(development(r).some(l => l.name === 'Mall fit-out and escalators') && running(r).costs.some(l => l.name === 'Mall operating expenses'));
+  for (const k of ['mr', 'mvac', 'mex', 'mfit']) assert.notEqual(at(50000, { [k]: DEFAULTS[k] / 2 }).irr, r.irr, k);
+});
+
 test('each incentive follows the size, the uses and the taxes of the building', () => {
   const small = run(P, { ...T, tmud: true, tif: true, port: true, city: true }), none = run(P, { ...T, fed: false, ohio: false, cra: false });
   assert.ok(small.need.tmud && small.tmud === 0);
