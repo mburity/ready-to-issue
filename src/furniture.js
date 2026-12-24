@@ -200,6 +200,8 @@ const STUDIO = [
  * bedrooms that open straight onto it, and bathrooms and storage in the space behind the bedrooms, where there is no daylight.
  */
 const LIVE = 11, BATH = 6.1, PASS = 3.4;             // narrowest living room, depth of a wide bathroom, width of a passage
+/** Ohio Building Code, chapter 12: a room without windows may use artificial light, but it needs 7 feet each way and 70 SF. Sizes are to the middle of the walls. */
+const roomy = (a, b) => Math.min(a, b) >= 7.4 && (a - 0.4) * (b - 0.4) >= 70;
 /** One bedroom on the left with something behind it: 'bath', 'kitchen' or nothing. Opens onto the living room at u = b. */
 const suite = (s, b, behind) => {
   const { d } = s, v = behind === 'kitchen' ? s.snapSide(Math.max(8.4, d - 14), 8.4, d - 11) : s.snapSide(BATH, BATH - 0.1, 8.8), deep = d - v > 17.5;
@@ -210,14 +212,20 @@ const suite = (s, b, behind) => {
   if (deep) s.desk(0.4, v + 4.4, 2.4, v + 8.8, 'R');
   s.may([b - 1.8, d - 6, b - 0.3, d - 2.2], (...q) => { s.box('wood', ...q, 2.7); });
 };
-/** Two bedrooms on the left. The bathroom sits behind the second one, and a short passage serves all three doors. */
-const pairOfBeds = (s, [b, e]) => {
-  const { d } = s, v = Math.max(BATH + PASS, d - 16), p = v - PASS;
-  s.wallV(b, 0, d, p + 0.3);
-  s.closet(0.35, 0.3, b - 0.4, 2.3); s.bed(0.3, d - 6.4); s.desk(0.4, 5, 2.4, 9.4, 'R');
+/** Two bedrooms on the left. The bathroom sits behind the second one, and a hall serves all three doors. office: the back of the first, large bedroom becomes a home office without windows. */
+const pairOfBeds = (s, [b, e], office = false) => {
+  const { d } = s, v = office ? s.snapSide(Math.min(12, d - 11.6), 7.4 + PASS, d - 10.6) : Math.min(12, Math.max(BATH + PASS, d - 16)), p = v - PASS;
+  if (office && !roomy(b, p)) return false;
+  if (office) {
+    const h = b - 3.6;                                 // the hall goes on to two facing doors, with storage at its end
+    s.wallV(b, 0, p); s.wallV(b, v, d); s.wallU(p, 0, b, b - GAP - 0.4); s.wallU(v, 0, b, b - GAP - 0.4); s.wallV(h, p, v);
+    s.box('cabinet', 0.3, p + 0.25, h - 0.25, v - 0.25, 4.4); s.take(0, p, h, v); s.keep(h, p, b, v);
+    s.desk(0.4, 0.8, 2.4, 5.4, 'R'); s.may([4.4, 0.3, b - 0.5, 1.5], (...q) => s.box('shelf', ...q, 4.4));
+    s.closet(0.35, v + 0.3, b - GAP - 0.8, v + 2.3);
+  } else { s.wallV(b, 0, d, p + 0.3); s.closet(0.35, 0.3, b - 0.4, 2.3); s.desk(0.4, 5, 2.4, 9.4, 'R'); }
+  s.bed(0.3, d - 6.4);
   s.may([b - 1.8, d - 6, b - 0.3, d - 2.2], (...q) => { s.box('wood', ...q, 2.7); });
-  s.bath(b, e, BATH, p - BATH > 0.4 ? 'side' : 'front');
-  if (p - BATH > 0.4) { s.wallU(p, b, e); s.wallV(e, BATH, p); s.box('cabinet', b + 0.3, BATH + 0.25, e - 0.3, p - 0.25, 4.4); s.take(b, BATH, e, p); }
+  s.bath(b, e, p, 'front');
   s.wallU(v, b, e, e - GAP - 0.5); s.wallV(e, v, d);
   s.closet(b + 0.35, v + 0.3, e - GAP - 0.9, v + 2.3); s.bed(b + 0.3, d - 6.4);
   s.keep(b, p, e + 3, v);
@@ -319,16 +327,42 @@ const cornerLiving = n => s => {
 };
 const CORNER = [['Living room at the corner', cornerLiving(2)]];
 const TWO_CORNER = [['Living room on the side street', corner(false)], ['Long dining table', corner(true)]];
-const threeAround = side => s => {
-  const { w } = s, n = width(s, 3, 11.5);
-  if (n < 8.7) return false;
+/**
+ * Bedrooms side by side with their back walls in one line, and the living room at the end of the home, from the corridor to the windows.
+ * The bathrooms open onto the hall behind the bedrooms. office: the kitchen joins the living room and leaves its place to a home office without windows.
+ */
+const AT_END = 'Living room at the end';
+const atTheEnd = (n, office) => s => {
+  const { w, d } = s, size = width(s, n, 11.5), v = Math.max(BATH + PASS, Math.min(13, d - 12.4)), p = v - PASS;
+  if (size < 8.7 || d - v < 10.6 ) return false;
+  const walls = [w, ...rightEdges(s, n, size).map(x => w - x)], g = walls[n], deep = Math.min(p, 8), one = g + 8.4, two = n > 3;
+  const baths = two ? [[g, one], office ? [one, one + 8.4] : [w - 8.4, w]] : [[g, one]], from = office && two ? one + 8.4 : one, end = two && !office ? w - 8.4 : w, o = Math.max(from + 4.6, w - 12);
+  if (office && !roomy(w - o, p)) return false;
+  s.enter(from + 2.3);
+  for (const [a, b] of baths) { s.bath(a, b, deep, 'front'); if (b === w) s.wallV(a, 0, deep); }
+  for (let i = 0; i < n; i++) s.bedroom(walls[i + 1], walls[i], v, i ? 'L' : 'R');
+  s.keep(g - 3, v - 3, w, v);
+  if (office) {
+    s.wallV(o, 0, p); s.wallU(p, o, w, o + 0.5); s.desk(w - 2.4, 1, w - 0.4, 6, 'L'); s.may([o + 0.4, 0.3, w - 4, 1.5], (...q) => s.box('shelf', ...q, 4.4));
+    s.closet(from + 4.4, 0.3, o - 0.4, 2.3);
+    s.kitchenBack(0.4, Math.min(g - 0.6, 12));
+  } else { const k = Math.max(from + 4.6, end - 13); s.kitchenBack(k, end - 0.4, v > 12.2 ? [k + 1.8, end - 2.4] : undefined); }
+  s.living(0, g, d - 9, d - 0.6, 'L'); s.dining(g / 2, d - 13.4, [0, office ? 5 : 2, g, d - 9], g > 13.5 ? 6 : 4); s.plant(g - 1.8, d - 2);
+  if (!office) s.desk(0.4, 1, 2.4, 6, 'R');
+};
+const threeAround = (side, office = false) => s => {
+  const { w, d } = s, n = width(s, 3, 11.5);
+  if (n < 8.7 || (office && d < 22)) return false;
   const beds = edges(s, 2, n, 3), [k] = rightEdges(s, 1, n, 3), g = beds[1];
-  s.enter((g + w - k) / 2 + (w - k - g > 12 ? 1 : 0)); pairOfBeds(s, beds); s.mirror(() => suite(s, k, 'kitchen')); greatRoom(s, g, w - k, side);
+  s.enter((g + w - k) / 2 + (w - k - g > 12 ? 1 : 0)); if (pairOfBeds(s, beds, office) === false) return false; s.mirror(() => suite(s, k, 'kitchen')); greatRoom(s, g, w - k, side);
 };
 const THREE = [
-  ['Living room in the middle', threeAround('R')],
-  ['Sofa on the other wall', threeAround('L')],
-  ['Open kitchen with island', s => {
+  [AT_END, atTheEnd(3, false)],
+  ['Open kitchen and a home office', atTheEnd(3, true)],
+  ['Large bedroom', threeAround('R')],
+  ['Large bedroom split into bedroom and office', threeAround('R', true)],
+  ['Large bedroom, sofa on the other wall', threeAround('L')],
+  ['Large bedroom, kitchen with island', s => {
     const { w, d } = s, n = width(s, 3, 11);
     if (n < 8.7 || d < 20.4) return false;
     const beds = edges(s, 2, n, 3), [b] = rightEdges(s, 1, n, 3), g = beds[1], k = w - b;
@@ -338,14 +372,18 @@ const THREE = [
     greatRoom(s, g, k, 'R');
   }],
 ];
-const four = side => s => {
-  const { w } = s, n = width(s, 4, 11.5);
-  if (n < 8.7) return false;
+const four = (side, office = false) => s => {
+  const { w, d } = s, n = width(s, 4, 11.5);
+  if (n < 8.7 || (office && d < 22)) return false;
   const left = edges(s, 2, n, 4), right = rightEdges(s, 2, n, 4), g = left[1], k = w - right[1];
-  s.enter(k - 2.2); pairOfBeds(s, left); s.mirror(() => pairOfBeds(s, right)); s.kitchenBack(g + 0.5, k - 4.2, k - g > 17 && s.d > 24 ? [g + 3.8, k - 4.4] : undefined);
+  s.enter(k - 2.2); if (pairOfBeds(s, left, office) === false) return false;
+  s.mirror(() => pairOfBeds(s, right)); s.kitchenBack(g + 0.5, k - 4.2, k - g > 17 && s.d > 24 ? [g + 3.8, k - 4.4] : undefined);
   greatRoom(s, g, k, side);
 };
-const FOUR = [['Two bedrooms on each side', four('R')], ['Sofa on the other wall', four('L')]];
+const FOUR = [
+  [AT_END, atTheEnd(4, false)], ['Open kitchen and a home office', atTheEnd(4, true)],
+  ['Two large bedrooms', four('R')], ['One large bedroom split into bedroom and office', four('R', true)], ['Two large bedrooms, sofa on the other wall', four('L')],
+];
 
 /** Wide homes with little depth: every room lines up along the windows. */
 const WIDE_STUDIO = [
@@ -500,7 +538,9 @@ export function layouts(unit) {
   if (d < SHALLOW && w > 30 && unit.type === 'b1') list = WIDE_ONE;
   if (d < SHALLOW && WIDE[unit.type]) list = WIDE[unit.type];
   if (unit.extra && unit.type === 'b2') list = TWO_CORNER;           // the side room opens where the other layouts have a bathroom
-  const out = list.flatMap(([name, draw]) => { const s = sheet(w, d, front, side); return draw(s) === false ? [] : [{ name, boxes: s.boxes, walls: s.walls, doors: s.doors, solid: s.solid, entry: s.entry, steps: s.steps }]; }).sort((a, b) => a.steps - b.steps);      // straight walls first
+  const out = list.flatMap(([name, draw]) => { const s = sheet(w, d, front, side); return draw(s) === false ? [] : [{ name, boxes: s.boxes, walls: s.walls, doors: s.doors, solid: s.solid, entry: s.entry, steps: s.steps }]; });
+  const rank = l => l.steps - (l.name === AT_END);      // straight walls first; the plan with the living room at the end wins a near tie
+  out.sort((a, b) => rank(a) - rank(b));
   if (known.size > 1500) known.clear();
   known.set(key, out);
   return out;
