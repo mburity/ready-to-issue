@@ -437,7 +437,7 @@ function renderCosts(r) {
   const bars = (list, whole) => { const top = Math.max(...list.map(x => x.total)); return list.map(x => `<li><span>${x.name}</span><b>${short(x.total)}</b><small>${pct(x.total / whole)}</small><i style="width:${x.total / top * 100}%"></i></li>`).join(''); };
   $('dev-sum').innerHTML = sums([['Total', short(r.cost)], ['Per SF', money(r.cost / sf)], per ? ['Per unit', short(r.cost / per)] : ['Hard costs', pct(r.parts.construction / r.cost)]]);
   const { hard } = state.p, start = site.finance.inputs.hard;
-  $('cost-note').textContent = $('cost-why').textContent = `Hard costs are at $${nf(hard, hard % 1 ? 2 : 0)} per SF. ${hard === start ? site.finance.published ?? 'Every building starts at this value.' : `You changed it from $${start}.`} ${site.cost}`;
+  $('cost-note').textContent = $('cost-why').textContent = `Hard costs are at $${nf(hard, hard % 1 ? 2 : 0)} per SF. ${hard === start ? site.finance.published ?? 'Buildings without a published cost start at this value.' : `You changed it from $${start}.`} ${site.cost}`;
   $('dev').innerHTML = bars([...dev].sort((a, b) => b.total - a.total), r.cost);
   const credits = r.fed + r.ohio + r.lihtc + r.tmud + r.gift;
   for (const el of document.querySelectorAll('[data-live]')) el.innerHTML = [['IRR', r.irr === null ? 'None' : pct(r.irr)], ['Total cost', short(r.cost)], ['OPEX', short(run.total)], ['NOI', short(run.noi)]].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');

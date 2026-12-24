@@ -31,7 +31,7 @@ const base = {
     flex: [['W', 1.3, 33.5, 28, 60.5, 'sh'], ['W', 1.3, 66, 28, 92.7, 'sh'], ['W', 21.3, 95.3, 48, 121], ['W', 21.3, 121, 48, 146.7], ['E', 72, 95.3, 98.7, 121], ['E', 72, 121, 98.7, 146.7]],
   },
   garage: [['E', W, 72, 88]], columns: grid([40, 80, 160, 200], [15]).concat(grid([140, 180], [79])), door: 119, doorWidth: 14, units: [[20, 70], [150, 72], [80, 110]], streets: ['S', 'W'], view: [-0.62, 0.42, 0.9],
-  colors: { brick: 0xa9785c, stone: 0xddd4c4, pale: 0xe6dfd2, frame: 0x3c4340 }, sf: 318000, price: 9217513, inputs: { hard: 167.37, grant: 7000000, ohioMax: 5000000, aff: 0 }, published: 'It is set so that the total matches the $79.0 million published for this building.',
+  colors: { brick: 0xa9785c, stone: 0xddd4c4, pale: 0xe6dfd2, frame: 0x3c4340 }, sf: 318000, price: 9217513, inputs: { hard: 167.37, tmudAward: 7000000, ohioMax: 5000000, aff: 0 }, start: { t: { tmud: true } }, published: 'It is set so that the total matches the $79.0 million published for this building.',
   cost: 'The state lists $79.0 million for this building.',
   pictures: [['assets/buildings/rose-study.jpg', 1440, 1080, '3D study made for this site. No photo with an open license was found.']],
   notes: `
@@ -48,7 +48,7 @@ const base = {
 <p>The developer has not published its return. Every return on this page is calculated here, with the rents and running costs under Inputs.</p>
 <h3>Its costs</h3>
 <p>Purchase: $9.2 million. The two buildings sold together for <a href="https://neo-trans.blog/2026/01/08/medical-mutual-redo-starts-as-project-scarlet/">about $11 million</a> in December 2024, and this is the share of the Rose by floor area. The costs count 318,000 SF, as in the state's list. The model draws the ten floors above ground, 266,000 SF.</p>
-<p>Construction, $167 per SF, is what is left of the published total after the purchase and the other costs, which are estimated. The $7 million credit is entered whole under "Grants", although part of it belongs to the hotel. The city's money is left out because the split between loan and taxes was not found. Rents are downtown averages, and a hotel brand may charge more.</p>`,
+<p>Construction, $167 per SF, is what is left of the published total after the purchase and the other costs, which are estimated. The $7 million mixed-use credit (TMUD) is counted whole, although part of it belongs to the hotel. It is sold for 90 cents on the dollar here. The city's money is left out because the split between loan and taxes was not found. Rents are downtown averages, and a hotel brand may charge more.</p>`,
 };
 const levels = Array.from({ length: FLOORS - 1 }, (_, i) => i + 2), hall = [66.5, 33.5, 190, 60.5];
 // 171 homes, 19 on each of nine floors. The developer has not published a floor plan, so their sizes and places are a guess.
