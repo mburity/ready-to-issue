@@ -248,7 +248,10 @@ export function study(given) {
   };
   const dress = (list, extra) => outline(list).map(f => { const g = { ...f, ...extra }, y = inYard(g); return y ? { ...g, ...y, base: Math.max(y.base, g.base ?? 0) } : { ...g, ...b.faces(g) }; });
   // Blocks of two heights: the low ones stop at a level, and the walls of the others start again above their roof.
-  const faces = low ? [...dress([...upperBlocks, ...lowBlocks], { upto: low }), ...dress(upperBlocks, { base: low })] : dress(upperBlocks);
+  // A courtyard that reaches the outer wall starts above the ground floor: below it, the first wall stays.
+  const cutAt = Math.min(...holes.map(c => c[4] ?? 2)) - 1, rest = low || !holes.length || cutAt < 1 ? [] : outline(b.blocks).flatMap(f => dress(upperBlocks).filter(g => !g.base && g.side === f.side && Math.abs(g.at - f.at) < 0.01).reduce((l, g) => l.flatMap(q => [{ ...q, to: Math.min(q.to, g.from) }, { ...q, from: Math.max(q.from, g.to) }].filter(o => o.to - o.from > 2)), [f]));
+  const under = rest.map(f => ({ ...f, ...b.faces(f), upto: cutAt, parapet: 0, bands: [], piers: [], dentils: null }));
+  const faces = low ? [...dress([...upperBlocks, ...lowBlocks], { upto: low }), ...dress(upperBlocks, { base: low })] : [...dress(upperBlocks), ...under];
   const solidAt = level => (low && level <= low ? [...upperBlocks, ...lowBlocks] : upperBlocks);
   const edge = level => (up, at, along) => faces.some(f => level > (f.base ?? 0) && level <= (f.upto ?? 99) && (up ? f.side === 'W' || f.side === 'E' : f.side === 'S' || f.side === 'N') && Math.abs(f.at + (f.side === 'S' || f.side === 'W' ? T : -T) - at) < 0.3 && along > f.from && along < f.to);
   const onFacade = (axis, at, from, to, level) => [from + 0.5, (from + to) / 2, to - 0.5].some(q => edge(level)(axis === 0, at, q));
@@ -278,6 +281,7 @@ export function study(given) {
   };
   const exterior = () => {
     const bins = massing({ blocks: upperBlocks, wells, levels, top, faces: faces.filter(f => !f.upto) });
+    if (under.length) for (const [mat, list] of Object.entries(massing({ blocks: [], levels: levels.slice(0, cutAt), top: levels[cutAt], faces: under }))) (bins[mat] ??= []).push(...list);
     if (low) {
       const under = massing({ blocks: lowBlocks, wells, levels: levels.slice(0, low), top: levels[low], faces: faces.filter(f => f.upto) });
       for (const [mat, list] of Object.entries(under)) (bins[mat] ??= []).push(...list);

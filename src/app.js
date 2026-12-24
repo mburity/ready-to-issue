@@ -156,7 +156,7 @@ const INPUTS = [
   ['Retail, financing and returns', [['cr', 'Retail rent ($/SF per year)', 0.01], ['vac', 'Residential vacancy (%)', 1, 100], ['ltv', 'Maximum loan-to-value, LTV (%)', 0.5, 80],
     ['lihtcPrice', 'LIHTC equity price ($ per $1 of credit)', 0.001, 1.5], ['tmudPrice', 'TMUD price ($ per $1 of credit)', 0.01, 1], ['city', 'City loan ($)', 100000], ['grant', 'Grants ($)', 100000], ['goal', 'Target IRR and discount rate (%)', 0.5, 50]]],
   ['Hotel', [['hadr', 'Room rate ($ per night)', 1], ['hocc', 'Occupancy (%)', 1, 100], ['hcost', 'Operating expenses, before property tax (% of revenue)', 1, 100], ['hffe', 'Furniture and equipment ($ per room)', 500], ['hopen', 'Pre-opening and working capital ($ per room)', 500], ['hcap', 'Exit cap rate (%)', 0.1, 50]]],
-  ['Shopping mall (our estimates)', [['mr', 'Rent ($/SF per year)', 0.01], ['mvac', 'Vacancy (%)', 1, 100], ['mex', 'Operating expenses ($/SF per year)', 0.5], ['mfit', 'Fit-out and escalators ($/SF)', 1]], 'mall'],
+  ['Shopping mall (our estimates)', [['mr', 'Rent ($/SF per year)', 0.01], ['mvac', 'Vacancy (%)', 1, 100], ['mex', 'Operating expenses not repaid by tenants ($/SF per year)', 0.5], ['mfit', 'Fit-out and escalators ($/SF)', 1]], 'mall'],
   ['Offices', [['or', 'Rent ($/SF per year)', 0.01], ['ovac', 'Vacancy (%)', 1, 100], ['oex', 'Operating expenses ($/SF per year)', 0.5], ['ocap', 'Exit cap rate (%)', 0.1, 50]]],
 ];
 

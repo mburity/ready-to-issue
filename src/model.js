@@ -18,7 +18,7 @@ export const DEFAULTS = {
   tmudPrice: 0.9, tmudAward: 0,                        // price of the mixed-use credit; an award already made, $, takes the place of the estimate
   city: 1000000,                                       // low-interest loan from the city, $
   hadr: 167, hocc: 60, hcost: 70, hffe: 22900, hopen: 5500, hcap: 8.5,   // hotel: room rate, % occupied, costs before property tax (% of revenue), furniture and opening ($ per room), sale cap rate
-  mr: 9.5, mvac: 40, mex: 8, mfit: 40,                 // shopping mall, all our estimates: rent, $/SF a year, below the street shops; % empty; running cost, $/SF a year; fit-out and escalators, $/SF
+  mr: 9.5, mvac: 40, mex: 4, mfit: 40,                 // shopping mall, all our estimates: rent, $/SF a year, below the street shops; % empty; running cost left to the owner, $/SF a year, because tenants repay their part (about $8 in all, 40% empty); fit-out and escalators, $/SF
   // Cost to build
   close: 2,                                            // closing, % of the purchase
   cont: 7.5, design: 9,                                // contingency, % of construction and cleanup; design, % of construction
