@@ -1,4 +1,6 @@
 // Exterior of a building without a surveyed model: floors, walls and windows as plain boxes, in feet.
+import { openings, mullions } from './windows.js';
+
 const T = 1.3;                                       // wall thickness
 
 /**
@@ -21,21 +23,21 @@ export function massing({ blocks, levels, top, faces }) {
       const lo = f.side === 'S' || f.side === 'W', e0 = lo ? f.at + d0 : f.at - d1, e1 = lo ? f.at + d1 : f.at - d0;
       if (f.side === 'N' || f.side === 'S') add(mat, a, e0, b, e1, z0, z1); else add(mat, e0, a, e1, b, z0, z1);
     };
-    const length = f.to - f.from, n = Math.max(1, Math.round(length / f.bay)), w = length / n, k = w / f.bay;
+    const length = f.to - f.from, n = Math.max(1, Math.round(length / f.bay)), w = length / n;
     levels.forEach((z, i) => {
       if (i < (f.base ?? 0)) return;
       const next = levels[i + 1] ?? top, s = f.floor(i), z0 = z + s.sill, z1 = z + s.head;
       put(s.mat, f.from, f.to, 0, T, i ? z : 0, z0); put(s.mat, f.from, f.to, 0, T, z1, next);
       let at = f.from;
-      const holes = Array.from({ length: n }, (_, j) => s.windows.map(([a, b]) => [f.from + j * w + a * k, f.from + j * w + b * k])).flat();
+      const holes = openings(f, i);
       holes.forEach(([a, b], j) => {
         put(s.mat, at, a, 0, T, z0, z1); at = b;
         put('glass', a, b, 0.6, 0.75, z0, z1);
-        const mid = (z0 + z1) / 2, m = (a + b) / 2;
+        const mid = (z0 + z1) / 2;
         put('frame', a, b, 0.52, 0.9, mid - 0.12, mid + 0.12);
         put('frame', a, b, 0.52, 0.9, z0, z0 + 0.25); if (!s.arch) put('frame', a, b, 0.52, 0.9, z1 - 0.25, z1);
         put('frame', a, a + 0.22, 0.52, 0.9, z0, z1); put('frame', b - 0.22, b, 0.52, 0.9, z0, z1);
-        if (b - a > 6) put('frame', m - 0.18, m + 0.18, 0.5, 0.92, z0, z1);
+        for (const m of mullions(a, b)) put('frame', m - 0.18, m + 0.18, 0.5, 0.92, z0, z1);
         // some blinds, so the windows do not all look the same
         const v = Math.abs(Math.sin((i + 1) * 12.9 + j * 78.2 + f.at) * 43758.5) % 1;
         if (i && v < 0.5) put('blind', a + 0.22, b - 0.22, 0.54, 0.58, z1 - (z1 - z0) * (0.2 + v), z1 - 0.2 - (s.arch ?? 0));

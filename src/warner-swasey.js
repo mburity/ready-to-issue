@@ -1,6 +1,7 @@
 import { START_COST } from './costs.js';
 import { makeLayout, typicalFloors, strip, box, poly, roomWalls } from './layout.js';
 import { shelves, cafe, plant, sofaSet, table, shopFloor } from './fittings.js';
+import { windowsOf } from './windows.js';
 import { massing, entrance } from './massing.js';
 
 // Warner & Swasey, the five-story factory along Carnegie Avenue. The footprint comes from OpenStreetMap;
@@ -55,11 +56,13 @@ const bands = [{ mat: 'stone', out: 0.7, z0: 14.6, z1: 16 }, { mat: 'stone', out
 const cornice = [{ mat: 'stone', out: 2.2, z0: TOP - 1.4, z1: TOP + 0.6 }, { mat: 'stone', out: 0.7, z0: TOP + 0.6, z1: TOP + 2.6 }];
 const long = { bay: 16, floor: factory, parapet: 2.4, bands: [...bands, ...cornice], piers: [{ mat: 'brick', width: 3.6, out: 0.5, z0: 0, z1: 53.4 }], dentils: { mat: 'stone', step: 4, width: 1.6, out: 1.8, z0: TOP - 2.8, z1: TOP - 1.4 } };
 const end = { bay: 11.6, floor: tower, parapet: 6, bands: [...bands, cornice[0], { mat: 'stone', out: 0.8, z0: TOP + 5.4, z1: TOP + 6.4 }] };
+const FACES = [{ side: 'S', at: 0, from: 0, to: TOWER, ...end }, { side: 'S', at: 0, from: TOWER, to: W, ...long }, { side: 'W', at: 0, from: 0, to: D, ...end },
+      { side: 'E', at: W, from: 0, to: D, ...long }, { side: 'N', at: D, from: 0, to: W, ...long }];
+const windows = windowsOf(FACES);
 const exterior = () => {
   const bins = massing({
     blocks: [[0, 0, W, D]], levels: LEVELS, top: TOP,
-    faces: [{ side: 'S', at: 0, from: 0, to: TOWER, ...end }, { side: 'S', at: 0, from: TOWER, to: W, ...long }, { side: 'W', at: 0, from: 0, to: D, ...end },
-      { side: 'E', at: W, from: 0, to: D, ...long }, { side: 'N', at: D, from: 0, to: W, ...long }],
+    faces: FACES,
   });
   entrance(bins, 208, LEVELS[0]);
   // elevator and equipment rooms on the roof; sizes are estimated
@@ -76,12 +79,11 @@ export default {
   id: 'warner-swasey', name: 'Warner &amp; Swasey Building', address: '5701 Carnegie Ave, Cleveland',
   size: [W, D], height: 75, streets: ['S', 'W'], trees: Array.from({ length: 13 }, (_, i) => [18 + i * 30, -9]).filter(([x]) => Math.abs(x - 208) > 12), view: [-0.62, 0.42, 0.9],
   levels: LEVELS, top: TOP,
-  layout: makeLayout({
-    upper, strips, project: typicalFloors(upper, strips, projectMix), projectMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n * upper.length])),
+  windows, layout: makeLayout({
+    windows, upper, strips, project: typicalFloors(upper, strips, projectMix), projectMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n * upper.length])),
     groundStrips: [strip('S', 1.3, 1.3, 180, 26.3, [true, false]), strip('S', 290, 1.3, 395.7, 26.3, [false, true]), strip('N', 13.7, 32.3, 100, 56.7), strip('N', 290, 32.3, 383.3, 56.7)],
   }),
   residentialMix: { st: 10, b1: 92, b2: 28 },
-  planNote: 'Study plan: the same layout on levels 2 to 5.',
   plan: level => (level === 1 ? GROUND : UPPER),
   exterior, colors: { brick: 0x7f453b, stone: 0xcfc0a2, pale: 0xe4e5e8 },
   context: { pts: [[238, 58.5], [238, 204], [257, 204], [351, 88], [277, 86], [277, 58.5]], height: 44 },

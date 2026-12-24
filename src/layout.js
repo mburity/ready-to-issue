@@ -1,10 +1,12 @@
 // Unit layout, shared by every building. Feet, in plan: x to the east, y away from the main street.
+import { stops, choices, meets } from './windows.js';
+
 export const TYPES = {
   st: { name: 'Studio', min: 380, max: 650, width: 12 },
   b1: { name: '1-bedroom', min: 560, max: 900, width: 17 },
-  b2: { name: '2-bedroom', min: 760, max: 1250, width: 26 },
-  b3: { name: '3-bedroom', min: 1000, max: 1700, width: 37 },
-  b4: { name: '4-bedroom', min: 1300, max: 2200, width: 47 },
+  b2: { name: '2-bedroom', min: 760, max: 1250, width: 28.5 },
+  b3: { name: '3-bedroom', min: 1000, max: 1700, width: 40 },
+  b4: { name: '4-bedroom', min: 1300, max: 2200, width: 50 },
   of: { name: 'Office' },
   sh: { name: 'Shop' },
 };
@@ -21,8 +23,9 @@ export const alongX = r => r.side === 'N' || r.side === 'S';
 export const unitId = unit => `${unit.floor}-${unit.tag}`;
 
 // Which types a given unit can hold without moving its walls.
-const FIT = { st: [300, 12], b1: [500, 17], b2: [750, 26], b3: [980, 37], b4: [1250, 47], of: [0, 0], sh: [0, 0] };
-const FIT_SHALLOW = { ...FIT, b2: [700, 36], b3: [900, 47], b4: [1150, 64] };      // rooms in a single line along the windows
+const FIT = { st: [300, 12], b1: [500, 17], b2: [750, 28.5], b3: [980, 40], b4: [1250, 50], of: [0, 0], sh: [0, 0] };
+const FIT_SHALLOW = { ...FIT, b2: [600, 40], b3: [750, 49], b4: [950, 64] };      // rooms in a single line along the windows
+const FIT_CORNER = { ...FIT, b2: [750, 26], b3: [980, 37] };                       // the living room has windows on the side too
 export const SHALLOW = 18;                           // depth under which FIT_SHALLOW applies
 const largest = type => (type === 'b4' ? 2600 : 2000); // above this, a suite no longer works as a single home
 const WING_BEDS = 8.8;                               // narrowest bedroom in the wing of an L-shaped home
@@ -34,7 +37,7 @@ export function split(unit, type) {
 export function allowedTypes(unit) {
   if (unit.wing) return Object.keys(FIT).filter(t => WORK.includes(t) || (unitArea(unit) <= largest(t) && split(unit, t)));
   const dx = unit.x1 - unit.x0, dy = unit.y1 - unit.y0, [width, depth] = alongX(unit) ? [dx, dy] : [dy, dx];
-  const fit = depth < SHALLOW ? FIT_SHALLOW : FIT;
+  const lit = unit.corner && unit.floor > 1, fit = depth < SHALLOW ? FIT_SHALLOW : lit ? FIT_CORNER : FIT;
   return Object.keys(fit).filter(t => unitArea(unit) >= fit[t][0] && width >= fit[t][1] && (WORK.includes(t) || unitArea(unit) <= largest(t)));
 }
 
@@ -46,22 +49,26 @@ const open = (s, floor) => {
   return { ...s, floor, length: x ? s.x1 - s.x0 : s.y1 - s.y0, depth: x ? s.y1 - s.y0 : s.x1 - s.x0, units: [], used: 0 };
 };
 const tooShallow = (type, depth) => depth < SHALLOW && BEDS[type] > 1;      // the search for a mix keeps larger homes out of shallow strips
-const minWidth = (type, s) => (tooShallow(type, s.depth) ? Infinity : Math.max(TYPES[type].width, TYPES[type].min / s.depth));
+const CORNER_WIDTH = { b2: 26, b3: 37 };             // corner homes have windows on two sides, so they can be narrower
+/** Narrowest unit of a type on a strip. i: its place by size; the two largest units take the ends. */
+const minWidth = (type, s, i) => (tooShallow(type, s.depth) ? Infinity : Math.max(s.floor > 1 && s.corners?.[i] ? CORNER_WIDTH[type] ?? TYPES[type].width : TYPES[type].width, TYPES[type].min / s.depth));
+const bySize = units => [...units].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+const needed = (units, s) => bySize(units).reduce((sum, t, i) => sum + minWidth(t, s, i), 0);
 
 function pack(mix, strips, tight) {
   for (const type of ORDER) {
     for (let i = 0; i < (mix[type] ?? 0); i++) {
       let best = null, score = -Infinity;
       for (const s of strips) {
-        const w = minWidth(type, s), left = s.length - s.used;
-        if (left < w - 1e-6) continue;
+        const left = s.length - s.used;
+        if (left < TYPES[type].min / s.depth - 1e-6 || needed([...s.units, type], s) > s.length + 1e-6) continue;
         // Loose: even out the strips, the largest homes on the long street facades first. Tight: least leftover.
         const v = tight ? -left * s.depth : left / s.length + (BEDS[type] > 1 && alongX(s) && s.floor > 1 ? 1 : 0);
         if (v > score + 1e-6) { best = s; score = v; }
       }
       if (!best) return false;
       best.units.push(type);
-      best.used += minWidth(type, best);
+      best.used = needed(best.units, best);
     }
   }
   return true;
@@ -73,8 +80,8 @@ function place(strips) {
   for (const s of strips) {
     // larger units at the ends, smaller ones in the middle
     const head = [], tail = [];
-    [...s.units].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).forEach((t, i) => (i % 2 ? tail.unshift(t) : head.push(t)));
-    const list = [...head, ...tail], widths = list.map(t => minWidth(t, s)), caps = list.map(t => TYPES[t].max / s.depth);
+    bySize(s.units).forEach((t, i) => (i % 2 ? tail.unshift([t, i]) : head.push([t, i])));
+    const order = [...head, ...tail], list = order.map(([t]) => t), widths = order.map(([t, i]) => minWidth(t, s, i)), caps = list.map(t => TYPES[t].max / s.depth);
     for (let pass = 0; pass < 6; pass++) {   // stretch until the facade is full or the maximum area is reached
       const spare = s.length - widths.reduce((a, b) => a + b, 0);
       const room = widths.map((w, i) => caps[i] - w), total = room.reduce((a, b) => a + b, 0);
@@ -95,6 +102,35 @@ function place(strips) {
   return { units, free };
 }
 
+/** The line of the facade a unit looks through, and the range it takes along it. */
+export const facade = u => (alongX(u) ? { line: u.side === 'S' ? u.y0 : u.y1, lo: 'x0', hi: 'x1' } : { line: u.side === 'W' ? u.x0 : u.x1, lo: 'y0', hi: 'y1' });
+/** Moves the walls between neighbors to a pier or a mullion, with the smallest changes that keep every unit large enough. */
+function align(units, windows) {
+  if (!windows) return units;
+  const out = units.map(u => ({ ...u, windows })), rows = {};
+  for (const u of out) { const { line, lo, hi } = facade(u); (rows[[u.floor, u.side, line.toFixed(1)]] ??= []).push({ u, line, lo, hi }); }
+  for (const row of Object.values(rows)) {
+    row.sort((a, b) => a.u[a.lo] - b.u[b.lo]);
+    const fits = (x, a, b) => { const u = { ...x.u, [x.lo]: a, [x.hi]: b }; return b - a > 1 && (!u.type || allowedTypes(u).includes(u.type)); };
+    // paths[i]: the cheapest ways to place the walls up to unit i, one per position of the wall after it
+    let paths = [{ at: row[0].u[row[0].lo], cost: 0, cuts: [] }];
+    row.forEach((x, i) => {
+      const end = x.u[x.hi], next = row[i + 1], shared = next && Math.abs(next.u[next.lo] - end) < 0.05;
+      const list = shared ? stops(windows(x.u.floor, x.u.side, x.line, end)) : null;
+      const spots = !list ? [[end, 0]] : [...choices(list, end, -Infinity, Infinity, 5), [end, meets(list, end) ? 0 : 9]];
+      const from = i && Math.abs(row[i - 1].u[x.hi] - x.u[x.lo]) >= 0.05 ? x.u[x.lo] : null;      // a gap before this unit
+      paths = spots.map(([at, cost]) => {
+        let best = null;
+        for (const p of paths) { const c = p.cost + cost + (fits(x, from ?? p.at, at) ? 0 : 100); if (!best || c < best.cost) best = { at, cost: c, cuts: [...p.cuts, [from ?? p.at, at]] }; }
+        return best;
+      });
+    });
+    const { cuts } = paths.reduce((a, b) => (b.cost < a.cost ? b : a));
+    row.forEach((x, i) => { [x.u[x.lo], x.u[x.hi]] = cuts[i]; });
+  }
+  return out;
+}
+
 const attempt = (mix, build) => {
   for (const tight of [false, true]) { const s = build(); if (pack(mix, s, tight)) return s; }
   return null;
@@ -112,9 +148,12 @@ export function typicalFloors(levels, strips, mix) {
  * Layout for a building. plan: { upper: [levels], strips, groundStrips, project: units, projectMix }.
  * strips may be a function of the level, for buildings whose levels differ.
  * flex: optional ground-floor units, shops or homes at first, that a click switches. Residential use replaces them with homes.
+ * windows: where the windows are (see windows.js), so that the walls between units end on piers or mullions.
  * solve(mix, use) returns { units, free, project }, or null when the mix does not fit.
  */
-export function makeLayout({ upper, strips, groundStrips, flex = [], project, projectMix: given }) {
+export function makeLayout({ upper, strips, groundStrips, flex: spaces = [], project: drawn, projectMix: given, windows }) {
+  const project = align(drawn, windows), flex = align(spaces, windows);
+  const settled = ({ units, free }) => { const all = align([...units, ...free], windows); return { units: all.slice(0, units.length), free: all.slice(units.length) }; };
   const projectMix = { ...NONE, ...given };
   const ground = () => groundStrips.map(s => open(s, 1));
   const all = () => upper.flatMap(f => (typeof strips === 'function' ? strips(f) : strips).map(s => open(s, f)));
@@ -122,14 +161,14 @@ export function makeLayout({ upper, strips, groundStrips, flex = [], project, pr
   const nearProject = (mix, strips) => {
     for (const s of strips) {
       s.units = project.filter(u => u.floor === s.floor && u.side === s.side && u.x0 > s.x0 - 0.1 && u.x1 < s.x1 + 0.1 && u.y0 > s.y0 - 0.1 && u.y1 < s.y1 + 0.1).map(u => u.type);
-      s.used = s.units.reduce((sum, t) => sum + minWidth(t, s), 0);
+      s.used = needed(s.units, s);
       if (s.used > s.length + 1e-6) return null;
     }
     const more = {};
     for (const k of HOMES) {
       let extra = strips.reduce((n, s) => n + s.units.filter(t => t === k).length, 0) - (mix[k] ?? 0);
       more[k] = Math.max(0, -extra);
-      for (const s of strips) while (extra > 0 && s.units.includes(k)) { s.units.splice(s.units.indexOf(k), 1); s.used -= minWidth(k, s); extra--; }
+      for (const s of strips) while (extra > 0 && s.units.includes(k)) { s.units.splice(s.units.indexOf(k), 1); s.used = needed(s.units, s); extra--; }
     }
     return pack(more, strips, true) ? strips : null;
   };
@@ -137,18 +176,18 @@ export function makeLayout({ upper, strips, groundStrips, flex = [], project, pr
   const solve = (mix, use) => {
       if (use === 'com') {                  // one open suite per run of facade
         const s = all(), seen = {};
-        const units = s.map(x => { const k = x.floor + x.side; seen[k] = (seen[k] ?? 0) + 1; return { tag: `${x.side}${seen[k]}`, type: 'of', side: x.side, floor: x.floor, x0: x.x0, y0: x.y0, x1: x.x1, y1: x.y1 }; });
+        const units = s.map(x => { const k = x.floor + x.side; seen[k] = (seen[k] ?? 0) + 1; return { tag: `${x.side}${seen[k]}`, type: 'of', side: x.side, floor: x.floor, x0: x.x0, y0: x.y0, x1: x.x1, y1: x.y1, windows }; });
         return { units: [...extra.map(u => (isHome(u) ? { ...u, type: 'of' } : u)), ...units], free: [], project: false };
       }
       const residential = use === 'res';
       const rest = Object.fromEntries(HOMES.map(k => [k, (mix[k] ?? 0) - projectMix[k]])), more = HOMES.reduce((s, k) => s + rest[k], 0);
       if (HOMES.every(k => rest[k] >= 0) && (more === 0 || residential)) {
         const g = residential ? attempt(rest, ground) : [];
-        if (g) { const p = place(g); return { units: [...(residential ? [] : extra), ...p.units, ...project], free: p.free, project: true }; }
+        if (g) { const p = settled(place(g)); return { units: [...(residential ? [] : extra), ...p.units, ...project], free: p.free, project: true }; }
       }
       const build = () => [...all(), ...(residential ? ground() : [])], s = attempt(mix, build) ?? nearProject(mix, build());
       if (!s) return null;
-      const { units, free } = place(s);
+      const { units, free } = settled(place(s));
       return { units: [...(residential ? [] : extra), ...units], free, project: false };
   };
   const known = new Map();
@@ -160,6 +199,27 @@ export function makeLayout({ upper, strips, groundStrips, flex = [], project, pr
       return known.get(key);
     },
   };
+}
+
+/**
+ * Sets the number of homes of one type. When they do not fit, the other types give up homes, as few as possible.
+ * Returns { mix, removed: { type: homes } }; mix[type] is lower than n only when even an otherwise empty building has no room.
+ */
+export function trade(solve, now, type, n) {
+  const fits = mix => !!solve(mix), others = HOMES.filter(k => k !== type), want = { ...now, [type]: n };
+  const result = mix => ({ mix, removed: Object.fromEntries(others.filter(k => mix[k] < now[k]).map(k => [k, now[k] - mix[k]])) });
+  if (fits(want)) return result(want);
+  const most = [...others].sort((a, b) => now[b] - now[a]);
+  for (let out = 1; out <= 4; out++) for (const k of most) if (now[k] >= out && fits({ ...want, [k]: now[k] - out })) return result({ ...want, [k]: now[k] - out });
+  // Larger changes take from whichever other type has the most homes left, one at a time.
+  const steps = [want];
+  for (let mix = want; others.some(k => mix[k]);) { const k = others.reduce((a, b) => (mix[b] > mix[a] ? b : a)); steps.push(mix = { ...mix, [k]: mix[k] - 1 }); }
+  const first = (lo, hi, ok) => { while (lo < hi) { const m = (lo + hi) >> 1; if (ok(m)) hi = m; else lo = m + 1; } return lo; };
+  const i = first(0, steps.length, m => m === steps.length || fits(steps[m]));
+  if (i < steps.length && fits(steps[i])) return result(steps[i]);
+  const empty = steps.at(-1), less = first(0, n, x => fits({ ...empty, [type]: n - x }));
+  const mix = { ...empty, [type]: n - less };
+  return mix[type] > now[type] && fits(mix) ? result(mix) : { mix: now, removed: {}, full: true };
 }
 
 const near = (a, b) => Math.abs(a - b) < 0.3;

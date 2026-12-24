@@ -39,6 +39,13 @@ const WINDOWS = {
     E: [[17.4, 22.4], [32.5, 35.5], [38.1, 41.9], [58.5, 61.5], [67.2, 70.9], [85.8, 89.5], [99.2, 102.9], [112.2, 115.9], [125.7, 129.3]] },
 };
 
+// Windows of the two short facades, the same on every upper level, and the long ones listed above.
+const FRONT = [4.5, 18.6, 32.9, 47, 61.2, 75.5].map(x => [x, x + 11.25, [x + 3.6, x + 7.6]]);
+const windows = (floor, side, line) => {
+  const edge = { S: 1.3, N: 148.7, W: 1.3, E: 89.7 }[side];
+  return Math.abs(line - edge) > 2 ? null : side === 'S' || side === 'N' ? FRONT : WINDOWS[floor]?.[side] ?? null;
+};
+
 const CORE = [box('lift', 'Elevator', 46.4, 67.4, 52.4, 80.4), box('lift', 'Elevator', 46.4, 80.7, 52.4, 93.7), box('stair', 'Stair 1', 52.7, 67.4, 60.5, 93.7)];
 const UPPER_SPACES = [
   ...CORE,
@@ -137,13 +144,13 @@ export default {
   id: 'superior-lofts', name: 'Superior Lofts', address: '1729 Superior Ave, Cleveland',
   size: [91, 150], height: 53.5, streets: ['S'], trees: [[31, -8], [70, -8], [84, -8]], view: [-0.5, 0.3, 0.92],
   levels: [3, 15, 27, 39], top: 50,
-  layout: makeLayout({
+  windows, layout: makeLayout({
+    windows,
     upper: [2, 3, 4], project: PROJECT_UNITS, projectMix: { st: 35, b1: 0, b2: 12 },
     strips: [strip('N', 1.3, 121.7, 89.7, 148.7, [true, true]), strip('S', 1.3, 1.3, 89.7, 28.7, [true, true]), strip('E', 66.7, 28.7, 89.7, 121.7), strip('W', 1.3, 34.7, 32, 98.4)],
     groundStrips: [strip('S', 61.5, 1.3, 89.7, 28.7), strip('E', 70.2, 28.7, 89.7, 97.8), strip('S', 14.7, 1.3, 43.5, 28.7)],
   }),
   residentialMix: { st: 35, b1: 4, b2: 12 },
-  planNote: 'Levels 2 to 4 as drawn in the project.',
   /** Windows on the long side facades; null on the north and south facades, which are glazed end to end. */
   sideWindows: unit => { const list = WINDOWS[unit.floor]?.[unit.side]; return list ? list.filter(([a, b]) => (a + b) / 2 > unit.y0 && (a + b) / 2 < unit.y1).length : null; },
   plan: level => (level === 1

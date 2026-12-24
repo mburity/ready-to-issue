@@ -1,5 +1,6 @@
 import { makeLayout, typicalFloors, strip, box, poly, roomWalls } from './layout.js';
 import { shelves, cafe, plant, sofaSet, table, shopFloor } from './fittings.js';
+import { windowsOf } from './windows.js';
 import { massing, entrance } from './massing.js';
 import { START_COST } from './costs.js';
 
@@ -68,12 +69,14 @@ const face = { bay: 19, floor: factory, parapet: 2.6, piers: [{ mat: 'brick', wi
 const court = { ...face, bay: 16.5, floor: i => ({ ...factory(i), windows: [[1.6, 14.9]] }) };
 // Glass garage doors on the ground floor of the courts.
 const garage = (f, width) => ({ ...f, floor: i => (i ? f.floor(i) : { mat: 'brick', windows: [[0.8, width - 0.8]], sill: 0.1, head: 10 }) });
+const FACES = [{ side: 'S', at: 0, from: 0, to: 60, ...face }, { side: 'S', at: 0, from: 258, to: W, ...face }, { side: 'S', at: 80, from: 126, to: 192, ...face, bay: 22, floor: i => ({ ...factory(i), windows: [[2.2, 19.8]] }) },
+      { side: 'S', at: 133, from: 60, to: 126, ...garage(court, 16.5) }, { side: 'S', at: 133, from: 192, to: 258, ...garage(court, 16.5) }, { side: 'N', at: D, from: 0, to: W, ...face }, { side: 'W', at: 0, from: 0, to: D, ...face }, { side: 'E', at: W, from: 0, to: D, ...face },
+      { side: 'E', at: 60, from: 0, to: 76, ...face }, { side: 'W', at: 258, from: 0, to: 76, ...face }, { side: 'E', at: 60, from: 76, to: 133, ...garage(face, 19) }, { side: 'W', at: 258, from: 76, to: 133, ...garage(face, 19) }, { side: 'W', at: 126, from: 80, to: 133, ...court }, { side: 'E', at: 192, from: 80, to: 133, ...court }];
+const windows = windowsOf(FACES);
 const exterior = () => {
   const bins = massing({
     blocks: [[0, 0, 60, 133], [258, 0, W, 133], [126, 80, 192, 133], [0, 133, W, D]], levels: LEVELS, top: TOP,
-    faces: [{ side: 'S', at: 0, from: 0, to: 60, ...face }, { side: 'S', at: 0, from: 258, to: W, ...face }, { side: 'S', at: 80, from: 126, to: 192, ...face, bay: 22, floor: i => ({ ...factory(i), windows: [[2.2, 19.8]] }) },
-      { side: 'S', at: 133, from: 60, to: 126, ...garage(court, 16.5) }, { side: 'S', at: 133, from: 192, to: 258, ...garage(court, 16.5) }, { side: 'N', at: D, from: 0, to: W, ...face }, { side: 'W', at: 0, from: 0, to: D, ...face }, { side: 'E', at: W, from: 0, to: D, ...face },
-      { side: 'E', at: 60, from: 0, to: 76, ...face }, { side: 'W', at: 258, from: 0, to: 76, ...face }, { side: 'E', at: 60, from: 76, to: 133, ...garage(face, 19) }, { side: 'W', at: 258, from: 76, to: 133, ...garage(face, 19) }, { side: 'W', at: 126, from: 80, to: 133, ...court }, { side: 'E', at: 192, from: 80, to: 133, ...court }],
+    faces: FACES,
   });
   entrance(bins, 159, LEVELS[0], 11, 80);
   bins.brick.push([160, 131, 188, 158, TOP - 0.2, TOP + 13], [32, 134, 46, 156, TOP - 0.2, TOP + 11], [272, 134, 286, 156, TOP - 0.2, TOP + 11]);
@@ -87,14 +90,12 @@ export default {
   id: 'richman', name: 'Richman Brothers Factory', address: '1600 E 55th St, Cleveland',
   size: [W, D], height: 76, streets: ['S'], trees: [...[80, 104, 214, 238].map(x => [x, 30]), ...[108, 210].map(x => [x, 62]), ...[14, 46, 272, 304].map(x => [x, -9])], view: [-0.42, 0.5, 0.95],
   levels: LEVELS, top: TOP,
-  layout: makeLayout({
-    upper, strips, flex, project: typicalFloors(upper, strips, projectMix), projectMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n * upper.length])),
+  windows, layout: makeLayout({
+    windows, upper, strips, flex, project: typicalFloors(upper, strips, projectMix), projectMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n * upper.length])),
     groundStrips: [strip('W', 1.3, 1.3, 27, 65.3, [true, false]), strip('E', 33, 1.3, 58.7, 65.3, [true, false]), strip('W', 259.3, 1.3, 285, 65.3, [true, false]), strip('E', 291, 1.3, 316.7, 65.3, [true, false]),
       strip('W', 1.3, 65.7, 27, 156.6), strip('E', 291, 65.7, 316.7, 156.6)],
   }),
   residentialMix: { st: 69, b1: 79, b2: 38, b3: 12 },
-  planNote: 'Study plan: the same homes on levels 2 to 5.',
-  flexNote: 'The eight ground-floor spaces on the sides can be a shop or a home: click one to change it.',
   plan: level => (level === 1 ? GROUND : UPPER[level]),
   exterior, colors: { brick: 0x6f4438, stone: 0xc9bda6 },
   finance: { sf: SF, retail: Math.round(shopSF), inputs: { price: Math.round(3.5e6 * SF / 650000 / 1000) * 1000, hard: START_COST } },

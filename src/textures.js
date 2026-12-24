@@ -80,6 +80,16 @@ export const plaster = (hex, amount, feet) => tile(512, feet, (g, px) => {
   }
 });
 
+/** Fades a drawing out toward its edges, over f pixels. */
+function fade(canvas, g, f) {
+  g.globalCompositeOperation = 'destination-in'; g.setTransform(1, 0, 0, 1, 0, 0);
+  const cw = canvas.width, ch = canvas.height;
+  for (const [x0, y0, x1, y1] of [[0, 0, f, 0], [cw, 0, cw - f, 0], [0, 0, 0, f], [0, ch, 0, ch - f]]) {
+    const q = g.createLinearGradient(x0, y0, x1, y1);
+    q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(0.5, 'rgba(0,0,0,.45)'); q.addColorStop(1, '#000');
+    g.fillStyle = q; g.fillRect(0, 0, cw, ch);
+  }
+}
 /** Street and sidewalk around the building, fading to white. Sides: S, N, E, W. */
 export function ground([w, d], streets, margin) {
   const W = w + margin * 2, D = d + margin * 2, k = 2048 / Math.max(W, D), canvas = document.createElement('canvas');
@@ -106,14 +116,7 @@ export function ground([w, d], streets, margin) {
       if (!crossing) g.fillRect(px, py, flat ? 10 : 0.5, flat ? 0.5 : 10);
     }
   }
-  // fade out toward the edges
-  g.globalCompositeOperation = 'destination-in'; g.setTransform(1, 0, 0, 1, 0, 0);
-  const cw = canvas.width, ch = canvas.height, f = margin * k * 0.85;
-  for (const [x0, y0, x1, y1] of [[0, 0, f, 0], [cw, 0, cw - f, 0], [0, 0, 0, f], [0, ch, 0, ch - f]]) {
-    const q = g.createLinearGradient(x0, y0, x1, y1);
-    q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(0.5, 'rgba(0,0,0,.45)'); q.addColorStop(1, '#000');
-    g.fillStyle = q; g.fillRect(0, 0, cw, ch);
-  }
+  fade(canvas, g, margin * k * 0.85);
   const t = new THREE.CanvasTexture(canvas);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
@@ -130,6 +133,41 @@ export function mapInFeet(g) {
   return g;
 }
 
+/** The parcel seen from above: streets with their names, open parking lots and the outline of the lot. */
+export function parcelGround({ box: [x0, y0, x1, y1], lot, parking, roads }) {
+  const W = x1 - x0, D = y1 - y0, k = 3072 / Math.max(W, D), canvas = document.createElement('canvas');
+  canvas.width = W * k; canvas.height = D * k;
+  const g = canvas.getContext('2d'), trace = pts => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); };
+  g.setTransform(k, 0, 0, -k, -x0 * k, y1 * k);                         // feet, y up
+  g.fillStyle = '#eceae6'; g.fillRect(x0, y0, W, D);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  for (const [color, more] of [['#dcdad5', 14], ['#aeb0b3', 0]]) for (const { l, w } of roads) { trace(l); g.strokeStyle = color; g.lineWidth = w + more * (w > 20); g.stroke(); }
+  for (const pts of lot) { trace(pts); g.closePath(); g.fillStyle = 'rgba(0,113,227,.07)'; g.fill(); }
+  for (const pts of parking) {
+    g.save(); trace(pts); g.closePath(); g.fillStyle = '#c3c6cb'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 0.8; g.stroke(); g.clip();
+    // stalls of 9 by 18 feet in double rows with 24-foot aisles, along the longest edge
+    const edges = pts.map((p, i) => [p, pts[(i + 1) % pts.length]]).sort((a, b) => Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]) - Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1]));
+    const [[ax, ay], [bx, by]] = edges[0], n = pts.length, cx = pts.reduce((s, p) => s + p[0], 0) / n, cy = pts.reduce((s, p) => s + p[1], 0) / n, turn = Math.atan2(by - ay, bx - ax);
+    g.translate(ax, ay); g.rotate(turn); if ((cx - ax) * -Math.sin(turn) + (cy - ay) * Math.cos(turn) < 0) g.scale(1, -1);
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 0.45; g.beginPath();
+    for (let v = 1; v < 700; v += 60) for (const [a, b] of [[v, v + 18], [v + 42, v + 60]]) for (let u = -400; u < 800; u += 9) { g.moveTo(u, a); g.lineTo(u, b); }
+    for (let v = 61; v < 700; v += 60) { g.moveTo(-400, v); g.lineTo(800, v); }
+    g.stroke(); g.restore();
+  }
+  // each street name once, on its longest straight piece
+  const names = {};
+  for (const { l, w, n } of roads) if (n && w > 20) for (let i = 1; i < l.length; i++) { const len = Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); if (len > (names[n]?.len ?? 0)) names[n] = { len, a: l[i - 1], b: l[i], w }; }
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 13px -apple-system, "Segoe UI", Roboto, sans-serif';
+  for (const [name, { len, a, b }] of Object.entries(names)) {
+    if (len < name.length * 8) continue;
+    let t = Math.atan2(b[1] - a[1], b[0] - a[0]); if (t > Math.PI / 2) t -= Math.PI; if (t <= -Math.PI / 2 + 0.01) t += Math.PI;
+    g.save(); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); g.rotate(t); g.scale(1, -1); g.fillText(name, 0, 0); g.restore();
+  }
+  fade(canvas, g, 34 * k);
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
 /** Sky, horizon and ground, for the light and for the reflections in the glass. */
 export function sky() {
   const g = new THREE.SphereGeometry(100, 32, 24), p = g.attributes.position, c = [];

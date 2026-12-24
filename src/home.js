@@ -16,6 +16,8 @@ export function openHome() {
     <div class="photo">${image(b, 'loading="lazy"')}${b.href ? '' : '<span class="soon">Coming soon</span>'}</div>
     <div class="body"><h2>${esc(b.name)}</h2><p>${b.address}</p>${b.href ? `<a class="go" href="${b.href}">Go to building</a>` : ''}${credit(b)}</div></article>`).join('');
   $('modes').addEventListener('click', e => { if (e.target.dataset.mode) show(e.target.dataset.mode); });
+  // the bar floats over the catalogue: a wheel turned over it scrolls the page below
+  $('home-bar').addEventListener('wheel', e => $('catalogue').scrollBy(0, e.deltaMode ? e.deltaY * 32 : e.deltaY), { passive: true });
   drawMap();
 }
 
@@ -23,7 +25,7 @@ function show(mode) {
   const list = mode === 'list';
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === mode);
   $('catalogue').hidden = !list; $('map').hidden = list; $('feature').hidden = list; $('area').hidden = list || !map;
-  if (!list) map?.resize();
+  if (list) $('catalogue').focus({ preventScroll: true }); else map?.resize();      // so that the keyboard scrolls the list
 }
 
 async function drawMap() {
@@ -45,6 +47,7 @@ async function drawMap() {
     });
   } catch (e) { console.error(e); return show('list'); }
   map.touchZoomRotate.disableRotation();
+  map.scrollZoom.setWheelZoomRate(1 / 300);
   map.addControl(new lib.AttributionControl({ compact: true }), 'bottom-right');
   if (!phone) map.addControl(new lib.NavigationControl({ showCompass: false }), 'bottom-right');
   if (phone) $('home').style.setProperty('--feature', `${$('feature').offsetHeight + 18}px`);

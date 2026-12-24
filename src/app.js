@@ -1,5 +1,5 @@
 import { calc, controlledRent, marketRent, DEFAULTS, MIN_CRA, MIN_LIHTC } from './model.js';
-import { mixAreas, unitArea, unitId, allowedTypes, joinUnits, isHome, TYPES, HOMES as KEYS, WORK } from './layout.js';
+import { mixAreas, unitArea, unitId, allowedTypes, joinUnits, trade, isHome, TYPES, HOMES as KEYS, WORK } from './layout.js';
 import { layouts } from './furniture.js';
 import superior from './superior.js';
 import rockefeller from './rockefeller.js';
@@ -7,9 +7,12 @@ import warnerSwasey from './warner-swasey.js';
 import richman from './richman.js';
 import payne from './payne.js';
 import oldRiver from './old-river.js';
+import PARCELS from './parcels.js';
 import { development, running, yearly, YEARS } from './breakdown.js';
 
 export const SITES = Object.fromEntries([superior, rockefeller, warnerSwasey, richman, payne, oldRiver].map(b => [b.id, b]));
+const PARCEL_NOTE = `<h3>The parcel view</h3>
+<p>Parcel lines come from the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a> of the City of Cleveland and the Western Reserve Land Conservancy. Streets, parking lots and the buildings around come from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors through Overture Maps, December 2026. Heights are estimated where the map gives none. None of this replaces a land survey.</p>`;
 const USES = ['mix', 'res', 'com'];
 
 const $ = id => document.getElementById(id);
@@ -178,20 +181,11 @@ function setMix(k, n) {
   // The counts show every home; the ones in flexible spaces are set by clicking them, so they stay out of the search and are kept.
   const flex = flexible(), now = current(), kept = Object.fromEntries(Object.entries(state.changed[state.use]).filter(([id]) => flex.some(x => unitId(x) === id)));
   for (const x of flex) if (isHome(x)) { now[x.type]--; if (x.type === k) n--; }
-  const next = { ...now, [k]: Math.max(0, n) };
-  let limited = false, traded = null;
-  if (n === now[k] + 1 && !solve(next, state.use)) {   // one more: make room by taking out as few other homes as possible
-    const others = KEYS.filter(x => x !== k && now[x]).sort((a, b) => now[b] - now[a]);
-    for (let out = 1; out <= 8 && !traded; out++) for (const x of others) {
-      if (now[x] < out || !solve({ ...next, [x]: now[x] - out }, state.use)) continue;
-      next[x] -= out; traded = [out, x]; break;
-    }
-  }
-  while (next[k] > 0 && !solve(next, state.use)) { next[k]--; limited = true; }
-  if (solve(next, state.use)) { state.mix[state.use] = next; state.changed[state.use] = kept; state.plans[state.use] = {}; state.joined[state.use] = []; }
+  const { mix, removed, full } = trade(m => solve(m, state.use), now, k, Math.max(0, n)), count = (x, type) => `${x} ${TYPES[type].name.toLowerCase()}${x > 1 ? 's' : ''}`;
+  if (!full) { state.mix[state.use] = mix; state.changed[state.use] = kept; state.plans[state.use] = {}; state.joined[state.use] = []; }
   update(true);
-  if (traded) $('mix-note').textContent = `Made room by removing ${['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][traded[0] - 1]} ${TYPES[traded[1]].name.toLowerCase()}${traded[0] > 1 ? 's' : ''}.`;
-  if (limited) $('mix-note').textContent = 'No more room. Reduce another type to make space.';
+  const gone = Object.entries(removed).map(([type, x]) => count(x, type));
+  $('mix-note').textContent = full || mix[k] < n ? `No more room for ${TYPES[k].name.toLowerCase()}s.` : gone.length ? `Made room by removing ${gone.join(' and ')}.` : '';
 }
 
 function setView(v) {
@@ -203,7 +197,7 @@ function setView(v) {
 
 function buildViews() {
   const n = site.levels.length, few = n <= 6, level = i => i + 2;
-  $('views').innerHTML = `<button type="button" data-view="0">Exterior</button><button type="button" data-view="1">Ground</button>${few
+  $('views').innerHTML = `<button type="button" data-view="-1">Parcel</button><button type="button" data-view="0">Exterior</button><button type="button" data-view="1">Ground</button>${few
     ? Array.from({ length: n - 1 }, (_, i) => `<button type="button" data-view="${level(i)}" aria-label="Level ${level(i)}">${level(i)}</button>`).join('')
     : `<select id="level" aria-label="Level"><option value="" disabled>Level</option>${Array.from({ length: n - 1 }, (_, i) => `<option value="${level(i)}">Level ${level(i)}</option>`).join('')}</select>`}`;
 }
@@ -234,11 +228,8 @@ function render() {
     const [minus, plus] = document.querySelectorAll(`#steppers [data-k="${k}"][data-d]`);
     minus.disabled = !mix[k]; plus.disabled = com;
   }
-  const free = solution.free.reduce((s, f) => s + unitArea(f), 0);
   const changes = solution.units.filter(x => x.was || x.parts).length;
-  const plan = com ? 'One open suite on each side of the floor.' : solution.project ? `${site.planNote}${flexible().length ? ` ${site.flexNote}` : ''}` : `Floors redrawn to fit${free > 60 ? `, with ${nf(free)} SF left free` : ''}.`;
-  const shared = site.sharedNote?.(solution.units.filter(isHome).length) ?? '';
-  $('mix-note').textContent = `${plan} ${shared} ${changes ? `${changes} ${changes > 1 ? 'units' : 'unit'} changed by you.` : com ? 'Click one to change its use or its layout.' : 'Click a home to change its type or its layout.'} Hold Shift and click units side by side to join them.`;
+  $('mix-note').textContent = '';
   $('mix-reset').hidden = !changes && !solution.units.some(x => x.plan) && (com || same(state.mix[state.use], fresh().mix[state.use]));
 
   $('irr').textContent = r.irr === null ? 'No return' : pct(r.irr);
@@ -332,6 +323,11 @@ function sayYear(r, i) {
 
 function renderLegend() {
   const here = solution.units.filter(x => x.floor === view), items = [];
+  if (view < 0) {
+    const { sf, parking, near } = PARCELS[site.id], item = (color, text) => `<span><i class="dot" style="background:${color}"></i>${text}</span>`;
+    $('legend').innerHTML = (sf ? item('#0071e3', `Parcel: ${nf(sf)} SF`) : '') + (parking.length ? item('#a9adb5', 'Parking lots') : '') + (near.some(b => b.own) ? item('#c4a797', 'Rest of the complex') : '') + '<span>© OpenStreetMap</span>';
+    return;
+  }
   if (!view) { $('legend').innerHTML = '<span>Click a floor to go inside. Drag to rotate.</span>'; return; }
   for (const k of [...KEYS, ...WORK]) { const n = here.filter(x => x.type === k).length; if (n) items.push([k, `${TYPES[k].name}: ${n}`]); }
   if (view === 1 && !residentialOnly()) items.push([state.t.retail ? 'retail' : 'support', state.t.retail ? 'Shops' : 'Empty shops']);
@@ -496,7 +492,7 @@ export function openBuilding(id) {
   $('card').hidden = true;
   state = load();
   $('name').innerHTML = site.name; $('address').textContent = site.address;
-  $('notes').innerHTML = site.notes;
+  $('notes').innerHTML = site.notes + PARCEL_NOTE;
   $('pictures').innerHTML = site.pictures.map(([src, w, h, text]) => `<figure><a href="${src}" target="_blank" rel="noopener"><img src="${src}" ${w ? `width="${w}" height="${h}"` : ''} loading="lazy" alt="${text.replace(/<[^>]*>/g, '')}"></a><figcaption>${text}</figcaption></figure>`).join('');
   buildViews(); markView();
   update(true); fillInputs();

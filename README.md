@@ -49,3 +49,8 @@ Copy `src/warner-swasey.js`, change the measurements, rooms, costs and sources, 
 Map: OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. Building photos: Wikimedia Commons, trimmed to fit; authors and licenses are in `src/buildings.js` on each card and under each picture, and the photos keep their own licenses. Libraries in `vendor/`: three.js (MIT) and MapLibre GL JS (BSD 3-Clause).
 
 This is an academic study, not an appraisal or investment advice. Sources and simplifications are at the end of the site's **Costs** tab.
+
+## Facades, walls and parcels
+
+- `src/windows.js` holds the rule for interior walls: they end on the nearest pier, then on a mullion, and otherwise step sideways near the facade. A building passes its windows to `makeLayout` as `windows`, made from its list of `FACES` with `windowsOf`.
+- `src/parcels.js` holds the parcel view of each building: lot outline, neighbors, parking and streets. It is generated from the 2022 Cleveland property survey and from Overture Maps (OpenStreetMap), in the coordinates of each model.

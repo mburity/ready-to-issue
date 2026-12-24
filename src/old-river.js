@@ -1,5 +1,6 @@
 import { makeLayout, typicalFloors, strip, box, roomWalls } from './layout.js';
 import { cafe, plant, sofaSet, table, shopFloor, stool } from './fittings.js';
+import { windowsOf } from './windows.js';
 import { massing, gable } from './massing.js';
 import { START_COST } from './costs.js';
 
@@ -29,13 +30,15 @@ const GROUND = {
 };
 const front = i => (i ? { mat: 'brick', windows: [[1.7, 5.3]], sill: 2.4, head: 9.6, arch: 1.5, stone: true } : { mat: 'stone', windows: [[0.8, 6.2]], sill: 1.4, head: 11.5 });
 const bands = [{ mat: 'stone', out: 0.8, z0: 14.2, z1: 15.2 }, { mat: 'frame', out: 1.3, z0: TOP - 1.5, z1: TOP }];
+const FACES = [{ side: 'S', at: 0, from: 0, to: W, bay: 7, parapet: 0, bands, floor: front, dentils: { mat: 'frame', step: 2.4, width: 0.9, out: 1, z0: TOP - 2.6, z1: TOP - 1.5 } },
+      { side: 'N', at: D, from: 0, to: W, bay: 10, parapet: 0, bands: [bands[1]], floor: () => ({ mat: 'brick', windows: [[2.2, 7.8]], sill: 2.2, head: 9.8, stone: true }) },
+      { side: 'W', at: 0, from: 0, to: D, bay: 15, parapet: 0, floor: () => ({ mat: 'brick', windows: [[5, 10]], sill: 2.6, head: 9.4, stone: true }) },
+      { side: 'E', at: W, from: 0, to: D, bay: 15, parapet: 0, floor: () => ({ mat: 'brick', windows: [], sill: 3, head: 9 }) }];
+const windows = windowsOf(FACES);
 const exterior = () => {
   const bins = massing({
     blocks: [[0, 0, W, D]], levels: LEVELS, top: TOP,
-    faces: [{ side: 'S', at: 0, from: 0, to: W, bay: 7, parapet: 0, bands, floor: front, dentils: { mat: 'frame', step: 2.4, width: 0.9, out: 1, z0: TOP - 2.6, z1: TOP - 1.5 } },
-      { side: 'N', at: D, from: 0, to: W, bay: 10, parapet: 0, bands: [bands[1]], floor: () => ({ mat: 'brick', windows: [[2.2, 7.8]], sill: 2.2, head: 9.8, stone: true }) },
-      { side: 'W', at: 0, from: 0, to: D, bay: 15, parapet: 0, floor: () => ({ mat: 'brick', windows: [[5, 10]], sill: 2.6, head: 9.4, stone: true }) },
-      { side: 'E', at: W, from: 0, to: D, bay: 15, parapet: 0, floor: () => ({ mat: 'brick', windows: [], sill: 3, head: 9 }) }],
+    faces: FACES,
   });
   gable(bins, [W, D], TOP, 9);
   bins.brick.push([12, 30, 16, 34, TOP, TOP + 13], [82, 41, 86, 45, TOP, TOP + 13]);
@@ -46,12 +49,11 @@ export default {
   id: 'old-river', name: 'Upson-Walton Building', address: '1294 Old River Rd, Cleveland',
   size: [W, D], height: 50, streets: ['S'], trees: [[20, -9], [78, -9]], view: [-0.6, 0.36, 0.9],
   levels: LEVELS, top: TOP,
-  layout: makeLayout({
-    upper, strips, project: typicalFloors(upper, strips, projectMix), projectMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n * upper.length])),
+  windows, layout: makeLayout({
+    windows, upper, strips, project: typicalFloors(upper, strips, projectMix), projectMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n * upper.length])),
     groundStrips: [strip('S', 1.3, 1.3, 39.6, 34, [true, false]), strip('N', 1.3, 39.5, 39.6, 73.7, [true, false]), strip('S', 58.4, 1.3, 86.6, 33.8), strip('N', 58.4, 39.7, 97.1, 73.7)],
   }),
-  residentialMix: { st: 10, b1: 11, b2: 5 },
-  planNote: 'Study plan: the same layout on levels 2 and 3.',
+  residentialMix: { st: 10, b1: 12, b2: 4 },
   plan: level => (level === 1 ? GROUND : UPPER),
   exterior, colors: { brick: 0xd6ae62, stone: 0xb98f4e, roof: 0x8d8a86 },
   finance: { sf: 22075, retail: Math.round(shopSF), inputs: { price: 1755000, hard: START_COST } },

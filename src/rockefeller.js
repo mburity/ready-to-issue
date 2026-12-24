@@ -1,6 +1,7 @@
 import { START_COST } from './costs.js';
 import { makeLayout, typicalFloors, strip, box, poly, roomWalls } from './layout.js';
 import { shelves, cafe, plant, sofaSet, table, shopFloor, stool } from './fittings.js';
+import { windowsOf } from './windows.js';
 import { massing, entrance } from './massing.js';
 
 // Rockefeller Building. Overall size, floor count and E-shaped plan come from the broker's brochure;
@@ -98,16 +99,18 @@ const dress = {
   piers: [{ mat: 'stone', width: 4, out: 0.7, z0: 0, z1: 42.5 }, { mat: 'brick', width: 3.2, out: 0.7, z0: 42.5, z1: TOP - 2 }],
   bands: [{ mat: 'stone', out: 1.5, z0: 40.5, z1: 42.5 }, { mat: 'stone', out: 1, z0: 28.6, z1: 29.6 }, { mat: 'stone', out: 1.6, z0: TOP - 1.8, z1: TOP }, { mat: 'stone', out: 3.2, z0: TOP, z1: TOP + 2.6 }],
 };
-const exterior = () => {
-  const bins = massing({
-  blocks: [[0, 0, W, FRONT], [0, FRONT, 29, D], [75, FRONT, 114, D], [160, FRONT, W, D]], levels: LEVELS, top: TOP,
-  faces: [
+const FACES = [
     { side: 'S', at: 0, from: 0, to: W, ...dress }, { side: 'W', at: 0, from: 0, to: D, ...dress }, { side: 'E', at: W, from: 0, to: D, ...dress },
     ...[[0, 29], [75, 114], [160, W]].map(([from, to]) => ({ side: 'N', at: D, from, to, bay: 14.5, floor: rear('brick') })),
     // glass garage doors on the ground floor of the courts
     ...[[29, 75], [114, 160]].map(([from, to]) => ({ side: 'N', at: FRONT, from, to, bay: 15, floor: i => (i ? rear('pale')(i) : { mat: 'brick', windows: [[1, 14]], sill: 0.1, head: 11 }) })),
     ...[[29, 'E'], [75, 'W'], [114, 'E'], [160, 'W']].map(([at, side]) => ({ side, at, from: FRONT, to: D - 1.3, bay: 14.2, floor: rear('pale') })),
-  ],
+  ];
+const windows = windowsOf(FACES);
+const exterior = () => {
+  const bins = massing({
+  blocks: [[0, 0, W, FRONT], [0, FRONT, 29, D], [75, FRONT, 114, D], [160, FRONT, W, D]], levels: LEVELS, top: TOP,
+  faces: FACES,
   });
   entrance(bins, 94.5, LEVELS[0], 11);
   // elevator and equipment rooms on the roof, as in the photos; sizes are estimated
@@ -121,14 +124,11 @@ export default {
   id: 'rockefeller', name: 'Rockefeller Building', address: '614 W Superior Ave, Cleveland',
   size: [W, D], height: 214, streets: ['S', 'E'], trees: [[14, -9], [40, -9], [66, -9], [124, -9], [150, -9], [176, -9], [198, 24], [198, 52], [198, 80], [198, 108]], view: [0.62, 0.22, 0.86],
   levels: LEVELS, top: TOP,
-  layout: makeLayout({
-    upper, strips, flex, project, projectMix: { st: count('st'), b1: count('b1'), b2: count('b2') },
+  windows, layout: makeLayout({
+    windows, upper, strips, flex, project, projectMix: { st: count('st'), b1: count('b1'), b2: count('b2') },
     groundStrips: [strip('S', 1.3, 1.3, 84.8, 27.5, [true, false]), strip('S', 104.2, 1.3, 187.7, 27.5, [false, true]), strip('W', 1.3, 27.7, 22.5, 114.4), strip('E', 166.5, 27.7, 187.7, 114.4)],
   }),
   residentialMix: { st: count('st') + 2, b1: count('b1') + 12, b2: count('b2') },
-  planNote: 'Study plan: the same homes on levels 2 to 17, with the gym on 15.',
-  flexNote: 'The six ground-floor spaces on the sides can be a home or a shop: click one to change it.',
-  sharedNote: homes => { const [, ...on] = laundries(homes); return homes ? `Laundry: one room for up to ${HOMES_PER_LAUNDRY} homes, now on the ground floor${on.length ? ` and level${on.length > 1 ? 's' : ''} ${on.join(', ')}` : ''}.` : ''; },
   plan: (level, homes = project.length) => (level === 1 ? GROUND : upperPlan(level, homes)),
   exterior, colors: { brick: 0x6e4639, stone: 0x8d6b5a, pale: 0xd8d0c0 },
   finance: { sf: 304586, retail: Math.round(shopSF * 2), inputs: { price: 5130000, hard: START_COST } },

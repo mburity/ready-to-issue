@@ -1,5 +1,6 @@
 import { makeLayout, typicalFloors, strip, box, poly, roomWalls } from './layout.js';
 import { shelves, cafe, plant, sofaSet, table, shopFloor } from './fittings.js';
+import { windowsOf } from './windows.js';
 import { massing, entrance } from './massing.js';
 import { START_COST } from './costs.js';
 
@@ -58,14 +59,17 @@ const GROUND = {
 };
 const wall = i => ({ mat: 'brick', windows: [[1.9, 16.6]], sill: i ? 3 : 2.4, head: i ? 11 : 11.4, stone: true });
 const side = { bay: 18.5, floor: wall, parapet: 3, piers: [{ mat: 'brick', width: 3, out: 0.5, z0: 0, z1: TOP + 1 }], bands: [{ mat: 'stone', out: 0.7, z0: 13.2, z1: 14 }, { mat: 'stone', out: 0.7, z0: TOP - 0.4, z1: TOP + 0.4 }] };
+const court = { base: 1, bay: 15.2, parapet: 2, floor: () => ({ mat: 'pale', windows: [[2, 13.2]], sill: 2.4, head: 11 }) };
+const FACES = [{ side: 'S', at: 0, from: 0, to: W, ...side }, { side: 'N', at: D, from: 0, to: W, ...side }, { side: 'W', at: 0, from: 0, to: D, ...side }, { side: 'E', at: W, from: 0, to: D, ...side },
+      { side: 'E', at: COURT[0], from: COURT[1], to: COURT[3], ...court }, { side: 'W', at: COURT[2], from: COURT[1], to: COURT[3], ...court },
+      { side: 'N', at: COURT[1], from: COURT[0] - 1.3, to: COURT[2] + 1.3, ...court, floor: () => ({ mat: 'pale', windows: [], sill: 2.4, head: 11 }) },
+      { side: 'S', at: COURT[3], from: COURT[0] - 1.3, to: COURT[2] + 1.3, ...court, floor: i => ({ mat: 'pale', windows: [[2, 13.2]], sill: i === 1 ? 0.3 : 2.4, head: 11 }) }];
+const windows = windowsOf(FACES);
 const exterior = () => {
-  const [x0, y0, x1, y1] = COURT, court = { base: 1, bay: 15.2, parapet: 2, floor: () => ({ mat: 'pale', windows: [[2, 13.2]], sill: 2.4, head: 11 }) };
+  const [x0, y0, x1, y1] = COURT;
   const bins = massing({
     blocks: [[0, 0, W, y0], [0, y0 - 1, x0, y1 + 1], [x1, y0 - 1, W, y1 + 1], [0, y1, W, D]], levels: LEVELS, top: TOP,
-    faces: [{ side: 'S', at: 0, from: 0, to: W, ...side }, { side: 'N', at: D, from: 0, to: W, ...side }, { side: 'W', at: 0, from: 0, to: D, ...side }, { side: 'E', at: W, from: 0, to: D, ...side },
-      { side: 'E', at: x0, from: y0, to: y1, ...court }, { side: 'W', at: x1, from: y0, to: y1, ...court },
-      { side: 'N', at: y0, from: x0 - 1.3, to: x1 + 1.3, ...court, floor: () => ({ mat: 'pale', windows: [], sill: 2.4, head: 11 }) },
-      { side: 'S', at: y1, from: x0 - 1.3, to: x1 + 1.3, ...court, floor: i => ({ mat: 'pale', windows: [[2, 13.2]], sill: i === 1 ? 0.3 : 2.4, head: 11 }) }],
+    faces: FACES,
   });
   entrance(bins, 74, LEVELS[0], 10);
   // the ground floor runs under the courtyard, which has planters around its edge
@@ -83,12 +87,11 @@ export default {
   id: 'payne', name: '2630 Payne', address: '2630 Payne Ave, Cleveland',
   size: [W, D], height: 60, streets: ['S', 'E'], trees: [[18, -9], [46, -9], [102, -9], [130, -9]], view: [0.62, 0.72, 0.9],
   levels: LEVELS, top: TOP,
-  layout: makeLayout({
-    upper, strips, project: typicalFloors(upper, strips, projectMix), projectMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n * upper.length])),
+  windows, layout: makeLayout({
+    windows, upper, strips, project: typicalFloors(upper, strips, projectMix), projectMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n * upper.length])),
     groundStrips: [strip('S', 1.3, 1.3, 61.6, 28, [true, false]), strip('S', 86.4, 1.3, 146.7, 28, [false, true]), strip('W', 1.3, 34, 28.3, 75.8), strip('E', 119.7, 34, 146.7, 75.8)],
   }),
   residentialMix: { st: 47, b1: 19, b2: 7, b3: 3 },
-  planNote: 'Study plan: the same layout on levels 2 to 4, around a courtyard.',
   plan: level => [GROUND, COURT_LEVEL][level - 1] ?? UPPER,
   exterior, colors: { brick: 0x8a5442, stone: 0xd8cdb8 },
   finance: { sf: 65188, retail: Math.round(shopSF), inputs: { price: 2000000, hard: START_COST } },
@@ -103,5 +106,5 @@ export default {
 <h3>Its historic credits are not certain</h3>
 <p>The building is at the edge of the Midtown Historic District and is still being checked, so the federal and Ohio credits start turned off. The National Park Service says that new courtyards <a href="https://www.nps.gov/subjects/taxincentives/upload/successful-rehab-atria-lightwells-courtyards.pdf">rarely meet its standards</a>, so opening one could cost the project these credits. Turn them on to see what they would change.</p>
 <h3>What is real in the model</h3>
-<p>Only the area, the number of floors and the ceiling height. The outline of 148 by 110 feet, the facade, the homes, the shops and the rooms are estimated. In commercial or mixed use, check the zoning first.</p>`,
+<p>The area, the number of floors, the ceiling height and the position on the parcel, with the long side on East 27th Street. OpenStreetMap shows an irregular outline of about 17,200 SF, simplified here to 148 by 110 feet. The facade, the homes, the shops and the rooms are estimated. In commercial or mixed use, check the zoning first.</p>`,
 };

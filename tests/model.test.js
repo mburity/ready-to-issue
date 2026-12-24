@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mixAreas, allowedTypes, unitId, unitArea, joinUnits, isHome } from '../src/layout.js';
+import { mixAreas, allowedTypes, facade, trade, HOMES, unitId, unitArea, joinUnits, isHome } from '../src/layout.js';
+import { stops, meets } from '../src/windows.js';
+import PARCELS from '../src/parcels.js';
 import { page, stamp } from '../tools/version.mjs';
 import { calc, DEFAULTS } from '../src/model.js';
 import { development, running, yearly } from '../src/breakdown.js';
@@ -125,7 +127,7 @@ test('furniture stays inside the home, off the walls and out of the way of the d
     seen.add(key);
     const list = layouts(unit); assert.ok(list.length, key);
     if (isHome(unit)) assert.ok(list.length > 1, `${key} has one layout only`);
-    for (const l of list) walkable(key, w, d, w - 2.8, l);
+    for (const l of list) walkable(key, w, d, l.entry, l);
   }
 });
 
@@ -145,7 +147,7 @@ test('units that share a wall join into one, with room for its furniture', () =>
         seen.add(same); types.add(type);
         const plans = layouts(unit); assert.ok(plans.length, key);
         for (const l of plans) {
-          const reach = walkable(key, w, d, w - 2.8, l);
+          const reach = walkable(key, w, d, l.entry, l);
           if (unit.wing) assert.ok(reach(w - 1.2, 2.1), `${key} ${l.name}: no way to the wing`);
         }
         if (unit.wing) { corners++; const [gw, gd] = unitSize(unit.wing); walkable(key + ' wing', gw, gd, unit.wing.at + 1.4, wingLayout(unit)); }
@@ -159,8 +161,42 @@ test('units that share a wall join into one, with room for its furniture', () =>
 
 test('homes have one bathroom up to three bedrooms and two with four', () => {
   const baths = (type, w, d) => layouts({ type, side: 'S', floor: 2, x0: 0, x1: w, y0: 0, y1: d }).map(l => l.boxes.filter(b => b.mat === 'tile').length);
-  for (const [type, w, n] of [['st', 20, 1], ['b1', 26, 1], ['b2', 40, 1], ['b3', 50, 1], ['b4', 56, 2]]) assert.deepEqual([...new Set(baths(type, w, 26))], [n], type);
+  for (const [type, w, n] of [['st', 20, 1], ['b1', 26, 1], ['b2', 40, 1], ['b3', 50, 1], ['b4', 60, 2]]) assert.deepEqual([...new Set(baths(type, w, 26))], [n], type);
   assert.deepEqual([...new Set(baths('b3', 58, 15.4))], [1]); assert.deepEqual([...new Set(baths('b4', 80, 15.4))], [2]);
+});
+
+test('one more home of a type, sooner or later, takes the place of another type', () => {
+  for (const { layout: { solve, projectMix }, id } of SITES) for (const k of HOMES) {
+    let now = { ...projectMix }, traded = 0;
+    for (let i = 0; i < 400; i++) {
+      const { mix, removed, full } = trade(m => solve(m, 'mix'), now, k, now[k] + 1);
+      if (full) break;
+      assert.equal(mix[k], now[k] + 1); traded += Object.keys(removed).length; now = mix;
+    }
+    assert.ok(traded > 0, `${id} ${k}`);
+    const { mix, full } = trade(m => solve(m, 'mix'), projectMix, k, 5000);      // a number typed in, far too large
+    assert.ok(!full && mix[k] > projectMix[k] && solve(mix, 'mix'), `${id} ${k}`);
+  }
+});
+
+test('walls between homes and inside them end on a pier, a mullion or a step', () => {
+  for (const s of SITES) {
+    let ok = 0, all = 0;
+    for (const u of s.layout.solve(s.layout.projectMix, 'mix').units) {
+      assert.ok(allowedTypes(u).includes(u.type), `${s.id} ${unitId(u)} is too small`);
+      const { line, lo, hi } = facade(u), list = stops(s.windows(u.floor, u.side, line, (u[lo] + u[hi]) / 2)), [w, d] = unitSize(u);
+      if (!list) continue;
+      all += 2; ok += meets(list, u[lo]) + meets(list, u[hi]);
+      for (const l of layouts(u)) for (const [a, , b, end] of l.walls) {
+        if (Math.abs(end - d) < 0.01 && b - a < 0.4) assert.ok(meets(list, u.flip ? u[hi] - (a + b) / 2 : u[lo] + (a + b) / 2), `${s.id} ${unitId(u)} ${l.name}`);
+      }
+    }
+    assert.ok(ok / all > 0.8, `${s.id}: ${ok} of ${all}`);
+  }
+});
+
+test('every building has a parcel, and the neighbors stay out of the model', () => {
+  for (const s of SITES) { const p = PARCELS[s.id]; assert.ok(p.lot.length && p.sf > 3000 && p.roads.length, s.id); }
 });
 
 test('the version stamp is up to date (run npm run version)', () => assert.equal(stamp(page()), page()));

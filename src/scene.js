@@ -2,10 +2,14 @@ import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { layouts, wingLayout, toBuilding, unitSize } from './furniture.js';
 import { isHome, DOORWAY } from './layout.js';
+import { bend } from './windows.js';
 import { table } from './fittings.js';
 import { merge } from './boxes.js';
 import * as textures from './textures.js';
 import { daylight } from './daylight.js';
+import PARCELS from './parcels.js';
+
+export const PARCEL = -1;                 // the view of the whole parcel; 0 is the exterior and 1 the ground floor
 
 const CUT = 4.6;                         // height of the cut above the floor, in feet
 const COLORS = {
@@ -65,15 +69,15 @@ export function createScene(canvas, handlers) {
   scene.add(world);
 
   const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 70);
-  let building = null, shell = new THREE.Group(), proxy = null, context = null, site = null, cuts = [], solids = [], high = 70, loads = 0;
+  let building = null, shell = new THREE.Group(), proxy = null, context = null, site = null, parcel = null, cuts = [], solids = [], high = 70, loads = 0;
 
   /** Swaps the building: a surveyed shell from a file, or a simple one drawn from its measurements. */
   async function load(next) {
     const turn = ++loads, boxes = next.shell ? null : next.exterior(), parts = boxes ? Object.entries(boxes).map(([name, list]) => [name, merge(list)]) : await readShell(next.shell);
     if (turn !== loads) return parts.forEach(([, g]) => g.dispose());
     clearInterior();
-    for (const old of [shell, proxy, context, site]) if (old) { world.remove(old); old.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); }
-    building = next; high = next.height + 12; shell = new THREE.Group(); proxy = context = null; cuts = [];
+    for (const old of [shell, proxy, context, site, parcel]) if (old) { world.remove(old); old.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); }
+    building = next; high = next.height + 12; shell = new THREE.Group(); proxy = context = parcel = null; cuts = [];
     solids = boxes ? SOLID.flatMap(name => boxes[name] ?? []) : [];
     const [w, d] = next.size, reach = Math.hypot(w, d) / 2 + next.height * 0.45 + 12;
     world.position.set(-w / 2, 0, d / 2);
@@ -159,11 +163,24 @@ export function createScene(canvas, handlers) {
     invalidate();
   }
 
+  /** The neighbors, streets and parking of the parcel view, drawn the first time it opens. */
+  function openParcel() {
+    if (!parcel) { parcel = surroundingsOf(PARCELS[building.id]); world.add(parcel); }
+    parcel.visible = true;
+  }
+
   function preset(v) {
     const w = Math.max(200, canvas.clientWidth - inset.left - inset.right);
     const h = Math.max(200, canvas.clientHeight - inset.top - inset.bottom);
     const unit = canvas.clientHeight / (2 * Math.tan(Math.PI / 12));   // pixels per foot at 1 foot
     const [bw, bd] = building.size;
+    if (v === PARCEL) {
+      const { lot, box } = PARCELS[building.id], pts = lot.length ? [...lot.flat(), [0, 0], [bw, bd]] : [[box[0], box[1]], [box[2], box[3]]], xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const x0 = Math.min(...xs) - 40, x1 = Math.max(...xs) + 40, y0 = Math.min(...ys) - 60, y1 = Math.max(...ys) + 30;
+      const dir = new THREE.Vector3(building.view[0] * 0.55, 1.45, building.view[2]).normalize(), t = new THREE.Vector3((x0 + x1) / 2 - bw / 2, 0, bd / 2 - (y0 + y1) / 2);
+      const dist = Math.max((x1 - x0 + (y1 - y0) * 0.3) * unit / w, ((y1 - y0) * 0.9 + building.height * 0.6) * unit / h) * 1.08 + building.height * 0.5;
+      return { t, p: dir.multiplyScalar(dist).add(t) };
+    }
     if (!v) {
       const dir = new THREE.Vector3(...building.view).normalize(), t = new THREE.Vector3(bw * 0.02, building.height * 0.42, 0);
       // How wide and tall the building looks from that direction, plus depth for perspective.
@@ -182,19 +199,20 @@ export function createScene(canvas, handlers) {
 
   const bounds = new THREE.Box3();
   function go(v, instant) {
-    const [bw, bd] = building.size, low = v ? building.levels[v - 1] : 0;
-    bounds.set(new THREE.Vector3(-bw / 2, low, -bd / 2), new THREE.Vector3(bw / 2, v ? low : building.height, bd / 2));
-    controls.maxPolarAngle = v ? 1.15 : Math.PI / 2 - 0.02;
-    const { p, t } = preset(v), c1 = v ? building.levels[v - 1] + CUT : high;
-    const done = () => { if (!v) clearInterior(); };
+    const [bw, bd] = building.size, inside = v > 0, low = inside ? building.levels[v - 1] : 0, [x0, y0, x1, y1] = v === PARCEL ? PARCELS[building.id].box : [0, 0, bw, bd];
+    bounds.set(new THREE.Vector3(x0 - bw / 2, low, bd / 2 - y1), new THREE.Vector3(x1 - bw / 2, inside ? low : building.height, bd / 2 - y0));
+    controls.maxPolarAngle = inside ? 1.15 : Math.PI / 2 - 0.02;
+    const { p, t } = preset(v), c1 = inside ? building.levels[v - 1] + CUT : high;
+    const done = () => { if (!inside) clearInterior(); };
+    if (v === PARCEL) openParcel(); else if (parcel) parcel.visible = false;
     if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       camera.position.copy(p); controls.target.copy(t); plane.constant = c1; anim = null; done();
     } else {
       anim = { p0: camera.position.clone(), p1: p, t0: controls.target.clone(), t1: t, c0: Math.min(plane.constant, building.height + 5), c1, ms: 1100, done };
     }
     if (context) context.visible = !v;
-    site.userData.trees.visible = !v; site.userData.ground.material.opacity = v ? 0.4 : 1;
-    light(!!v);
+    site.visible = v !== PARCEL; site.userData.trees.visible = !v; site.userData.ground.material.opacity = inside ? 0.4 : 1;
+    light(inside);
     showCuts();
     invalidate();
   }
@@ -210,11 +228,11 @@ export function createScene(canvas, handlers) {
 
   function build() {
     clearInterior();
-    if (!view || !building) return;
+    if (view < 1 || !building) return;
     const z = building.levels[view - 1], plan = building.plan(view, units.units.filter(isHome).length), bins = {};
     interior = new THREE.Group();
     const add = (mat, x0, y0, x1, y1, z0, z1, round) => (bins[mat] ??= []).push([x0, y0, x1, y1, z + z0, z + z1, round]);
-    const wall = (x0, y0, x1, y1) => { add('wall', x0, y0, x1, y1, 0, CUT - 0.1); add('wallTop', x0, y0, x1, y1, CUT - 0.1, CUT); };
+    const wall = (...r) => { for (const q of bend(building.windows, view, r)) { add('wall', ...q, 0, CUT - 0.1); add('wallTop', ...q, CUT - 0.1, CUT); } };
     const plate = (color, pts, lift, data) => {
       const shape = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
       const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), material(handlers.state().byType && TINTED.includes(color) ? `plain-${color}` : color));
@@ -248,7 +266,7 @@ export function createScene(canvas, handlers) {
       const [w, d] = unitSize(unit), plans = layouts(unit), local = plans[unit.plan] ?? plans[0];
       const map = (u0, v0, u1, v1) => toBuilding(unit, u0, v0, u1, v1);
       plate(unit.type, rect(unit), 0.08, { unit });
-      const door = [w - 4.3, w - 1.3];
+      const door = [local.entry - 1.5, local.entry + 1.5];
       if (unit.extra) { wall(...map(0, -0.2, 1, 0.2)); wall(...map(4.4, -0.2, door[0], 0.2)); } else wall(...map(0, -0.2, door[0], 0.2));
       wall(...map(door[1], -0.2, w, 0.2));
       const hinge = unit.wing ? door[0] : door[1];                                        // the open entry door leaves the doorway to the wing free
@@ -299,7 +317,7 @@ export function createScene(canvas, handlers) {
     const r = canvas.getBoundingClientRect();
     ptr.set((ev.clientX - r.left) / r.width * 2 - 1, 1 - (ev.clientY - r.top) / r.height * 2);
     ray.setFromCamera(ptr, camera);
-    if (view) return ray.intersectObjects(pickables, false)[0]?.object.userData ?? null;
+    if (view > 0) return ray.intersectObjects(pickables, false)[0]?.object.userData ?? null;
     const p = proxy && ray.intersectObject(proxy, false)[0]?.point;
     return p ? { floor: Math.max(1, building.levels.filter(z => z <= p.y + 0.5).length) } : null;
   }
@@ -320,7 +338,7 @@ export function createScene(canvas, handlers) {
   return {
     load,
     setUnits(solution) { units = solution; selected = []; build(); invalidate(); },
-    setView(v, instant) { view = v; selected = []; if (v) build(); go(v, instant); },
+    setView(v, instant) { view = v; selected = []; if (v > 0) build(); go(v, instant); },
     /** Outlines the given units. */
     select(...list) { selected = list; mark(); invalidate(); },
     setInset(next, instant) { Object.assign(inset, next); resize(); if (building) go(view, instant); },
@@ -389,6 +407,28 @@ function surroundings({ size, streets = ['S'], trees = [] }) {
     tree.traverse(o => { o.castShadow = o.receiveShadow = true; });
   }
   group.add(tree); group.userData.trees = tree;
+  return group;
+}
+
+/** Streets, parking and lot outline on the ground, and the buildings around as plain volumes. */
+function surroundingsOf(data) {
+  const group = new THREE.Group(), { box: [x0, y0, x1, y1], lot, near } = data;
+  group.add(new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0).translate((x0 + x1) / 2, (y0 + y1) / 2, -0.12), new THREE.MeshBasicMaterial({ map: textures.parcelGround(data), transparent: true, depthWrite: false })));
+  const volumes = (list, color, opacity = 1) => {
+    const look = new THREE.MeshStandardMaterial({ color, roughness: 0.95, transparent: opacity < 1, opacity });
+    for (const { p, h } of list) {
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(p.map(q => new THREE.Vector2(...q))), { depth: h, bevelEnabled: false }), look);
+      m.castShadow = m.receiveShadow = true; group.add(m);
+    }
+  };
+  volumes(near.filter(b => !b.own), 0xdfe1e6, 0.7); volumes(near.filter(b => b.own), 0xcdb9ae);
+  // the outline of the lot, as a ribbon just above the ground
+  const line = new THREE.MeshBasicMaterial({ color: 0x0071e3 }), wide = Math.max(1.6, (x1 - x0) / 260);
+  for (const pts of lot) pts.forEach((a, i) => {
+    const b = pts[(i + 1) % pts.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(len + wide, wide, 0.7), line);
+    m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.4); m.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]); group.add(m);
+  });
   return group;
 }
 
