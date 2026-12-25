@@ -225,3 +225,6 @@ legend{font-size:13px;font-weight:600;padding:0;margin-bottom:8px}
 @media (prefers-reduced-transparency:reduce){.glass{background:#fff}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-height:680px) and (min-width:901px){.pin.live{width:42px;height:42px}.pin:not(.live){width:34px;height:34px}}
+/* A real project under way, and its own funding */
+.status{display:inline-block;font-size:11px;line-height:1.5;font-weight:600;font-style:normal;letter-spacing:0;color:#8a4b00;background:#ffe9c7;border-radius:999px;padding:1px 9px;vertical-align:2px;white-space:nowrap}.status[hidden]{display:none}.soon.status{opacity:1;transform:none;color:#8a4b00;background:#ffe9c7}
+#real>.note{margin:-4px 0 10px}#real .group{padding-bottom:2px}.fund{display:grid;grid-template-columns:1fr auto;gap:1px 10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.fund b{font-weight:500}.fund b+b{font-variant-numeric:tabular-nums}.fund p{grid-column:1/-1;font-size:12px;color:var(--mut)}

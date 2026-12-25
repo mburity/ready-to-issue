@@ -73,9 +73,11 @@ export function controlledRent(p, t, type, sf) {
  * p: inputs (DEFAULTS); t: switches { cra, lihtc, lihtcRate: 4|9, fed, ohio, tmud, tif, port, city, retail };
  * mix: { st: {n, sf}, b1, b2, b3, b4, of, sh, ho }, where sf is the average area per home, office, shop or hotel room; ho.rooms splits the hotel by room type;
  * building: { sf, retail, mall, floors, bistro }, total floor area, ground-floor shops, shopping mall (not in retail), number of floors and { inside, terrace, sf }, seats and area of a bar and bistro, and gym: { sf }, a gym open to the public.
+ * building.funding: the sources a real project found, [{ items: [{ amount }] }]. With t.funding they count in full, no investor and no sale are assumed, and `gap` is what is still missing.
  * need: what keeps each incentive from counting in this building, when something does.
  */
 export function calc(p, t, mix, building) {
+  const own = t.funding && building.funding ? building.funding.flatMap(g => g.items).reduce((s, x) => s + x.amount, 0) : 0;
   const { sf, retail, mall: center = 0, floors = 0 } = building, { of = NONE, sh = NONE, ho = NONE } = mix, offices = of.n * of.sf, shops = sh.n * sh.sf, hotel = ho.n * ho.sf;
   mix = { ...EMPTY, ...mix };
   const n = TYPES.reduce((s, k) => s + mix[k].n, 0);
@@ -102,7 +104,7 @@ export function calc(p, t, mix, building) {
   const taxFull = p.ptax * sf, abated = cra ? taxFull * (1 - 0.544 * covered) : taxFull;
   // Every home has a kitchen, every home and hotel room a bathroom, and the apartments of a hotel a kitchen too.
   const wet = n * p.kit + TYPES.reduce((s, k) => s + mix[k].n * BATHS[k], 0) * p.bath + ho.n * p.bath + (ho.rooms?.ap?.n ?? 0) * p.kit;
-  const works = p.hard * sf + wet, saved = t.port ? PORT_SAVING * works : 0, hard = works - saved;
+  const works = p.hard * sf + wet, saved = t.port && !own ? PORT_SAVING * works : 0, hard = works - saved;
   const lihtcOn = t.lihtc && n > 0 && p.aff >= MIN_LIHTC;
   const parts = {
     purchase: p.price * (1 + p.close / 100), construction: hard - wet, wet, environmental: p.env * sf, design: p.design / 100 * hard,
@@ -135,10 +137,10 @@ export function calc(p, t, mix, building) {
     fed: passes ? '' : 'Rehabilitation costs must exceed the purchase price.',
     ohio: !passes ? 'Rehabilitation costs must exceed the purchase price.' : t.fed ? '' : 'Needs the federal historic credit.',
     tmud: p.tmudAward ? '' : floors < TMUD.floors && sf < TMUD.sf ? `Needs ${TMUD.floors} floors or ${TMUD.sf.toLocaleString('en-US')} SF.` : eligible <= TMUD.cost ? 'Needs more than $50M in costs without the purchase.' : uses < 2 ? 'Needs two uses, such as homes and a hotel.' : '',
-    tif: '', port: '', city: '',
+    tif: '', port: own ? 'Already in the real funding.' : '', city: own ? 'Already in the real funding.' : '',
   };
   const tmud = t.tmud && !need.tmud ? (p.tmudAward || Math.min(TMUD.share * eligible, TMUD.max)) * p.tmudPrice : 0;
-  const cityLoan = t.city ? Math.min(p.city, cost * CITY.share) : 0, gift = t.city ? CITY.gift : 0;
+  const cityLoan = t.city && !own ? Math.min(p.city, cost * CITY.share) : 0, gift = t.city && !own ? CITY.gift : 0;
 
   const pmt = 12 * (0.065 / 12) / (1 - (1 + 0.065 / 12) ** -360);
   const loan = Math.max(0, Math.min(noi / 0.07 * p.ltv / 100, noi / 1.25 / pmt));
@@ -165,11 +167,15 @@ export function calc(p, t, mix, building) {
   const fwdOffice = (officeNet - p.ptax * offices * G ** 3) * G ** 10, fwdHotel = (hotelNet - p.ptax * hotel * G ** 3) * G ** 10, fwdCafe = cafeNet * G ** 10, fwdGym = gymNet * G ** 10;
   const sale = Math.max(0, (fwd - fwdOffice - fwdHotel - fwdCafe - fwdGym) / (CAP / 100) + fwdCafe / (p.bcap / 100) + fwdGym / (p.gcap / 100) + fwdOffice / (p.ocap / 100) + fwdHotel / (p.hcap / 100) + pv);
   c[12] += sale * 0.975 - balance;
+  // With the funding of a real project, a construction loan covers the wait for the credits. What no source pays is left as a gap,
+  // spent in the same years as the costs. No sale is counted, because the homes must stay affordable for decades.
+  const paidBy = fed + ohio + lihtc + tmud + p.grant + loan + own, gap = cost - paidBy > 5e4 ? cost - paidBy : 0;
+  if (own) for (let y = 0; y <= 12; y++) c[y] = y < 3 ? -gap * [0.039, 0.647, 0.314][y] : noi * G ** (y - 3) - paid;
 
   const flows = c.map((total, y) => {                          // what each year's total is made of
     if (total <= 0) return { put: -total, rent: 0, credit: 0, sale: 0 };
     if (y < 3) return { put: 0, rent: 0, credit: total, sale: 0 };
-    const rent = Math.max(0, noi * G ** (y - 3) - paid), sold = y === 12 ? Math.min(total - rent, sale * 0.975 - balance) : 0;
+    const rent = Math.max(0, noi * G ** (y - 3) - paid), sold = y === 12 && !own ? Math.min(total - rent, sale * 0.975 - balance) : 0;
     return { put: 0, rent, credit: Math.max(0, total - rent - sold), sale: sold };
   });
   const inflow = c.reduce((s, x) => s + Math.max(0, x), 0);
@@ -183,8 +189,8 @@ export function calc(p, t, mix, building) {
       ...Object.fromEntries(HOME_COSTS.map(k => [k, p[k] * n * G ** 3])), taxFull: taxFull * G ** 3, tax: tax * G ** 3, offices: p.oex * offices * G ** 3, hotel: hotelRent * G ** 3 - hotelNet, mall: p.mex * mall * G ** 3, cafe: cafeSales * G ** 3 - cafeNet, gym: gymSales * G ** 3 - gymNet,
     }, cra, lihtcOn, fedOn, passes, fed, ohio, lihtc, tmud, tif, saved, cityLoan, gift, need, credits,
     loan, debt: paid, sale, cash: c, flows, putIn: outflow, received: inflow, profit: inflow - outflow, taxSaved: taxFull - abated,
-    equity: Math.max(0, cost - credits - loan - cityLoan),
-    irr: irr(c), npv: npv(c, p.goal / 100), multiple: outflow ? inflow / outflow : null,
+    own, gap, paidBy, equity: own ? gap : Math.max(0, cost - credits - loan - cityLoan),
+    irr: own ? null : irr(c), npv: npv(c, p.goal / 100), multiple: outflow ? inflow / outflow : null,
     yoc: noi / (cost - credits),
   };
 }

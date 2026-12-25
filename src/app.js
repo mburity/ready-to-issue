@@ -76,7 +76,7 @@ const fresh = () => ({
   drawn: ['st', 'b1', 'b2', 'b3'].map(k => site.layout.projectMix[k]).join(),      // tells which drawing the saved changes belong to
   use: allHotel() ? 'com' : 'mix',
   mix: { mix: { ...site.layout.projectMix }, res: { ...site.layout.projectMix, ...site.residentialMix } },
-  t: { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, tmud: false, tif: false, port: false, city: false, retail: true, ...site.start.t },
+  t: { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, tmud: false, tif: false, port: false, city: false, retail: true, funding: !!site.finance.funding, ...site.start.t },
   hotel: { mix: 0, com: 0 }, published: site.finance.published ?? null,
   p: defaults(), affBefore: null,
   changed: { mix: {}, res: {}, com: {} },     // units whose type was changed one by one: { '3-W1': 'of' }
@@ -196,7 +196,7 @@ function buildControls() {
     if ('split' in e.target.dataset) return splitUp(selected);
     if ('more' in e.target.dataset) { adding = true; e.target.outerHTML = '<span>Now click a unit next to it.</span>'; return; }
     const { type, plan, all } = e.target.dataset; if (type) setType(selected, type); else if (plan) setPlan(selected, +plan); else if (all) setPlan(selected, selected.plan, true); });
-  for (const box of ['switches', 'perks']) $(box).addEventListener('change', e => { if (e.target.dataset.s) { state = toggled(state, e.target.dataset.s, e.target.checked); update(e.target.dataset.s === 'retail'); } });
+  for (const box of ['switches', 'perks', 'real']) $(box).addEventListener('change', e => { if (e.target.dataset.s) { state = toggled(state, e.target.dataset.s, e.target.checked); update(e.target.dataset.s === 'retail'); } });
   $('fit-all').addEventListener('click', () => {
     const on = fitting().every(k => state.t[k]);
     for (const k of fitting()) state = toggled(state, k, !on);
@@ -346,10 +346,11 @@ function render() {
   $('mix-note').textContent = '';
   $('mix-reset').hidden = !changes && (!floors || inn) && !solution.units.some(x => x.plan) && (com || same(state.mix[state.use], fresh().mix[state.use]));
 
-  $('irr').textContent = r.irr === null ? 'No return' : pct(r.irr);
-  $('irr').style.fontSize = r.irr === null ? '34px' : '';
-  const gap = r.npv;
-  $('goal').textContent = `NPV at a ${nf(state.p.goal, 1)}% discount rate: ${short(gap)}`;
+  $('irr-what').textContent = r.own ? 'Real project, total cost ' + short(r.cost) : 'Equity IRR, before income tax';
+  $('irr').textContent = r.own ? (!r.gap ? 'Fully funded' : `${short(r.gap)} short`) : r.irr === null ? 'No return' : pct(r.irr);
+  $('irr').style.fontSize = r.own || r.irr === null ? '34px' : '';
+  $('goal').textContent = r.own ? `No investor buys it for a return. By our estimate, ${short(r.noi - r.debt)} is left in 2030 after running costs and the bank loan.` : `NPV at a ${nf(state.p.goal, 1)}% discount rate: ${short(r.npv)}`;
+  renderFunding(r);
   for (const b of $('use').children) b.setAttribute('aria-pressed', b.dataset.use === tabOf());
   for (const [k, name, value] of SWITCHES) {
     const off = evaluate(toggled(state, k, false)), on = evaluate(toggled(state, k, true));
@@ -365,12 +366,12 @@ function render() {
   renderDesigns();
 
   $('metrics').innerHTML = [
-    ['Total development cost', short(r.cost)], ['Equity multiple', r.multiple ? nf(r.multiple, 2) + 'x' : 'n/a'],
+    ['Total development cost', short(r.cost)], r.own ? ['Real funding', short(r.own)] : ['Equity multiple', r.multiple ? nf(r.multiple, 2) + 'x' : 'n/a'],
     ['NOI, 2030', short(r.noi)], ['Annual debt service', short(r.debt)],
-    ['Yield on cost, net of credits', pct(r.yoc)], ['Gross sale price, 2039', short(r.sale)],
+    ['Yield on cost, net of credits', pct(r.yoc)], r.own ? ['Cash after debt, 2030', short(r.noi - r.debt)] : ['Gross sale price, 2039', short(r.sale)],
   ].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   renderFlow(r); renderCosts(r);
-  const parts = [['Equity, net of tax credits', r.equity, '#0071e3'], ['Federal historic tax credit', r.fed, '#5e5ce6'], ['Ohio historic tax credit', r.ohio, '#b8765c'], ['LIHTC', r.lihtc, '#1f8a5b'], ['Mixed-use credit (TMUD)', r.tmud, '#d9602b'], ['City loan', r.cityLoan, '#3aa0b8'], ['Grants and forgiven loans', state.p.grant + r.gift, '#c79400'], ['Permanent loan', r.loan, '#a1a1a8']].filter(p => p[1] > 0);
+  const parts = fundsOf(r);
   $('stack').innerHTML = `<div class="bars" aria-hidden="true">${parts.map(p => `<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')}</div>
     <ul class="keys">${parts.map(p => `<li><i class="dot" style="background:${p[2]}"></i><span>${p[0]}</span><span>${short(p[1])}</span></li>`).join('')}</ul>`;
   renderLegend();
@@ -398,25 +399,42 @@ function renderPerks(r) {
   const credits = r.fed + r.ohio + r.lihtc + r.tmud, taxes = (r.taxSaved + r.tif) * tenYears, text = { credits: credits ? short(credits) : '', tax: taxes ? `${short(taxes)}` : '', money: r.saved + r.gift + r.cityLoan ? short(r.saved + r.gift + r.cityLoan) : '' };
   for (const [g] of GROUPS) { const on = sums[g].filter(counted).length; $('g-' + g).textContent = text[g]; $('gn-' + g).textContent = `${on} of ${sums[g].length} on`; }
   const n = INCENTIVES.filter(([k]) => counted(k)).length;
-  $('perk-sum').innerHTML = `<div><b>${r.irr === null || bare.irr === null ? '' : `${r.irr < bare.irr ? '−' : '+'}${nf(Math.abs(r.irr - bare.irr) * 100, 1)} pts`}</b><small>of IRR from ${n} incentive${n === 1 ? '' : 's'}${bare.irr === null ? '' : `. Without them, ${pct(bare.irr)}`}</small></div>`;
-  $('fit-all').textContent = fits.every(k => state.t[k]) ? 'Turn off' : `Use the ${fits.length} that fit`; $('fit-all').hidden = !fits.length;
+  $('perk-sum').innerHTML = `<div><b>${r.own ? short(credits) : r.irr === null || bare.irr === null ? '' : `${r.irr < bare.irr ? '−' : '+'}${nf(Math.abs(r.irr - bare.irr) * 100, 1)} pts`}</b><small>${r.own ? 'in tax credits, with' : 'of IRR from'} ${n} incentive${n === 1 ? '' : 's'}${r.own ? ' on' : ''}${bare.irr === null ? '' : `. Without them, ${pct(bare.irr)}`}</small></div>`;
+  $('fit-all').textContent = fits.every(k => state.t[k]) ? 'Turn off' : `Use the ${fits.length} that fit`; $('fit-all').hidden = !fits.length || !!r.own;
 }
 
 const FLOWS = [['put', 'Equity invested', '#d9602b'], ['rent', 'Cash flow after debt service', '#0071e3'], ['credit', 'Tax credit proceeds', '#a77bf0'], ['sale', 'Net sale proceeds, after loan payoff', '#178a55']];
 let byType = false;                                  // color the floors by type instead of showing the finishes
 let year = 12;                                       // the year picked in the chart
+/** Everything that pays for the development: [name, amount, color]. */
+const fundsOf = r => [[r.own ? 'Missing' : 'Equity, net of tax credits', r.equity, '#0071e3'], ['Federal historic tax credit', r.fed, '#5e5ce6'], ['Ohio historic tax credit', r.ohio, '#b8765c'], ['LIHTC', r.lihtc, '#1f8a5b'], ['Mixed-use credit (TMUD)', r.tmud, '#d9602b'], ['City loan', r.cityLoan, '#3aa0b8'], ['Grants and forgiven loans', state.p.grant + r.gift, '#c79400'], ...(r.own ? site.finance.funding.map((g, i) => [g.name, g.items.reduce((s, x) => s + x.amount, 0), ['#3aa0b8', '#c79400', '#7fae42', '#8b6fc0', '#c9c9d0'][i % 5]]) : []), ['Permanent loan', r.loan, '#a1a1a8']].filter(p => p[1] > 0);
+/** The sources of a real project that no other building has, by who gives them. */
+function renderFunding(r) {
+  const list = site.finance.funding;
+  $('real').hidden = !list; if (!list) return;
+  $('s-funding').checked = state.t.funding;
+  $('fx-funding').textContent = state.t.funding ? `${short(r.own)}, besides the tax credits and the bank loan below` : 'Off. This is how the project would do without them';
+  const open = new Set([...$('funders').querySelectorAll('details[open]')].map(x => x.dataset.k));
+  $('funders').innerHTML = list.map((g, i) => `<details class="perk" data-k="${i}" ${open.has(`${i}`) ? 'open' : ''}><summary><span><b>${g.name}</b><small>${g.what}</small></span><span class="sum"><b>${short(g.items.reduce((s, x) => s + x.amount, 0))}</b></span></summary>
+    ${g.items.map(x => `<div class="fund"><b>${x.name}</b><b>${x.amount ? short(x.amount) : 'Not public'}</b><p>${x.text}</p></div>`).join('')}</details>`).join('');
+}
 /** What the investor puts in, receives and keeps, then the same money year by year. */
 function renderFlow(r) {
   const sum = k => r.flows.reduce((s, f) => s + f[k], 0), kinds = FLOWS.filter(([k]) => sum(k) > 0), gain = r.profit >= 0;
-  $('profit').innerHTML = `<div><dt>Equity</dt><dd>${short(r.putIn)}</dd></div><span aria-hidden="true">→</span>
+  $('flow-what').textContent = r.own ? 'What pays for it' : 'Equity cash flow, 2027 to 2039';
+  if (r.own) $('profit').innerHTML = `<div><dt>Total cost</dt><dd>${short(r.cost)}</dd></div><span aria-hidden="true">−</span>
+    <div><dt>Sources</dt><dd>${short(Math.min(r.paidBy, r.cost))}</dd></div><span aria-hidden="true">=</span>
+    <div class="${!r.gap ? 'gain' : 'loss'}"><dt>Missing</dt><dd>${short(r.gap)}</dd></div>`;
+  else $('profit').innerHTML = `<div><dt>Equity</dt><dd>${short(r.putIn)}</dd></div><span aria-hidden="true">→</span>
     <div><dt>Total received</dt><dd>${short(r.received)}</dd></div><span aria-hidden="true">=</span>
     <div class="${gain ? 'gain' : 'loss'}"><dt>${gain ? 'Total profit' : 'Total loss'}</dt><dd>${short(Math.abs(r.profit))}</dd></div>`;
   $('profit').classList.toggle('long', Math.max(r.putIn, r.received) >= 1e8);
-  $('totals').innerHTML = kinds.map(([k, name, color]) => `<li><i class="dot" style="background:${color}"></i><span>${k === 'credit' && r.gift + state.p.grant ? 'Tax credit proceeds and grants' : name}</span><span>${k === 'put' ? '−' : '+'}${short(sum(k))}</span></li>`).join('')
+  if (r.own) $('totals').innerHTML = `${fundsOf(r).map(([name, x, color]) => `<li><i class="dot" style="background:${color}"></i><span>${name}</span><span>${short(x)}</span></li>`).join('')}`;
+  else $('totals').innerHTML = kinds.map(([k, name, color]) => `<li><i class="dot" style="background:${color}"></i><span>${k === 'credit' && r.gift + state.p.grant ? 'Tax credit proceeds and grants' : name}</span><span>${k === 'put' ? '−' : '+'}${short(sum(k))}</span></li>`).join('')
     + `<li class="sum"><span>${gain ? 'Total profit' : 'Total loss'} before income tax</span><span>${short(r.profit)}</span></li>`;
 
   let kept = 0; const back = r.cash.findIndex((x, i) => { kept += x; return i > 2 && kept >= 0; });
-  $('payback').textContent = back < 0 ? 'The equity is not paid back by 2039, so there is no profit.'
+  $('payback').textContent = r.own ? 'Loans from the city and the county are counted with no yearly payment, because their terms are not public. No sale is counted: the homes must stay affordable for decades.' : back < 0 ? 'The equity is not paid back by 2039, so there is no profit.'
     : `Payback in ${2027 + back}${back === 12 ? ', with the sale' : ''}. Until then, the cash received returns the equity invested. What comes after is profit.`;
 
   const W = 324, H = 170, top = 10, left = 34, hi = Math.max(0, ...r.cash), lo = Math.min(0, ...r.cash), span = hi - lo || 1;
@@ -477,7 +495,7 @@ function renderCosts(r) {
   $('cost-note').textContent = $('cost-why').textContent = `Hard costs are at $${nf(hard, hard % 1 ? 2 : 0)} per SF, without the kitchens and bathrooms. ${hard === start ? site.finance.published ?? 'Buildings without a published cost start at this value.' : `You changed it from $${start}.`} ${site.cost}`;
   $('dev').innerHTML = bars([...dev].sort((a, b) => b.total - a.total).map(x => (x.name === 'Hard cost contingency' ? { ...x, name: `Contingency (${nf(state.p.cont, state.p.cont % 1 ? 1 : 0)}%) <button type="button" class="link" data-edit="first">Edit</button>` } : x)), r.cost);
   const credits = r.fed + r.ohio + r.lihtc + r.tmud + r.gift;
-  for (const el of document.querySelectorAll('[data-live]')) el.innerHTML = [['IRR', r.irr === null ? 'None' : pct(r.irr)], ['Total cost', short(r.cost)], ['OPEX', short(run.total)], ['NOI', short(run.noi)]].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
+  for (const el of document.querySelectorAll('[data-live]')) el.innerHTML = [r.own ? ['Missing', short(r.gap)] : ['IRR', r.irr === null ? 'None' : pct(r.irr)], ['Total cost', short(r.cost)], ['OPEX', short(run.total)], ['NOI', short(run.noi)]].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
   const effect = {
     fed: `−${short(r.fed)} of development cost`, ohio: `−${short(r.ohio)} of development cost`, lihtc: `−${short(r.lihtc)}, and +${short(r.parts.lihtc)} in transaction costs`, tmud: `−${short(r.tmud)} of development cost`,
     cra: `−${short(r.taxSaved * 1.03 ** 3)} of real estate taxes in 2030`, tif: `−${short(r.tif * 1.03 ** 3)} of real estate taxes in 2030`, port: `−${short(r.saved)}, already in the hard costs`, city: `−${short(r.gift)} forgiven, and ${short(r.cityLoan)} lent`,
@@ -651,7 +669,7 @@ function renderDesigns() {
   };
   const all = list.map(d => [d, facts(d)]), best = Math.max(...all.map(([, r]) => r.irr ?? -9));
   $('designs').innerHTML = `<h3>Design options</h3>${all.map(([d, r]) => `<button type="button" class="design" data-design="${d.key}" aria-pressed="${d.key === site.design}">${footprint(d.site)}
-    <span><b>${d.name}</b><small>${[r.n && `${r.n} home${r.n > 1 ? 's' : ''}`, r.rooms && `${r.rooms} rooms`].filter(Boolean).join(', ') || `${nf(r.offices)} SF of offices`}</small></span><span class="irr2${r.irr === best ? ' best' : ''}"><b>${r.irr === null ? 'None' : pct(r.irr)}</b><small>IRR</small></span></button>`).join('')}
+    <span><b>${d.name}</b><small>${[r.n && `${r.n} home${r.n > 1 ? 's' : ''}`, r.rooms && `${r.rooms} rooms`].filter(Boolean).join(', ') || `${nf(r.offices)} SF of offices`}</small></span><span class="irr2${r.irr === best ? ' best' : ''}"><b>${r.own ? `${nf(Math.min(1, r.paidBy / r.cost) * 100)}%` : r.irr === null ? 'None' : pct(r.irr)}</b><small>${r.own ? 'funded' : 'IRR'}</small></span></button>`).join('')}
     <p class="note">${list.find(d => d.key === site.design).note}</p>`;
 }
 /** A small plan of a typical floor, with its courtyards in green. */
@@ -668,7 +686,7 @@ export function openBuilding(id) {
   current3d = id; site = chosen(id); selected = null; view = 0; year = 12;
   $('card').hidden = true;
   state = load();
-  $('name').innerHTML = site.name; $('address').textContent = site.address;
+  $('name').innerHTML = site.name; $('address').textContent = site.address; $('status').hidden = !site.status; $('status').textContent = site.status?.label ?? ''; $('status-text').textContent = site.status?.text ?? '';
   $('notes').innerHTML = site.notes + PARCEL_NOTE;
   $('pictures').innerHTML = site.pictures.map(([src, w, h, text]) => `<figure><a href="${src}" target="_blank" rel="noopener"><img src="${src}" ${w ? `width="${w}" height="${h}"` : ''} loading="lazy" alt="${text.replace(/<[^>]*>/g, '')}"></a><figcaption>${text}</figcaption></figure>`).join('');
   buildViews(); markView();

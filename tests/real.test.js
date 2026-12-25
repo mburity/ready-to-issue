@@ -33,3 +33,12 @@ test('Warner & Swasey follows the drawing of the architect: 28 homes per floor, 
   assert.equal(floor.length, 28);
   assert.ok(Math.abs(sf / 16960 - 1) < 0.03, `${Math.round(sf)} SF`);
 });
+
+test('Warner & Swasey: its real funding covers the published cost, and turning it off brings the investor back', () => {
+  const s = warnerSwasey, on = (funding, more) => calc({ ...DEFAULTS, ...s.finance.inputs, ...s.start.p, ...more }, { ...T, funding, ...s.start.t }, mixAreas(units(s)), s.finance), real = on(true), study = on(false);
+  assert.equal(s.finance.funding[0].items.reduce((x, i) => x + i.amount, 0), 11.92e6);                     // the total the city publishes
+  assert.ok(real.gap === 0 && real.irr === null && Math.abs(real.paidBy / real.cost - 1) < 0.001, `${real.paidBy}`);
+  assert.ok(real.flows.every(f => f.sale === 0 && f.put === 0));
+  assert.ok(study.own === 0 && study.irr !== null && study.equity > 25e6);
+  assert.ok(on(true, { hard: 500 }).gap > 1e6);                                                               // a higher cost leaves a gap
+});
