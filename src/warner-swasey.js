@@ -79,8 +79,8 @@ const base = {
   },
   columns: Array.from({ length: 23 }, (_, i) => [22.5 + i * 16, 29.3]).filter(([x]) => x < 178 || x > 292), door: 23.6, streets: ['S', 'W'], trees: [...Array.from({ length: 13 }, (_, i) => [8.7 + i * 30, -9]), ...LOT_TREES], view: [-0.62, 0.42, 0.9],
   colors: { brick: 0x7f453b, stone: 0xcfc0a2, pale: 0xe4e5e8 }, context: { pts: [[238, 58.5], [238, 204], [257, 204], [351, 88], [277, 86], [277, 58.5]], height: 44 },
-  sf: 121000, price: 2236134, inputs: { hard: 404.76, cont: 0, design: 7.5, staff: 3600, ast: 809, ab1: 1023, ab2: 1303, ab3: 1450, ab4: 1600, ltv: 40, lihtcMax: 2250000, lihtcPrice: 0.91, ohioMax: 2000000 }, start: { t: { lihtc: true, retail: false }, p: { aff: 100 } },
-  funding: FUNDING, published: 'With the kitchens and bathrooms, it is set so that the total matches the $64.11 million published for the real project, whose own funding is counted.', cost: 'The architect gives about $52 million for construction.',
+  sf: 121000, price: 2236134, inputs: { hard: 429.75, cont: 0, design: 7.5, staff: 3600, ast: 809, ab1: 1023, ab2: 1303, ab3: 1450, ab4: 1600, ltv: 40, lihtcMax: 2250000, lihtcPrice: 0.91, ohioMax: 2000000 }, start: { t: { lihtc: true, retail: false }, p: { aff: 100 } },
+  funding: FUNDING, published: 'It is set so that the total matches the $64.11 million published for the real project, whose own funding is counted.', cost: 'The architect gives about $52 million for construction.',
   pictures: [
     ['assets/warner-swasey/carnegie.jpg', 960, 640, 'The Carnegie Avenue side. Photo: Tim Evanson, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>, <a href="https://commons.wikimedia.org/wiki/File:South_side_-_south_office_structure_-_Warner_and_Swasey_Building.jpg">Wikimedia Commons</a>'],
     ['assets/warner-swasey/assembly.jpg', 960, 640, 'The assembly hall and the south building. Photo: Tim Evanson, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>, <a href="https://commons.wikimedia.org/wiki/File:Main_assembly_area_and_south_office_structure_-_Warner_and_Swasey_Building.jpg">Wikimedia Commons</a>'],

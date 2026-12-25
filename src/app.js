@@ -100,8 +100,8 @@ function load() {
     if (!s) return base;
     // Figures of the real project were published after these inputs were saved: start again from them.
     if (base.published && s.published !== base.published) s = { use: s.use };
-    // Published costs per SF counted kitchens and bathrooms before these had a cost of their own.
-    if (s.p && s.p.kit === undefined && base.published) delete s.p.hard;
+    // For a few hours kitchens and bathrooms had a cost of their own, taken out of the published costs per SF.
+    if (s.p && 'kit' in s.p) { delete s.p.kit; delete s.p.bath; if (base.published) delete s.p.hard; }
     // Unit changes saved for an earlier drawing of the building do not fit the new one.
     if (s.drawn ? s.drawn !== base.drawn : site.redrawn || site.designs) s.mix = s.changed = s.plans = s.joined = s.hotel = null;
     const merged = {
@@ -152,10 +152,10 @@ const WORTH = {
   port: r => `${short(r.saved)} saved`, city: r => `${short(r.cityLoan)} lent, ${short(r.gift)} forgiven`,
 };
 const INPUTS = [
-  ['Contingency, kitchens and bathrooms', [['cont', 'Contingency (%)', 0.5, 100], ['kit', 'Kitchen ($ each)', 500], ['bath', 'Bathroom ($ each)', 500]], 'first'],
+  ['Contingency', [['cont', 'Contingency (%)', 0.5, 100]], 'first'],
   ['Market rent, $/SF per month', [['rst', 'Studio', 0.01], ['rb1', '1-bedroom', 0.01], ['rb2', '2-bedroom', 0.01], ['rb3', '3-bedroom', 0.01], ['rb4', '4-bedroom', 0.01]]],
   ['Affordable rent, $ per month', [['ast', 'Studio', 1], ['ab1', '1-bedroom', 1], ['ab2', '2-bedroom', 1], ['ab3', '3-bedroom', 1], ['ab4', '4-bedroom', 1]]],
-  ['Development costs', [['price', 'Acquisition price ($)', 1000], ['close', 'Closing costs (% of acquisition)', 0.5, 100], ['hard', 'Hard costs, without kitchens and bathrooms ($/SF)', 1],
+  ['Development costs', [['price', 'Acquisition price ($)', 1000], ['close', 'Closing costs (% of acquisition)', 0.5, 100], ['hard', 'Hard costs ($/SF)', 1],
     ['design', 'Architecture and engineering (% of hard costs)', 0.5, 100], ['env', 'Environmental remediation ($/SF)', 0.5], ['legal', 'Legal and title ($/SF)', 0.1], ['permits', 'Permits and entitlements ($/SF)', 0.1],
     ['fin', 'Financing fees and interest ($/SF)', 0.5], ['hold', 'Insurance and taxes during construction ($/SF)', 0.5], ['mkt', 'Pre-opening marketing ($ per unit)', 100], ['suits', 'Litigation ($)', 10000],
     ['devfee', 'Developer fee (% of the other costs)', 0.5, 100], ['lfee', 'LIHTC transaction costs (% of the other costs)', 0.5, 100]], 'build'],
@@ -184,7 +184,7 @@ function buildControls() {
       ${k === 'lihtc' ? '<div class="seg" id="rate" role="group" aria-label="LIHTC type"><button type="button" data-rate="4">4%</button><button type="button" data-rate="9">9%</button></div>' : ''}
       <details class="how"><summary>Rules and source</summary><p>${info}</p></details></div>`).join('')}</details>`).join('');
   $('inputs').innerHTML = INPUTS.map(([title, list, id]) => `<fieldset ${id ? `id="f-${id}"` : ''}><legend>${title}</legend><div class="fields">${list.map(([k, l, step, max]) =>
-    `<label for="i-${k}">${l}<input id="i-${k}" data-i="${k}" type="text" inputmode="decimal" autocomplete="off" ${max ? `data-max="${max}"` : ''} data-step="${step}"></label>`).join('')}</div>${id === 'first' ? '<p class="note">The contingency is a share of hard costs, kitchens, bathrooms and remediation.</p>' : id === 'build' ? '<p class="note" id="cost-note"></p>' : id === 'opex' ? '<p class="note">Yearly amounts in 2027 prices. They grow 3% a year.</p>' : ''}</fieldset>`).join('');
+    `<label for="i-${k}">${l}<input id="i-${k}" data-i="${k}" type="text" inputmode="decimal" autocomplete="off" ${max ? `data-max="${max}"` : ''} data-step="${step}"></label>`).join('')}</div>${id === 'first' ? '<p class="note">A share of the hard costs and remediation, for the unexpected.</p>' : id === 'build' ? '<p class="note" id="cost-note"></p>' : id === 'opex' ? '<p class="note">Yearly amounts in 2027 prices. They grow 3% a year.</p>' : ''}</fieldset>`).join('');
 
   $('steppers').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) setMix(b.dataset.k, current()[b.dataset.k] + +b.dataset.d); });
   $('steppers').addEventListener('change', e => { if (e.target.matches('input')) setMix(e.target.dataset.k, Math.max(0, Math.floor(+e.target.value) || 0)); });
@@ -492,7 +492,7 @@ function renderCosts(r) {
   const bars = (list, whole) => { const top = Math.max(...list.map(x => x.total)); return list.map(x => `<li><span>${x.name}</span><b>${short(x.total)}</b><small>${pct(x.total / whole)}</small><i style="width:${x.total / top * 100}%"></i></li>`).join(''); };
   $('dev-sum').innerHTML = sums([['Total', short(r.cost)], ['Per SF', money(r.cost / sf)], per ? ['Per unit', short(r.cost / per)] : ['Hard costs', pct(r.parts.construction / r.cost)]]);
   const { hard } = state.p, start = site.finance.inputs.hard;
-  $('cost-note').textContent = $('cost-why').textContent = `Hard costs are at $${nf(hard, hard % 1 ? 2 : 0)} per SF, without the kitchens and bathrooms. ${hard === start ? site.finance.published ?? 'Buildings without a published cost start at this value.' : `You changed it from $${start}.`} ${site.cost}`;
+  $('cost-note').textContent = $('cost-why').textContent = `Hard costs are at $${nf(hard, hard % 1 ? 2 : 0)} per SF. ${hard === start ? site.finance.published ?? 'Buildings without a published cost start at this value.' : `You changed it from $${start}.`} ${site.cost}`;
   $('dev').innerHTML = bars([...dev].sort((a, b) => b.total - a.total).map(x => (x.name === 'Hard cost contingency' ? { ...x, name: `Contingency (${nf(state.p.cont, state.p.cont % 1 ? 1 : 0)}%) <button type="button" class="link" data-edit="first">Edit</button>` } : x)), r.cost);
   const credits = r.fed + r.ohio + r.lihtc + r.tmud + r.gift;
   for (const el of document.querySelectorAll('[data-live]')) el.innerHTML = [r.own ? ['Missing', short(r.gap)] : ['IRR', r.irr === null ? 'None' : pct(r.irr)], ['Total cost', short(r.cost)], ['OPEX', short(run.total)], ['NOI', short(run.noi)]].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
