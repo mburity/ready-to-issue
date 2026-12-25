@@ -26,6 +26,7 @@ export const DEFAULTS = {
   gmem: 500, gdue: 45, gcost: 77, gfit: 45, gcap: 12,  // gym open to the public, our estimates: members, revenue per member a month, running cost (% of revenue), equipment ($/SF), sale cap rate
   // Cost to build
   close: 2,                                            // closing, % of the purchase
+  kit: 15000, bath: 12000,                             // a kitchen and a bathroom for an apartment, $, on top of the cost per SF
   cont: 7.5, design: 9,                                // contingency, % of construction and cleanup; design, % of construction
   env: 8, legal: 2.4, permits: 2, fin: 6, hold: 4,     // $/SF: cleanup, legal and title, permits, loan fees and interest, insurance and taxes
   mkt: 1500, suits: 0, devfee: 0, lfee: 5,             // marketing $/home, lawsuits $, developer fee and LIHTC paperwork, % of the other costs
@@ -37,6 +38,7 @@ export const HOME_COSTS = ['staff', 'repair', 'util', 'ins', 'reserve', 'lease']
 
 const TYPES = ['st', 'b1', 'b2', 'b3', 'b4'];
 const CAP = 7.5;                                       // sale cap rate, %
+export const BATHS = { st: 1, b1: 1, b2: 1, b3: 1, b4: 2 };
 const QUALIFIED = 1.0575 / 1.165;                      // share of construction, design and contingency that earns the historic credits
 const NONE = { n: 0, sf: 0 }, EMPTY = { st: NONE, b1: NONE, b2: NONE, b3: NONE, b4: NONE };
 
@@ -100,10 +102,12 @@ export function calc(p, t, mix, building) {
   // Upper floors turned into offices, shops, a mall or hotel rooms pay the full property tax.
   const covered = net / (net + offices + shops + hotel + center + trade || 1);
   const taxFull = p.ptax * sf, abated = cra ? taxFull * (1 - 0.544 * covered) : taxFull;
-  const saved = t.port && !own ? PORT_SAVING * p.hard * sf : 0, hard = p.hard * sf - saved;
+  // Every home has a kitchen, every home and hotel room a bathroom, and the apartments of a hotel a kitchen too.
+  const wet = n * p.kit + TYPES.reduce((s, k) => s + mix[k].n * BATHS[k], 0) * p.bath + ho.n * p.bath + (ho.rooms?.ap?.n ?? 0) * p.kit;
+  const works = p.hard * sf + wet, saved = t.port && !own ? PORT_SAVING * works : 0, hard = works - saved;
   const lihtcOn = t.lihtc && n > 0 && p.aff >= MIN_LIHTC;
   const parts = {
-    purchase: p.price * (1 + p.close / 100), construction: hard, environmental: p.env * sf, design: p.design / 100 * hard,
+    purchase: p.price * (1 + p.close / 100), construction: hard - wet, wet, environmental: p.env * sf, design: p.design / 100 * hard,
     contingency: p.cont / 100 * (hard + p.env * sf), legal: p.legal * sf, permits: p.permits * sf, finance: p.fin * sf, holding: p.hold * sf,
     leasing: p.mkt * n, lawsuits: p.suits, hotel: p.hffe * hotel / GUEST_ROOM + ho.n * p.hopen, mall: mall * p.mfit, cafe: p.bfit * (cafe.inside + cafe.terrace), gym: p.gfit * gym,
   };

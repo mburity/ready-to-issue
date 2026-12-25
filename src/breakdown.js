@@ -8,7 +8,7 @@ const SPENT = [0.039, 0.647, 0.314];                                            
 export function development(r) {
   const p = r.parts;
   const lines = [
-    ['Acquisition and closing', p.purchase, 'purchase'], ['Hard costs', p.construction, 'work'], ['Hard cost contingency', p.contingency, 'work'],
+    ['Acquisition and closing', p.purchase, 'purchase'], ['Hard costs', p.construction, 'work'], ['Kitchens and bathrooms', p.wet, 'work'], ['Hard cost contingency', p.contingency, 'work'],
     ['Architecture and engineering', p.design, 'early'], ['Environmental remediation', p.environmental, 'early'], ['Legal and title', p.legal, 'early'], ['Permits and entitlements', p.permits, 'early'],
     ['Financing fees and interest', p.finance, 'work'], ['Insurance and taxes during construction', p.holding, 'work'], ['Litigation', p.lawsuits, 'work'],
     ['LIHTC transaction costs', p.lihtc, 'work'], ['Developer fee', p.developer, 'work'], ['Pre-opening marketing', p.leasing, 'late'], ['Hotel furniture and opening', p.hotel, 'late'], ['Mall fit-out and escalators', p.mall, 'work'], ['Bar and bistro fit-out', p.cafe, 'late'], ['Gym equipment', p.gym, 'late'],

@@ -17,7 +17,7 @@ const base = {
     strips: [strip('S', 1.3, 1.3, 34, 28)], flex: [['E', 21, 41.5, 47.7, 78.5, 'b2'], ['N', 1.3, 84, 24.5, 110.7], ['N', 24.5, 84, 47.7, 110.7]],
   },
   door: 38, doorWidth: 8, units: [[24, 14], [28, 60], [8, 92]], streets: ['S'], view: [0.62, 0.45, 0.9], trees: [[12, -9]],
-  colors: { brick: 0x9a5a44, stone: 0xc4b7a2, pale: 0xd3c7b4, frame: 0x34403c }, sf: 26701, price: 414600, inputs: { hard: 319.32, ohioMax: 868472, aff: 0, rb1: 2.48 }, published: 'It is set so that the total matches the $11 million announced in 2021.',
+  colors: { brick: 0x9a5a44, stone: 0xc4b7a2, pale: 0xd3c7b4, frame: 0x34403c }, sf: 26701, price: 414600, inputs: { hard: 299.1, ohioMax: 868472, aff: 0, rb1: 2.48 }, published: 'It is set so that the total matches the $11 million announced in 2021.',
   cost: 'The owner planned about $11 million in 2021.',
   pictures: [['assets/buildings/liberty-study.jpg', 1440, 1080, '3D study made for this site. No photo with an open license was found.']],
   notes: `
@@ -33,7 +33,7 @@ const base = {
 <p>Rents asked: <a href="https://www.apartments.com/liberty-lofts-cleveland-oh/wp9mglj/">from $1,345 for 604 SF</a> up to <a href="https://www.zillow.com/apartments/cleveland-oh/liberty-lofts/9QpkS2">$2,095 for 779 SF</a>, all with one bedroom (seen in December 2026).</p>
 <p>The developer has not published its return. Every return on this page is calculated here, with the rents and running costs under Inputs.</p>
 <h3>Its costs</h3>
-<p>Purchase: $414,600, the value of the parcel in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>, before the renovation. The costs count 26,701 SF, with the basement. Construction, $319 per SF, is what is left of the total after the purchase and the other costs, which are estimated. The one-bedroom rent, $2.48 per SF, is the average of four advertised rents.</p>`,
+<p>Purchase: $414,600, the value of the parcel in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>, before the renovation. The costs count 26,701 SF, with the basement. Construction, $299 per SF plus the kitchens and bathrooms, is what is left of the total after the purchase and the other costs, which are estimated. The one-bedroom rent, $2.48 per SF, is the average of four advertised rents.</p>`,
 };
 const flex = base.ground.flex;
 export default designs(base, [

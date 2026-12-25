@@ -49,7 +49,7 @@ const base = {
     }
     for (let i = 0; i < 9; i++) bins.brick.push([34 + i * 0.4, 306 + i * 0.4, 46 - i * 0.4, 318 - i * 0.4, i ? i * 9 - 0.1 : 0, (i + 1) * 9]);      // the tapered stack of the old boiler house
   },
-  height: TOP + 30, colors: { brick: 0xa85a38, stone: 0xb79f8a }, sf: 112000, price: 799200, inputs: { hard: 272.58, ast: 760, ab1: 814, ab2: 961, ab3: 1036, lihtcMax: 1060000, lihtcPrice: 0.95 }, start: { t: { lihtc: true }, p: { aff: 100 } }, published: 'It is set so that the total matches the $41 million of the finished project.',
+  height: TOP + 30, colors: { brick: 0xa85a38, stone: 0xb79f8a }, sf: 112000, price: 799200, inputs: { hard: 258.12, ast: 760, ab1: 814, ab2: 961, ab3: 1036, lihtcMax: 1060000, lihtcPrice: 0.95 }, start: { t: { lihtc: true }, p: { aff: 100 } }, published: 'It is set so that the total matches the $41 million of the finished project.',
   cost: 'The finished project cost $41 million.',
   pictures: [['assets/buildings/blanket-study.jpg', 1440, 1080, 'The 3D study on this site. No photo of this wing with an open license was found.'], ['assets/buildings/blanket-neighbor.jpg', 720, 540, 'The 1913 building of the same company, on Fulton Road, which is not part of this study. ' + COMMONS('Northern Ohio Blanket Mills.JPG', 'Cricchetti', 'CC BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0/')]],
   notes: `
@@ -65,7 +65,7 @@ const base = {
 <p>The homes listed in the proposal add up to 63,778 SF, about 77% of the two upper floors drawn here. They are large, 1,063 SF on average, so the wide wings need fewer corridors and bathrooms for the same area.</p>
 <p>The developer has not published its return. Every return on this page is calculated here, with the rents and running costs under Inputs.</p>
 <h3>Its costs</h3>
-<p>Purchase: <a href="https://pcapidev.ohiohome.org/ppd/proposals/2020/FHAct50/NorthernOhioBlanketMills.pdf">$799,200</a>. Construction, $273 per SF, is what is left of the $41 million after the purchase and the other costs, which are estimated. The costs count 112,000 SF, as published. The rents are the ones in the proposal, with the subsidy. Housing credits are limited to its $1,060,000 a year, sold at 95 cents.</p>
+<p>Purchase: <a href="https://pcapidev.ohiohome.org/ppd/proposals/2020/FHAct50/NorthernOhioBlanketMills.pdf">$799,200</a>. Construction, $258 per SF plus the kitchens and bathrooms, is what is left of the $41 million after the purchase and the other costs, which are estimated. The costs count 112,000 SF, as published. The rents are the ones in the proposal, with the subsidy. Housing credits are limited to its $1,060,000 a year, sold at 95 cents.</p>
 <p>The New Markets credits and local money of the real project are not modeled. Try them under Inputs, in "Grants".</p>`,
 };
 

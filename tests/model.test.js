@@ -256,7 +256,7 @@ test('the cost lines add up to the model, year by year', () => {
 
 test('every cost input changes the cost or the operating result, and the return with it', () => {
   const base = run({ ...P, aff: 40 }, { ...T, lihtc: true });
-  for (const k of ['close', 'cont', 'design', 'env', 'legal', 'permits', 'fin', 'hold', 'mkt', 'suits', 'devfee', 'lfee']) {
+  for (const k of ['close', 'kit', 'bath', 'cont', 'design', 'env', 'legal', 'permits', 'fin', 'hold', 'mkt', 'suits', 'devfee', 'lfee']) {
     const more = run({ ...P, aff: 40, [k]: P[k] * 1.5 + 5 }, { ...T, lihtc: true });
     assert.ok(more.cost > base.cost, k); assert.notEqual(more.irr, base.irr, k);
   }
@@ -267,8 +267,18 @@ test('every cost input changes the cost or the operating result, and the return 
   assert.ok(run({ ...P, cont: 15 }, T).fed > run(P, T).fed);      // contingency counts for the historic credits
 });
 
+test('kitchens and bathrooms cost the same in a small home as in a large one', () => {
+  const wet = (mix, p = {}) => calc({ ...DEFAULTS, ...p }, T, mix, { sf: 20000, retail: 0 }).parts.wet, one = { n: 1, sf: 900 };
+  for (const k of ['st', 'b1', 'b2', 'b3']) assert.equal(wet({ [k]: one }), DEFAULTS.kit + DEFAULTS.bath, k);
+  assert.equal(wet({ b4: one }), DEFAULTS.kit + 2 * DEFAULTS.bath);
+  assert.equal(wet({ of: one }), 0);
+  assert.equal(wet({ ho: { n: 3, sf: 330, rooms: { si: { n: 2, sf: 330 }, ap: { n: 1, sf: 330 } } } }), DEFAULTS.kit + 3 * DEFAULTS.bath);
+  assert.equal(wet({ st: one }, { kit: 0, bath: 0 }), 0);
+  assert.equal(DEFAULTS.cont, 7.5);
+});
+
 test('the starting cost inputs keep the results of the project model', () => {
-  const r = run(P, T), sf = superior.finance.sf, hard = P.hard * sf;
+  const r = run(P, T), sf = superior.finance.sf, hard = P.hard * sf + r.parts.wet;
   assert.ok(Math.abs(r.cost - (P.price * 1.02 + hard * 1.09 + 8 * sf + 0.075 * (hard + 8 * sf) + 14.4 * sf + 1500 * r.n)) < 1);
   assert.ok(Math.abs(r.fed - 1.0575 * hard * 0.17) < 1);
 });
