@@ -62,7 +62,7 @@ const FUNDING = [
   ] },
   { name: 'State of Ohio', what: 'Cleanup of the old factory', items: [{ name: 'Brownfield grant', amount: 1465052, text: 'Published. Awarded by the state in June 2022.' }] },
   { name: 'Not broken down in public', what: 'Estimate: the rest of the published total', items: [
-    { name: 'All the other sources', amount: REST, text: `Estimate: the $64.11 million minus everything else on this page. The ${link(SOURCES, 'developer names')} what is in it: the extra housing credits of ${link(GAP, 'December 2025')}, which closed a gap of about $4 million, county cleanup money, the Federal Home Loan Bank of Cincinnati, the Cleveland Foundation and the part of the developer's fee that is paid later. The amount of each one is not public.` },
+    { name: 'All the other sources', amount: REST, text: `Estimate: the $64.11 million minus everything else on this page. The ${link(SOURCES, 'developer names')} what is in it: the extra housing credits of ${link(GAP, 'December 2025')}, which closed a gap of about $4 million, county cleanup money, the Federal Home Loan Bank of Cincinnati, and the Cleveland Foundation. A ${link('https://www.taxcreditadvisor.com/articles/warner-and-swasey-case-study/', 'case study')} adds the part of the developer's fee that is paid later. The amount of each one is not public.` },
   ] },
 ];
 const front = strip('S', 1.3, 1.3, 395.7, 26.3, [true, true]), lifts = [room('Elevator', [110, 32.3, 118, 41.2], 'S'), room('Shafts', [110, 41.2, 118, 56.7]), room('Elevators', [246, 32.3, 262, 41.2], 'S'), room('Shafts', [246, 41.2, 262, 56.7])];
