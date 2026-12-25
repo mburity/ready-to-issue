@@ -1,4 +1,4 @@
-import { calc, controlledRent, marketRent, DEFAULTS, MIN_CRA, MIN_LIHTC } from './model.js';
+import { calc, controlledRent, marketRent, DEFAULTS, rentable, MIN_CRA, MIN_LIHTC } from './model.js';
 import { mixAreas, unitArea, unitId, allowedTypes, allowedRooms, ROOMS, joinUnits, trade, isHome, TYPES, HOMES as KEYS, WORK } from './layout.js';
 import { layouts } from './furniture.js';
 import superior from './superior.js';
@@ -155,6 +155,8 @@ const INPUTS = [
   ['Contingency', [['cont', 'Contingency (%)', 0.5, 100]], 'first'],
   ['Market rent, $/SF per month', [['rst', 'Studio', 0.01], ['rb1', '1-bedroom', 0.01], ['rb2', '2-bedroom', 0.01], ['rb3', '3-bedroom', 0.01], ['rb4', '4-bedroom', 0.01]]],
   ['Affordable rent, $ per month', [['ast', 'Studio', 1], ['ab1', '1-bedroom', 1], ['ab2', '2-bedroom', 1], ['ab3', '3-bedroom', 1], ['ab4', '4-bedroom', 1]]],
+  ['Final presentation (limited partners, LP)', [['win', 'New windows, direct works ($)', 1000], ['fixed', 'Closing, due diligence, retail and fees ($)', 1000], ['pet', 'Optional pet rent ($ per market-rate unit, per year)', 1],
+    ['lp', 'LP share of the equity (%)', 1, 100], ['pref', 'LP preferred return (% a year)', 0.5, 50], ['split', 'LP share of the residual (%)', 1, 100]], 'deal'],
   ['Development costs', [['price', 'Acquisition price ($)', 1000], ['close', 'Closing costs (% of acquisition)', 0.5, 100], ['hard', 'Hard costs ($/SF)', 1],
     ['design', 'Architecture and engineering (% of hard costs)', 0.5, 100], ['env', 'Environmental remediation ($/SF)', 0.5], ['legal', 'Legal and title ($/SF)', 0.1], ['permits', 'Permits and entitlements ($/SF)', 0.1],
     ['fin', 'Financing fees and interest ($/SF)', 0.5], ['hold', 'Insurance and taxes during construction ($/SF)', 0.5], ['mkt', 'Pre-opening marketing ($ per unit)', 100], ['suits', 'Litigation ($)', 10000],
@@ -243,7 +245,7 @@ function buildControls() {
 }
 /** Reads 250.5, 250,5 and 1,092,000. */
 const parseAmount = text => { const s = text.replace(/[$%\s]/g, ''); return s ? +(/^\d+,\d{1,2}$/.test(s) ? s.replace(',', '.') : s.replace(/,/g, '')) : NaN; };
-const fillInputs = () => { for (const i of document.querySelectorAll('[data-i]')) i.value = state.p[i.dataset.i]; };
+const fillInputs = () => { for (const i of document.querySelectorAll('[data-i]')) i.value = +(+state.p[i.dataset.i]).toFixed(4); };
 const current = () => Object.fromEntries(KEYS.map(k => [k, solution.units.filter(x => x.type === k).length]));
 const flexible = () => solution.units.filter(x => x.flex);      // ground-floor spaces that switch between shop and home
 const same = (a, b) => KEYS.every(k => a[k] === b[k]);
@@ -317,7 +319,7 @@ function update(redraw, keep) {
 }
 
 function render() {
-  const mix = current(), areas = mixAreas(solution.units), r = result;
+  const mix = current(), areas = rentable(mixAreas(solution.units), site.finance.deal), r = result;
   const com = state.use === 'com', work = solution.units.filter(x => x.floor > 1 && WORK.includes(x.type)).reduce((s, x) => s + unitArea(x), 0);
   const inn = allHotel();
   $('total').textContent = inn ? r.rooms : com ? nf(work) : r.n;
@@ -326,6 +328,7 @@ function render() {
   $('steppers').hidden = com; $('hotel').classList.toggle('whole', inn);
   const { mall } = site.finance;
   $('work').textContent = com ? '' : [...WORK.filter(k => areas[k].n).map(k => `${areas[k].n} ${k === 'of' ? 'office' : 'shop'}${areas[k].n > 1 ? 's' : ''}, ${nf(areas[k].n * areas[k].sf)} SF`), ...(mall ? [`Shopping mall${r.mall ? '' : ', empty'}, ${nf(mall)} SF`] : [])].join(' · ');
+  $('f-deal').hidden = !site.finance.deal; $('i-staff').previousSibling.nodeValue = `${site.finance.deal?.names.staff ?? 'Payroll and administration'} ($ per unit)`;
   $('f-mall').hidden = !mall; $('f-cafe').hidden = !site.finance.bistro; $('f-gym').hidden = !site.finance.gym; $('cafe').hidden = !site.finance.bistro && !site.finance.gym;
   $('cafe').textContent = [site.finance.bistro && `Bar, bistro and café on level 2: ${site.finance.bistro.inside} seats inside, ${site.finance.bistro.terrace} on the terrace, ${short(r.cafeSales)} in sales a year.`, site.finance.gym && `Public gym on the ground floor: ${nf(state.p.gmem)} members, ${short(r.gymSales)} a year.`].filter(Boolean).join(' ');
   for (const k of KEYS) {
@@ -346,10 +349,11 @@ function render() {
   $('mix-note').textContent = '';
   $('mix-reset').hidden = !changes && (!floors || inn) && !solution.units.some(x => x.plan) && (com || same(state.mix[state.use], fresh().mix[state.use]));
 
-  $('irr-what').textContent = r.own ? 'Real project, total cost ' + short(r.cost) : 'Equity IRR, before income tax';
-  $('irr').textContent = r.own ? (!r.gap ? 'Fully funded' : `${short(r.gap)} short`) : r.irr === null ? 'No return' : pct(r.irr);
-  $('irr').style.fontSize = r.own || r.irr === null ? '34px' : '';
-  $('goal').textContent = r.own ? `No investor buys it for a return. By our estimate, ${short(r.noi - r.debt)} is left in 2030 after running costs and the bank loan.` : `NPV at a ${nf(state.p.goal, 1)}% discount rate: ${short(r.npv)}`;
+  const { lp } = r, exact = x => (lp ? (x < 0 ? '−' : '') + nf(Math.abs(x * 100), 2) + '%' : pct(x));
+  $('irr-what').textContent = r.own ? 'Real project, total cost ' + short(r.cost) : lp ? 'LP IRR, before income tax' : 'Equity IRR, before income tax';
+  $('irr').textContent = r.own ? (!r.gap ? 'Fully funded' : `${short(r.gap)} short`) : (lp ?? r).irr === null ? 'No return' : exact((lp ?? r).irr);
+  $('irr').style.fontSize = r.own || (lp ?? r).irr === null ? '34px' : '';
+  $('goal').textContent = r.own ? `No investor buys it for a return. By our estimate, ${short(r.noi - r.debt)} is left in 2030 after running costs and the bank loan.` : `${lp && r.irr !== null ? `All equity, LP and GP: ${exact(r.irr)} IRR. ` : ''}NPV at a ${nf(state.p.goal, 1)}% discount rate: ${short(r.npv)}`;
   renderFunding(r);
   for (const b of $('use').children) b.setAttribute('aria-pressed', b.dataset.use === tabOf());
   for (const [k, name, value] of SWITCHES) {
@@ -366,9 +370,9 @@ function render() {
   renderDesigns();
 
   $('metrics').innerHTML = [
-    ['Total development cost', short(r.cost)], r.own ? ['Real funding', short(r.own)] : ['Equity multiple', r.multiple ? nf(r.multiple, 2) + 'x' : 'n/a'],
+    ['Total development cost', short(r.cost)], r.own ? ['Real funding', short(r.own)] : lp ? ['LP equity multiple', lp.multiple ? nf(lp.multiple, 2) + 'x' : 'n/a'] : ['Equity multiple', r.multiple ? nf(r.multiple, 2) + 'x' : 'n/a'],
     ['NOI, 2030', short(r.noi)], ['Annual debt service', short(r.debt)],
-    ['Yield on cost, net of credits', pct(r.yoc)], r.own ? ['Cash after debt, 2030', short(r.noi - r.debt)] : ['Gross sale price, 2039', short(r.sale)],
+    ['Yield on cost, net of credits', exact(r.yoc)], r.own ? ['Cash after debt, 2030', short(r.noi - r.debt)] : ['Gross sale price, 2039', short(r.sale)],
   ].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   renderFlow(r); renderCosts(r);
   const parts = fundsOf(r);
@@ -399,7 +403,7 @@ function renderPerks(r) {
   const credits = r.fed + r.ohio + r.lihtc + r.tmud, taxes = (r.taxSaved + r.tif) * tenYears, text = { credits: credits ? short(credits) : '', tax: taxes ? `${short(taxes)}` : '', money: r.saved + r.gift + r.cityLoan ? short(r.saved + r.gift + r.cityLoan) : '' };
   for (const [g] of GROUPS) { const on = sums[g].filter(counted).length; $('g-' + g).textContent = text[g]; $('gn-' + g).textContent = `${on} of ${sums[g].length} on`; }
   const n = INCENTIVES.filter(([k]) => counted(k)).length;
-  $('perk-sum').innerHTML = `<div><b>${r.own ? short(credits) : r.irr === null || bare.irr === null ? '' : `${r.irr < bare.irr ? '−' : '+'}${nf(Math.abs(r.irr - bare.irr) * 100, 1)} pts`}</b><small>${r.own ? 'in tax credits, with' : 'of IRR from'} ${n} incentive${n === 1 ? '' : 's'}${r.own ? ' on' : ''}${bare.irr === null ? '' : `. Without them, ${pct(bare.irr)}`}</small></div>`;
+  $('perk-sum').innerHTML = `<div><b>${r.own ? short(credits) : r.irr === null || bare.irr === null ? '' : `${r.irr < bare.irr ? '−' : '+'}${nf(Math.abs(r.irr - bare.irr) * 100, 1)} pts`}</b><small>${r.own ? 'in tax credits, with' : r.lp ? 'of equity IRR from' : 'of IRR from'} ${n} incentive${n === 1 ? '' : 's'}${r.own ? ' on' : ''}${bare.irr === null ? '' : `. Without them, ${pct(bare.irr)}`}</small></div>`;
   $('fit-all').textContent = fits.every(k => state.t[k]) ? 'Turn off' : `Use the ${fits.length} that fit`; $('fit-all').hidden = !fits.length || !!r.own;
 }
 
@@ -446,7 +450,7 @@ function renderFlow(r) {
     let at = zero; const x = left + i * bw + (bw - thick) / 2, live = FLOWS.filter(([key]) => f[key] > 0);
     return live.map(([key, , color], j) => {
       const h = Math.max(1, f[key] * k), y = key === 'put' ? zero : at - h, last = j === live.length - 1, q = last ? Math.min(4, h) : 0;
-      at -= h;
+      if (key !== 'put') at -= h;
       const gap = !last && h > 4 ? 2 : 0, b = y + h, t = y + gap;   // rounded only at the far end
       return `<path fill="${color}" d="${key === 'put' ? `M${x} ${y}h${thick}v${h - q}q0 ${q} ${-q} ${q}h${2 * q - thick}q${-q} 0 ${-q} ${-q}z`
         : `M${x} ${b}v${-(b - t - q)}q0 ${-q} ${q} ${-q}h${thick - 2 * q}q${q} 0 ${q} ${q}v${b - t - q}z`}"/>`;
@@ -462,12 +466,12 @@ function renderFlow(r) {
   };
   pick(year);
   for (const g of $('flow').querySelectorAll('g')) for (const ev of ['pointerenter', 'focus', 'click']) g.addEventListener(ev, () => pick(+g.dataset.y));
-  $('years').innerHTML = `<tr><th>Year</th><th>Equity invested</th><th>Received</th></tr>${r.flows.map((f, i) => `<tr><td>${2027 + i}</td><td>${f.put ? short(f.put) : ''}</td><td>${f.put ? '' : short(r.cash[i])}</td></tr>`).join('')}
+  $('years').innerHTML = `<tr><th>Year</th><th>Equity invested</th><th>Received</th></tr>${r.flows.map((f, i) => `<tr><td>${2027 + i}</td><td>${f.put ? short(f.put) : ''}</td><td>${r.cash[i] + f.put > 0.5 ? short(r.cash[i] + f.put) : ''}</td></tr>`).join('')}
     <tr><th>Total</th><th>${short(r.putIn)}</th><th>${short(r.received)}</th></tr>`;
 }
 function sayYear(r, i) {
   const f = r.flows[i], from = [['rent', 'cash flow after debt service'], ['credit', state.p.grant ? 'tax credits and grants' : 'tax credits'], ['sale', 'the sale']].filter(([k]) => f[k] > 0);
-  if (f.put) return `${2027 + i}: ${short(f.put)} invested.`;
+  if (f.put) return `${2027 + i}: ${short(f.put)} invested${from.length ? `, ${short(r.cash[i] + f.put)} received from ${from.map(([, n]) => n).join(' and ')}` : ''}.`;
   return `${2027 + i}: ${short(r.cash[i])} received${from.length > 1 ? `: ${from.map(([k, n]) => `${short(f[k])} from ${n}`).join(', ')}` : from.length ? ` from ${from[0][1]}` : ''}.`;
 }
 
@@ -495,7 +499,7 @@ function renderCosts(r) {
   $('cost-note').textContent = $('cost-why').textContent = `Hard costs are at $${nf(hard, hard % 1 ? 2 : 0)} per SF. ${hard === start ? site.finance.published ?? 'Buildings without a published cost start at this value.' : `You changed it from $${start}.`} ${site.cost}`;
   $('dev').innerHTML = bars([...dev].sort((a, b) => b.total - a.total).map(x => (x.name === 'Hard cost contingency' ? { ...x, name: `Contingency (${nf(state.p.cont, state.p.cont % 1 ? 1 : 0)}%) <button type="button" class="link" data-edit="first">Edit</button>` } : x)), r.cost);
   const credits = r.fed + r.ohio + r.lihtc + r.tmud + r.gift;
-  for (const el of document.querySelectorAll('[data-live]')) el.innerHTML = [r.own ? ['Missing', short(r.gap)] : ['IRR', r.irr === null ? 'None' : pct(r.irr)], ['Total cost', short(r.cost)], ['OPEX', short(run.total)], ['NOI', short(run.noi)]].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
+  for (const el of document.querySelectorAll('[data-live]')) el.innerHTML = [r.own ? ['Missing', short(r.gap)] : r.lp ? ['LP IRR', r.lp.irr === null ? 'None' : nf(r.lp.irr * 100, 2) + '%'] : ['IRR', r.irr === null ? 'None' : pct(r.irr)], ['Total cost', short(r.cost)], ['OPEX', short(run.total)], ['NOI', short(run.noi)]].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('');
   const effect = {
     fed: `−${short(r.fed)} of development cost`, ohio: `−${short(r.ohio)} of development cost`, lihtc: `−${short(r.lihtc)}, and +${short(r.parts.lihtc)} in transaction costs`, tmud: `−${short(r.tmud)} of development cost`,
     cra: `−${short(r.taxSaved * 1.03 ** 3)} of real estate taxes in 2030`, tif: `−${short(r.tif * 1.03 ** 3)} of real estate taxes in 2030`, port: `−${short(r.saved)}, already in the hard costs`, city: `−${short(r.gift)} forgiven, and ${short(r.cityLoan)} lent`,
@@ -523,7 +527,7 @@ function showCard(html, x, y, tiny) {
 }
 let cardAt = [0, 0];
 function unitCard() {
-  const unit = selected, a = unitArea(unit), t = unit.type, ok = allowedTypes(unit), w = unit.wing ? null : site.sideWindows?.(unit) ?? null, home = isHome(unit);
+  const unit = selected, a = unitArea(unit), t = unit.type, rented = site.finance.deal?.flat[t] ?? a, ok = allowedTypes(unit), w = unit.wing ? null : site.sideWindows?.(unit) ?? null, home = isHome(unit);
   const warn = home && t !== 'st' && w !== null && unit.floor > 1 && w < 2
     ? `<p>${w ? 'It has one window' : 'It has no window'}, so a separate bedroom would need another one.</p>` : '';
   const plans = layouts(unit), now = Math.min(unit.plan, plans.length - 1), others = solution.units.filter(x => x.type === t && x !== unit && layouts(x).some(l => l.name === plans[now].name));
@@ -534,8 +538,8 @@ function unitCard() {
     ${plans.length > 1 ? `<div class="plans"><span>Layout</span><div class="seg" role="group" aria-label="Interior layout">${plans.map((l, i) => `<button type="button" data-plan="${i}" aria-pressed="${i === now}" aria-label="${l.name}" title="${l.name}">${i + 1}</button>`).join('')}</div></div>
     <p class="plan">${plans[now].name}.${others.length ? ` <button type="button" class="link" data-all="1">Use in every ${TYPES[t].name.toLowerCase()} it fits</button>` : ''}</p>` : ''}
     <div><span>Area</span><span>${nf(a)} SF, ${nf(a * 0.092903)} m²</span></div>
-    ${home ? `<div><span>Market rent</span><span>${money(marketRent(state.p, t, a))} a month</span></div>
-    <div><span>Affordable rent</span><span>${money(controlledRent(state.p, flags(state), t, a))} a month</span></div>${warn}`
+    ${home ? `<div><span>Market rent</span><span>${money(marketRent(state.p, t, rented))} a month</span></div>
+    <div><span>Affordable rent</span><span>${money(controlledRent(state.p, flags(state), t, rented))} a month</span></div>${warn}`
     : t === 'ho' ? `<div><span>Room rate</span><span>${money(state.p['h' + unit.room])} a night</span></div><div><span>Occupancy</span><span>${nf(state.p.hocc)}%</span></div><div><span>Revenue</span><span>${money(state.p['h' + unit.room] * state.p.hocc * 3.65)} a year</span></div>`
     : `<div><span>Rent</span><span>${money(a * (t === 'of' ? state.p.or : state.p.cr) / 12)} a month</span></div>
     <div><span>Vacancy</span><span>${t === 'of' ? nf(state.p.ovac) : 10}%</span></div>${unit.floor > 1 ? '<p>Next to homes, it needs fire-rated walls and the right zoning.</p>' : ''}`}
@@ -669,7 +673,7 @@ function renderDesigns() {
   };
   const all = list.map(d => [d, facts(d)]), best = Math.max(...all.map(([, r]) => r.irr ?? -9));
   $('designs').innerHTML = `<h3>Design options</h3>${all.map(([d, r]) => `<button type="button" class="design" data-design="${d.key}" aria-pressed="${d.key === site.design}">${footprint(d.site)}
-    <span><b>${d.name}</b><small>${[r.n && `${r.n} home${r.n > 1 ? 's' : ''}`, r.rooms && `${r.rooms} rooms`].filter(Boolean).join(', ') || `${nf(r.offices)} SF of offices`}</small></span><span class="irr2${r.irr === best ? ' best' : ''}"><b>${r.own ? `${nf(Math.min(1, r.paidBy / r.cost) * 100)}%` : r.irr === null ? 'None' : pct(r.irr)}</b><small>${r.own ? 'funded' : 'IRR'}</small></span></button>`).join('')}
+    <span><b>${d.name}</b><small>${[r.n && `${r.n} home${r.n > 1 ? 's' : ''}`, r.rooms && `${r.rooms} rooms`].filter(Boolean).join(', ') || `${nf(r.offices)} SF of offices`}</small></span><span class="irr2${r.irr === best ? ' best' : ''}"><b>${r.own ? `${nf(Math.min(1, r.paidBy / r.cost) * 100)}%` : r.irr === null ? 'None' : pct(r.irr)}</b><small>${r.own ? 'funded' : r.lp ? 'Equity IRR' : 'IRR'}</small></span></button>`).join('')}
     <p class="note">${list.find(d => d.key === site.design).note}</p>`;
 }
 /** A small plan of a typical floor, with its courtyards in green. */

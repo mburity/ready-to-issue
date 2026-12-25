@@ -248,7 +248,7 @@ test('the cost lines add up to the model, year by year', () => {
     const p = { ...DEFAULTS, ...s.finance.inputs, aff: 60, ...extra }, r = calc(p, { ...T, lihtc }, mixAreas(s.layout.solve(use === 'com' ? null : s.layout.projectMix, use).units), s.finance);
     const lines = development(r), run = running(r);
     near(lines.reduce((a, x) => a + x.total, 0), r.cost);
-    [0.039, 0.647, 0.314].forEach((x, i) => near(lines.reduce((a, l) => a + l.years[i], 0), x * r.cost));
+    r.spent.forEach((x, i) => near(lines.reduce((a, l) => a + l.years[i], 0), x * r.cost));
     for (const l of lines) { near(l.years.reduce((a, b) => a + b), l.total); assert.ok(l.years.every(v => v > -0.01), l.name); }
     near(run.noi, r.noi); near(yearly(r)[0].noi, r.noi);
   }
@@ -256,21 +256,26 @@ test('the cost lines add up to the model, year by year', () => {
 
 test('every cost input changes the cost or the operating result, and the return with it', () => {
   const base = run({ ...P, aff: 40 }, { ...T, lihtc: true });
-  for (const k of ['close', 'cont', 'design', 'env', 'legal', 'permits', 'fin', 'hold', 'mkt', 'suits', 'devfee', 'lfee']) {
+  for (const k of ['close', 'cont', 'design', 'env', 'legal', 'permits', 'fin', 'hold', 'mkt', 'suits', 'devfee', 'lfee', 'win', 'fixed']) {
     const more = run({ ...P, aff: 40, [k]: P[k] * 1.5 + 5 }, { ...T, lihtc: true });
     assert.ok(more.cost > base.cost, k); assert.notEqual(more.irr, base.irr, k);
   }
   for (const k of ['staff', 'repair', 'util', 'ins', 'reserve', 'lease', 'mgmt', 'ptax']) {
-    const more = run({ ...P, aff: 40, [k]: P[k] * 1.5 }, { ...T, lihtc: true });
+    const more = run({ ...P, aff: 40, [k]: P[k] * 1.5 + 1 }, { ...T, lihtc: true });
     assert.ok(more.noi < base.noi, k); assert.ok(more.irr < base.irr, k);
   }
   assert.ok(run({ ...P, cont: 15 }, T).fed > run(P, T).fed);      // contingency counts for the historic credits
 });
 
-test('the starting cost inputs keep the results of the project model', () => {
-  const r = run(P, T), sf = superior.finance.sf, hard = P.hard * sf;
-  assert.ok(Math.abs(r.cost - (P.price * 1.02 + hard * 1.09 + 8 * sf + 0.075 * (hard + 8 * sf) + 14.4 * sf + 1500 * r.n)) < 1);
-  assert.ok(Math.abs(r.fed - 1.0575 * hard * 0.17) < 1);
+test('Superior Lofts opens with the numbers of its final presentation', () => {
+  const r = run(P, T), near = (a, b, d = 1) => assert.ok(Math.abs(a - b) <= d, `${a}, not ${b}`), line = name => development(r).find(x => x.name === name).total;
+  near(r.cost, 11016766); near(r.cost - r.credits, 7711689); near(r.fed, 1366232); near(r.ohio, 1938845); near(r.noi, 536574); near(r.loan, 958168); near(r.debt, 72675); near(r.sale, 8886794); near(r.npv, -332627);
+  near(r.irr, 0.073831, 1e-6); near(r.lp.irr, 0.078624, 1e-6); near(r.lp.multiple, 1.6561, 1e-4); near(r.lp.equity, 9052738); near(r.putIn, 10058597); near(r.multiple, 1.6527, 1e-4); near(r.yoc, 0.069579, 1e-6);
+  [-430350, -7091614, -2153027, 3154171, 753243, 496576, 513654, 531244, 549361, 568023, 587243, 607041, 8479758].forEach((x, i) => near(r.cash[i], x));
+  near(line('Hard costs'), 7599680); near(line('Architecture and engineering'), 691697); near(line('Hard cost contingency'), 614132); near(line('New windows'), 85837);
+  assert.deepEqual([r.n, areas.st.n, areas.b2.n], [47, 35, 12]);
+  // Its own tests of one input at a time.
+  for (const [p, all, lp] of [[{ vac: 5 }, 7.75, 8.21], [{ price: 1092000, fixed: P.fixed + 0.02 * (1092000 - P.price) }, null, 7.15]]) { const x = run({ ...P, ...p }, T); if (all) near(x.irr * 100, all, 0.006); near(x.lp.irr * 100, lp, 0.02); }
 });
 
 test('Rockefeller: laundry rooms follow the number of homes, with one gym on level 15', () => {

@@ -1,5 +1,4 @@
-import { START_COST } from './costs.js';
-import { makeLayout, strip, box, poly } from './layout.js';
+import { makeLayout, mixAreas, strip, box, poly } from './layout.js';
 import { designs, room } from './study.js';
 import { shelves, cafe, plant, stool, table } from './fittings.js';
 
@@ -137,7 +136,24 @@ const NOTES = `
 <p>The first design keeps the floors, homes and mix of the project. The Courtyard option is a study by this site, with a ground-floor corridor from the rear elevator to the back of the building.</p>
 <p>In residential use, the ground-floor homes assume new windows and zoning approval. That extra cost is not included.</p>
 <h3>This building</h3>
-<p>It is on the <a href="https://npgallery.nps.gov/GetAsset/c6ff7231-ec3e-49a7-bdb8-c091a0656798">National Register</a>. The purchase uses the county value <a href="https://neo-trans.blog/?p=59662">quoted in the press</a>, because the building has no listed price. The construction cost is an academic estimate from the project, without a contractor's quote.</p>`;
+<p>The numbers are the ones of the project's final presentation, of 9 December 2026, best achievable case: a total cost of $11.02 million, 47 homes, a 7.86% IRR for the limited partners (LP), who pay 90% of the equity, and 7.38% for all the equity. In the presentation's conservative case, without the Ohio credit and with flat affordable rents, the LP return is 5.43%. The other buildings of this site use its own costs and rents, so their returns do not compare directly.</p>
+<p>The purchase price, $628,640 or $10 per SF, is the project's target, not an asking price. The county values the parcel at $1,092,000. Rents are averages by type: $1,092 for a market studio, $1,817 for a 2-bedroom, and $950 and $1,440 for the affordable ones, the same in every home of a type.</p>
+<p>The presentation also tested a central courtyard with 45 homes, at $11.71 million and a 3.82% IRR. The Courtyard option here is another design, by this site. It takes the project's inputs and adds $690,000 of works, the difference between those two costs, so its return is only a rough comparison.</p>
+<p>It is on the <a href="https://npgallery.nps.gov/GetAsset/c6ff7231-ec3e-49a7-bdb8-c091a0656798">National Register</a>. The construction cost is an academic estimate from the project, without a contractor's quote.</p>`;
+
+// The numbers of the final presentation, 9 December 2026, best achievable case.
+const SF = 62864, PUBLISHED = 'It is the cost in the final presentation of the project.';
+const AVERAGE = { st: 491.942857, b2: 867.666667 };         // rentable area per home that the project's rents are set on
+const INPUTS = {
+  price: 628640, close: 0, hard: 7599680 / SF, win: 85837, env: 8, permits: 1.5, legal: 160883 / SF, hold: 100000 / SF, fin: 54815 / SF, mkt: 1500, fixed: 413374, design: 9, cont: 7.5,
+  rst: 1092.307692 / AVERAGE.st, rb2: 1816.666667 / AVERAGE.b2, ast: 950, ab2: 1440, aff: 25, cr: 16.07, vac: 7, pet: 72,
+  staff: 2700, repair: 0, util: 300, ins: 700, reserve: 300, lease: 0, mgmt: 4, ptax: 100000 / SF, ltv: 12.5, goal: 8,
+};
+const drawn = mixAreas(PROJECT_UNITS), scale = { st: AVERAGE.st / drawn.st.sf, b2: AVERAGE.b2 / drawn.b2.sf };
+const DEAL = {
+  spent: [430350, 7091614, 3494802].map(x => x / 11016766), lease: 42048 / 536574, flat: AVERAGE,
+  area: { ...scale, b1: scale.st, b3: scale.b2, b4: scale.b2 }, names: { staff: 'Controllable costs' },
+};
 
 const project = {
   id: 'superior-lofts', name: 'Superior Lofts', address: '1729 Superior Ave, Cleveland',
@@ -156,8 +172,8 @@ const project = {
     ? { spaces: GROUND_SPACES, walls: WALLS.ground, fittings: FITTINGS.ground, shops: FITTINGS.shops, columns: COLUMNS, stairs: STAIRS, lifts: LIFTS, liftDoors: LIFT_DOORS.slice(0, 1) }
     : { spaces: UPPER_SPACES, walls: WALLS.upper, fittings: FITTINGS.upper, columns: [], stairs: STAIRS, lifts: LIFTS, liftDoors: LIFT_DOORS }),
   shell: 'data/shell', footprint: { blocks: [[0, 0, 91, 150]], courts: [] },
-  finance: { sf: 62864, retail: 8102, inputs: { price: 1092000, hard: START_COST } },
-  cost: 'The academic project worked with $120.89, without a quote from a contractor.',
+  finance: { sf: SF, retail: 8102, inputs: INPUTS, deal: DEAL, published: PUBLISHED },
+  cost: 'It is an estimate, without a quote from a contractor.',
   start: {},
   pictures: [
     ['assets/superior/facade-2017.jpg', 960, 638, 'Front and west side in 2017. Photo: Nyttend, public domain, Wikimedia Commons'],
@@ -189,10 +205,10 @@ const base = {
     strips: [strip('S', 61, 1.3, 89.7, 28.7), strip('E', 70.2, 28.7, 89.7, 97.8), strip('S', 1.3, 1.3, 44.4, 28.7, [true, false])],
     flex: [['N', 12.1, 129.3, 35.3, 148.7, 'st'], ['N', 35.3, 129.3, 58.5, 148.7, 'st']],
   },
-  columns: COLUMNS, colors: project.colors, sf: project.finance.sf, price: project.finance.inputs.price, cost: project.cost, start: project.start, pictures: project.pictures, notes: NOTES,
+  columns: COLUMNS, colors: project.colors, sf: project.finance.sf, price: INPUTS.price, inputs: INPUTS, deal: DEAL, published: PUBLISHED, cost: project.cost, start: project.start, pictures: project.pictures, notes: NOTES,
 };
 const well = [39.7, 36, 59.3, 60.1];
 export default designs(base, [
   { key: 'project', name: 'Project', note: 'The design of the original project, with its own unit mix.', site: project },
-  { key: 'yard', name: 'Courtyard', note: 'The support room in the middle of the floors becomes a garden on the roof of the ground floor. The corridors get daylight. The homes keep their places on the outer walls, with the mix that returns the most.', courts: [well] },
+  { key: 'yard', name: 'Courtyard', note: 'The support room in the middle of the floors becomes a garden on the roof of the ground floor. The corridors get daylight. The homes keep their places on the outer walls, with the mix that returns the most.', courts: [well], deal: { ...DEAL, extra: 690000 } },
 ]);

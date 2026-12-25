@@ -329,7 +329,7 @@ export function study(given) {
     layout: makeLayout({ windows, upper, strips: floor => homes.find(h => h.levels.includes(floor))?.strips ?? [], flex, project, projectMix, groundStrips, groundMixes: below, ...(b.tab === 'hotel' && { guests: groundStrips }) }),
     residentialMix: Object.fromEntries(Object.entries(projectMix).map(([k, n]) => [k, n + sum(below, m => m[k] ?? 0)])),
     solid: (x, y, level) => [...solidAt(level), ...(level === 1 ? decks : [])].some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1) && !above(level).some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1), plan, exterior, shell: b.shell, colors: b.colors, context: b.context,
-    finance: { sf: b.sf, retail: rented(b.ground.rooms.filter(r => !MALL.test(r.name))), ...(b.mall && { mall: rented(b.ground.rooms.filter(r => MALL.test(r.name))) + sum(levels.map((_, i) => i + 1).slice(1), l => rented(b.rooms?.(l) ?? [])) }), ...(b.bistro && { bistro: b.bistro }), ...(b.gym && { gym: b.gym }), inputs: { price: b.price, hard: START_COST, ...b.inputs }, published: b.published, funding: b.funding },
+    finance: { sf: b.sf, retail: rented(b.ground.rooms.filter(r => !MALL.test(r.name))), ...(b.mall && { mall: rented(b.ground.rooms.filter(r => MALL.test(r.name))) + sum(levels.map((_, i) => i + 1).slice(1), l => rented(b.rooms?.(l) ?? [])) }), ...(b.bistro && { bistro: b.bistro }), ...(b.gym && { gym: b.gym }), inputs: { price: b.price, hard: START_COST, ...b.inputs }, published: b.published, funding: b.funding, deal: b.deal },
     cost: b.cost ?? 'No cost has been published for this building.', start: b.start ?? {}, pictures: b.pictures, notes: b.notes,
   };
 }
