@@ -27,7 +27,7 @@ const base = {
     flex: [['E', 127, 32, 153.7, 53.8, 'sh'], ['E', 127, 53.8, 153.7, 75.7, 'sh']],
   },
   door: 63, doorWidth: 10, units: [[30, 14], [120, 14], [40, 56], [128, 56]], streets: ['S', 'E'], view: [0.62, 0.42, 0.9],
-  colors: { brick: 0x8f5a45, stone: 0xb3aca0, frame: 0x3c4a4a }, sf: 46900, price: 3869900, inputs: { hard: 219.16, ohioMax: 2000000, aff: 0 }, published: 'It is set so that the total matches the $17.1 million published for this building.',
+  colors: { brick: 0x8f5a45, stone: 0xb3aca0, frame: 0x3c4a4a }, sf: 46900, price: 3869900, inputs: { hard: 188.07, ohioMax: 2000000, aff: 0 }, published: 'It is set so that the total matches the $17.1 million published for this building.',
   cost: 'The state lists $17.1 million for 54 apartments.',
   pictures: [['assets/buildings/johnson-block-study.jpg', 1440, 1080, '3D study made for this site. No photo with an open license was found.']],
   notes: `
@@ -39,10 +39,10 @@ const base = {
 <h3>The real project in numbers</h3>
 <p>Total: <a href="https://content.govdelivery.com/attachments/OHIOGOVERNOR/2025/06/25/file_attachments/3302830/Historic%20Round%2034.pdf">$17,081,790</a>, about $364 per SF or $316,000 for each of 54 market-rate apartments. State historic credit: $2 million, or 12% of the total.</p>
 <h3>What the small homes do</h3>
-<p>Fifty-four homes on three floors of about 11,900 SF leave 663 SF of building for each home. That only works with small ones, about 500 SF. Small homes rent for more per SF, but each one also has its own running costs. With the rents and costs of this site, the 33 larger homes of the next design earn a little more on the same floors.</p>
+<p>Fifty-four homes on three floors of about 11,900 SF leave 663 SF of building for each home. That only works with small ones, about 500 SF. Small homes rent for more per SF, but each one also has its own running costs. With the rents and costs of this site, the larger homes of the next design earn more on the same floors.</p>
 <p>The developer has not published its return. Every return on this page is calculated here, with the rents and running costs under Inputs.</p>
 <h3>Its costs</h3>
-<p>Purchase: $3,869,900, the value of the parcels in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>. Construction, $219 per SF, is what is left of the published total after the purchase and the other costs, which are estimated.</p>`,
+<p>Purchase: $3,869,900, the value of the parcels in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>. Construction, $188 per SF plus the kitchens and bathrooms, is what is left of the published total after the purchase and the other costs, which are estimated.</p>`,
 };
 const single = {
   key: 'single', name: 'No courtyard', note: 'A single corridor in the middle and deeper homes on both sides. The stairs and elevators move to the ends.',

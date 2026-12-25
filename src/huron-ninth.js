@@ -35,7 +35,7 @@ const base = {
     flex: [['W', 1.3, 33.5, 27.5, 57.3, 'sh'], ['W', 1.3, 57.3, 27.5, 81.1, 'sh'], ['W', 1.3, 81.1, 27.5, 104.9], ['W', 1.3, 104.9, 27.5, 128.7], ['N', 33, 101, 60.7, 128.7]],
   },
   columns: grid([20, 82], [14]), door: 51, doorWidth: 10, units: [[72, 12]], streets: ['S', 'W'], trees: [[24, -9], [84, -9], ...[24, 56, 88, 118].map(y => [-10, y])], view: [-0.66, 0.42, 0.9],
-  colors: { brick: 0x8a4a3a, stone: 0xd9d2c4, pale: 0xeae5d9 }, sf: 42500, price: 2228500, inputs: { hard: 326.66, ohioMax: 1787000, aff: 0 }, published: 'It is set so that the total matches the $19.5 million published for this building.',
+  colors: { brick: 0x8a4a3a, stone: 0xd9d2c4, pale: 0xeae5d9 }, sf: 42500, price: 2228500, inputs: { hard: 308.87, ohioMax: 1787000, aff: 0 }, published: 'It is set so that the total matches the $19.5 million published for this building.',
   cost: 'The state lists $19.5 million for 28 apartments.',
   pictures: [['assets/buildings/huron-ninth-study.jpg', 1440, 1080, '3D study made for this site. No open photo of the building was found.']],
   notes: `
@@ -48,7 +48,7 @@ const base = {
 <p>Total: <a href="https://content.govdelivery.com/attachments/OHIOGOVERNOR/2026/06/23/file_attachments/3692549/OHPTC%20Round%2036%20Awards.pdf">$19,466,538</a>, about $458 per SF or $695,000 for each of 28 apartments. State historic credit: $1,787,000, or 9% of the total. No other source of money was found.</p>
 <p>The developer has not published its return. Every return on this page is calculated here, with the rents and running costs under Inputs.</p>
 <h3>Its costs</h3>
-<p>Purchase: $2,228,500, the value of its two parcels in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>. One of them includes a parking lot on East 9th Street. Construction, $327 per SF, is what is left of the published total after the purchase and the other costs, which are estimated.</p>`,
+<p>Purchase: $2,228,500, the value of its two parcels in the <a href="https://services3.arcgis.com/dty2kHktVXHrqO8i/ArcGIS/rest/services/Citywide_Property_Survey_2022/FeatureServer">2022 property survey</a>. One of them includes a parking lot on East 9th Street. Construction, $309 per SF plus the kitchens and bathrooms, is what is left of the published total after the purchase and the other costs, which are estimated.</p>`,
 };
 const homes = more => [{ levels: [2, 3], strips: [...lower, ...more] }, { levels: [4, 5], strips: upper }], shared = more => level => (level <= BASE ? [stair, closet, ...more] : []);
 const garden = { courts: [[34.3, 61.8, 60.1, 84.5]], homes: homes([strip('N', 33, 33.5, 61.4, 60.5)]), rooms: shared([]) };

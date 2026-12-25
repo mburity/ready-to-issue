@@ -134,7 +134,7 @@ export default {
   residentialMix: { st: count('st') + 2, b1: count('b1') + 12, b2: count('b2') },
   plan: (level, homes = project.length) => (level === 1 ? GROUND : upperPlan(level, homes)),
   exterior, colors: { brick: 0x6e4639, stone: 0x8d6b5a, pale: 0xd8d0c0 },
-  finance: { sf: 304586, retail: Math.round(shopSF * 2), published: 'It is set so that the total matches the $100 million reported for the project.', inputs: { price: 5130000, hard: 245.84, grant: 7300000, ohioMax: 4000000 } },
+  finance: { sf: 304586, retail: Math.round(shopSF * 2), published: 'It is set so that the total matches the $100 million reported for the project.', inputs: { price: 5130000, hard: 214.73, grant: 7300000, ohioMax: 4000000 } },
   cost: 'That total includes a new garage.',
   start: {}, redrawn: true,                          // floors redrawn after the site was published
   pictures: [
@@ -156,5 +156,5 @@ export default {
 <p>The plan of the previous owner, shown to the <a href="https://planning.clevelandohio.gov/landmark/agenda/2021/PDF/Landmarks-04-22-2021.pdf">Landmarks Commission in 2021</a>, had 37 homes on a typical lower floor, 25 of them micro apartments, and shared rooms in the basement. It was dropped. The broker later drew 21 homes per floor. The study here has 22.</p>
 <p>The developer has not published its return. Every return on this page is calculated here, with the rents and running costs under Inputs.</p>
 <h3>Its costs</h3>
-<p>Purchase: the reported $5.13 million. Construction, $246 per SF, is set so that the total matches the $100 million. That includes the garage, which earns nothing in this model, so the return shown is low. The cleanup grant is entered under Inputs, in "Grants".</p>`,
+<p>Purchase: the reported $5.13 million. Construction, $215 per SF plus the kitchens and bathrooms, is set so that the total matches the $100 million. That includes the garage, which earns nothing in this model, so the return shown is low. The cleanup grant is entered under Inputs, in "Grants".</p>`,
 };

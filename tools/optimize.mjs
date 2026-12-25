@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { TYPES, HOMES, minWidth, needed, allowedTypes, alongX, facade, mixAreas, unitId } from '../src/layout.js';
 import { stops, meets } from '../src/windows.js';
 import { layouts, unitSize } from '../src/furniture.js';
-import { calc, controlledRent, marketRent, DEFAULTS, HOME_COSTS } from '../src/model.js';
+import { calc, controlledRent, marketRent, DEFAULTS, HOME_COSTS, BATHS } from '../src/model.js';
 
 const LIMITS = { studios: 0.45, family: 0.2, three: 0.1 };      // most studios, fewest homes with two or more bedrooms, most 3-bedrooms
 const TIGHT = 0.95;
@@ -12,9 +12,9 @@ const START = { cra: true, lihtc: false, lihtcRate: 9, fed: true, ohio: true, re
 const add = (a, b, k = 1) => a.map((x, i) => x + b[i] * k);
 
 /** What one home earns in a year, after what it costs to run. */
-function earns(site) {
-  const p = { ...DEFAULTS, ...site.finance.inputs, ...site.start.p }, t = { ...START, ...site.start.t }, share = p.aff / 100, cost = HOME_COSTS.reduce((s, k) => s + p[k], 0) + p.mkt * 0.09;
-  return (type, sf) => 12 * ((1 - share) * marketRent(p, type, sf) + share * controlledRent(p, t, type, sf)) * (0.99 - p.vac / 100) * (1 - p.mgmt / 100) - cost;
+function earns(site, net = 1) {
+  const p = { ...DEFAULTS, ...site.finance.inputs, ...site.start.p }, t = { ...START, ...site.start.t }, share = p.aff / 100, cost = HOME_COSTS.reduce((s, k) => s + p[k], 0) + p.mkt * 0.09, wet = k => (p.kit + p.bath * BATHS[k]) * (1 + (p.cont + p.design) / 100) * 0.09 * net;
+  return (type, sf) => 12 * ((1 - share) * marketRent(p, type, sf) + share * controlledRent(p, t, type, sf)) * (0.99 - p.vac / 100) * (1 - p.mgmt / 100) - cost - wet(type);
 }
 /** Every mix that fits a strip, best first: { mix, value, n: homes by type }. Only the best one for each set of counts. */
 function candidates(strip, value) {
@@ -76,8 +76,14 @@ export const returnOf = site => {
 };
 const holds = (s, u) => u.side === s.side && u.x0 > s.x0 - 0.1 && u.x1 < s.x1 + 0.1 && u.y0 > s.y0 - 0.1 && u.y1 < s.y1 + 0.1;
 
+/** The best mix, counting kitchens and bathrooms once in full and once after the historic credits that repay part of them. */
 export function optimize(site) {
-  const value = earns(site), items = site.homes.flatMap((h, g) => h.strips.map((strip, i) => ({ g, i, strip, levels: h.levels })));
+  const found = [1, 0.6].map(net => search(site, earns(site, net))).filter(Boolean), clean = found.filter(x => !x.bad);
+  return (clean.length ? clean : found).sort((a, b) => returnOf(b.site).irr - returnOf(a.site).irr)[0] ?? null;
+}
+
+function search(site, value) {
+  const items = site.homes.flatMap((h, g) => h.strips.map((strip, i) => ({ g, i, strip, levels: h.levels })));
   const lists = items.map(x => candidates(x.strip, value));
   for (let turn = 0; turn < 90; turn++) {
     const { now } = pick(lists, items.map(x => x.levels.length)), mixes = site.homes.map((h, g) => h.strips.map((_, i) => now[items.findIndex(x => x.g === g && x.i === i)].mix));
@@ -102,9 +108,11 @@ if (process.argv[1]?.endsWith('optimize.mjs')) {
       if (!old.redraw || d.key === 'real') continue;               // a published program keeps its own mix
       const got = optimize(old);
       if (!got) { console.log(`${first.id}/${d.key}: no mix fits the limits, kept as drawn`); continue; }
-      const r = returnOf(got.site), m = got.site.layout.projectMix;
+      const r = returnOf(got.site), was = returnOf(old).irr;
+      if (r.irr <= was || got.bad) { console.log(`${first.id}/${d.key}: the mix in use returns ${(was * 100).toFixed(2)}, kept`); continue; }
+      const m = got.site.layout.projectMix;
       (BEST[first.id] ??= {})[d.key] = got.mixes.map(list => list.map(x => Object.fromEntries(Object.entries(x).filter(([, n]) => n))));
-      console.log(`${first.id}/${d.key}: ${r.n} homes (${HOMES.map(k => m[k] ?? 0).join(' ')}), IRR ${(returnOf(old).irr * 100).toFixed(2)} -> ${(r.irr * 100).toFixed(2)}${got.bad ? ' FAULTS ' + got.bad : ''}`);
+      console.log(`${first.id}/${d.key}: ${r.n} homes (${HOMES.map(k => m[k] ?? 0).join(' ')}), IRR ${(was * 100).toFixed(2)} -> ${(r.irr * 100).toFixed(2)}${got.bad ? ' FAULTS ' + got.bad : ''}`);
     }
   }
   const text = Object.entries(BEST).sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, list]) => `  '${id}': {\n${Object.entries(list).map(([k, v]) => `    ${k}: ${JSON.stringify(v).replaceAll('"', '')},`).join('\n')}\n  },`).join('\n');
