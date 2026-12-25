@@ -30,7 +30,7 @@ export const BUILDINGS = [
   { ...b('halle', 'Halle Building', '1228 Euclid Ave', [41.50014, -81.68397], '1910 Euclid Ave facade - Halle Building (46478420584).jpg', 'Tim Evanson', CC('BY-SA', '2.0')),
     href: '#/halle', note: 'Terracotta department store, 11 floors, 281,600 SF studied.' },
   { ...b('warner-swasey', 'Warner & Swasey Building', '5701 Carnegie Ave', [41.50182, -81.64988], 'South side - south office structure - Warner and Swasey Building.jpg', 'Tim Evanson', CC('BY-SA', '2.0')),
-    href: '#/warner-swasey', note: 'Machine-tool factory, five floors, 115,130 SF studied.' },
+    href: '#/warner-swasey', status: 'Under construction', note: 'Real project: 112 affordable homes, opening planned for January 2028.' },
   { ...b('richman', 'Richman Brothers Factory', '1600 E 55th St', [41.5156, -81.65245], 'Richman Brothers abandoned factory.jpg', 'Nyttend', { license: 'public domain' }),
     href: '#/richman', note: 'Clothing factory, five floors, 186,330 SF studied.' },
   { ...b('landmark', 'Landmark Office Towers', '101 W Prospect Ave', [41.49723, -81.69403], 'Landmark Office Towers Complex - Sherwin Williams.png', 'Cards84664', CC('BY-SA', '4.0')),

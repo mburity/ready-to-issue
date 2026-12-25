@@ -33,12 +33,13 @@ export const STALL = 9;                              // width of a parking place
 
 /**
  * Parking on the open part of a parcel. lot: { ground: [outline], lawn: [outline], rows: [{ x0, x1, y0, y1, nose: 1 or -1, skip: [[from, to]] }] }.
+ * turned: true for a row that runs along y: its x and y are swapped. x0 can be left out when lot.edge(y) gives the end of the row.
  * Each row is filled with stalls of 9 feet, except where it is skipped for a driveway.
  */
 export function stalls({ rows, edge }) {
-  return rows.flatMap(({ x1, y0, y1, nose, skip = [] }) => {
-    const out = [], from = Math.max(edge(y0), edge(y1));
-    for (let x = x1 - STALL; x >= from; x -= STALL) if (!skip.some(([a, b]) => x < b && x + STALL > a)) out.push({ x0: x, y0, y1, nose });
+  return rows.flatMap(({ x0, x1, y0, y1, nose, skip = [], turned = false }) => {
+    const out = [], from = x0 ?? Math.max(edge(y0), edge(y1));
+    for (let x = x1 - STALL; x >= from; x -= STALL) if (!skip.some(([a, b]) => x < b && x + STALL > a)) out.push({ x0: x, y0, y1, nose, turned });
     return out;
   });
 }

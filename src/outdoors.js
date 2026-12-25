@@ -16,7 +16,10 @@ export function outdoors({ lot, terrace }, plane) {
     const flat = (pts, z) => new THREE.ShapeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(...p)))).translate(0, 0, z);
     for (const pts of lot.ground) put(flat(pts, 0.04), 'asphalt', false);
     for (const pts of lot.lawn ?? []) put(flat(pts, 0.05), 'lawn', false);
-    stalls(lot).forEach(({ x0, y0, y1, nose }, i) => {
+    const put2 = add;
+    for (const [mat, ...box] of lot.boxes ?? []) add(mat, ...box);              // curbs, benches and other small things
+    stalls(lot).forEach(({ x0, y0, y1, nose, turned }, i) => {
+      const add = (mat, a, b, c, d, ...z) => (turned ? put2(mat, b, a, d, c, ...z) : put2(mat, a, b, c, d, ...z));
       for (const x of [x0, x0 + STALL]) add('line', x - 0.17, y0, x + 0.17, y1, 0.05, 0.12);
       if (i % 6 === 4) return;                                  // some places are free
       const a = x0 + 1.4, b = x0 + STALL - 1.4, c = y0 + 1.6, d = y1 - 1.6, paint = `car${(i * 3 + 1) % 5}`, [e, f] = nose > 0 ? [c + 3, d - 4.6] : [c + 4.6, d - 3];

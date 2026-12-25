@@ -11,9 +11,9 @@ const image = (b, size = '') => `<img src="assets/buildings/${b.id}.jpg" alt="${
 export function openHome() {
   if (ready) { map?.resize(); return; }
   ready = true;
-  $('feature').innerHTML = `<h2>Ready to explore</h2><div id="picks">${live.map(b => `<a class="pick" href="${b.href}">${image(b)}<span><b>${esc(b.name)}</b><small>${b.note}</small></span></a>`).join('')}</div>`;
+  $('feature').innerHTML = `<h2>Ready to explore</h2><div id="picks">${live.map(b => `<a class="pick" href="${b.href}">${image(b)}<span><b>${esc(b.name)}</b><small>${b.status ? `<i class="status">${b.status}</i> ` : ''}${b.note}</small></span></a>`).join('')}</div>`;
   $('grid').innerHTML = [...live, ...BUILDINGS.filter(b => !b.href)].map(b => `<article class="tile ${b.href ? 'live' : ''}">
-    <div class="photo">${image(b, 'loading="lazy"')}${b.href ? '' : '<span class="soon">Coming soon</span>'}</div>
+    <div class="photo">${image(b, 'loading="lazy"')}${b.href ? '' : '<span class="soon">Coming soon</span>'}${b.status ? `<span class="soon status">${b.status}</span>` : ''}</div>
     <div class="body"><h2>${esc(b.name)}</h2><p>${b.address}</p>${b.href ? `<a class="go" href="${b.href}">Go to building</a>` : ''}${credit(b)}</div></article>`).join('');
   $('modes').addEventListener('click', e => { if (e.target.dataset.mode) show(e.target.dataset.mode); });
   // the bar floats over the catalogue: a wheel turned over it scrolls the page below
